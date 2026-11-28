@@ -26,11 +26,11 @@
   前推或「拇指内扣后快速向外弹开」发射到屏幕正中心爆开，发射瞬间播茈的短语音（`audio/purple-short.mp3`）；
   **爆开是核爆式全屏紫光**（`PURPLE_BLAST`：白热闪光 → 紫火球 → 全屏紫色洗光 → 宽冲击光带），
   粒子只是光里的火星；松手取消；释放后 2 秒冷却
-- **虚式「茈」· 双手契印**（在右上角「茈」开关下，约 23 秒长动画）：一手张开、**四指全部朝上**、拇指内扣，另一手扣住它 →
-  **右侧蓝球**从中球长到**半个屏幕宽**（1.5 秒）→ **左侧红球**再用 2.5 秒长到对称 →
-  两球 3 秒靠拢、压缩重叠 → **紫色星系漩涡** 6 秒（三臂星核差速旋转 + 三道倾斜陀螺环进动 + 周期性冲击波）
-  然后碰撞回弹 7 秒 → 第 20 秒紫色大爆炸（同一核爆光组长版：2.9 秒全屏紫光余晖）→ 23 秒收尾；
-  **发动 0.5 秒后自动播契印语音**（`audio/purple-clasp.mp3`，21.9 秒，比动画先结束）；
+- **虚式「茈」· 双手契印**（在右上角「茈」开关下，约 6.4 秒短动画，**没有语音**）：一手张开、**四指全部朝上**、拇指内扣，另一手扣住它 →
+  **左红右蓝两颗气体巨星**从屏幕两侧胀出（不透明着色器球壳、湍流带纹，直径约画面高的 0.6，构图对照参考帧）→
+  0.65 秒后两球滑向中心 → 1.55 秒起交叠融合、再胀 1.35 倍，品红界面烧到白热（界面随重叠渐亮，球面自发光）→
+  **第 2.2 秒**两球熄灭、立刻爆开**全屏紫色核爆**（`PURPLE_BLAST` 长版：白热闪光 → 紫火球 → 全屏洗光 → 宽冲击光带，
+  约 2.9 秒余晖）→ 6.4 秒收尾；`audio/purple-clasp.mp3` **只留在音频库手动播放**；
   契印**只在「茈」开关打开时成立**；MediaPipe 常只识别到张开的那只手，**单手也认**但要多保持
   （`claspSoloInfo`，`soloFrames/soloHoldMs`）；無量空処始终**单手**，四指朝上的契印姿势与领域手型
   互不误开；同一只手被识别成两只由 handedness 标签 + 腕距 + 腕相对形状差（`minShapeDelta`）否决
@@ -43,7 +43,7 @@
 - **左侧栏**：顶部分「模式与音频 / 指南 / 关于」三个小菜单（点击切换，H 切指南）；「模式与音频」里是
   设置开关（调试 D / 指南 H / **术式语音 V** / 长时间无量空处 L / **自定义无量空处 ★**）与
   「音频」区块：**9 个本地音频**各一行，点击播放/停止，同一时间只播一条；**术式语音开关是手势语音的总闸**
-  （默认开，关掉后苍/赫/無量空処/茈/契印全部静音），音频库手动点击不受影响；失败 / 校训两条只手动点击、不接任何手势
+  （默认开，关掉后苍/赫/無量空処/茈全部静音（契印没有语音）），音频库手动点击不受影响；失败 / 校训两条只手动点击、不接任何手势
 - **自定义无量空处**（彩蛋，默认关闭）：设置里选版本 1/2/3；打开后下方有「说明 ▾」小箭头、
   版本 3 的 B 站链接输入框（粘贴 `bilibili.com/video/BV...`，可带 `?p=`，存 localStorage）；
   短版定格动画播到「穿梭」、白环出现前切断并全屏用 B 站官方 iframe 播放视频，Esc/关闭退出；
@@ -88,7 +88,7 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
    （`git@github.com:ShanyJin/SAT0RU.git`）。部署密钥 `~/.ssh/sat0ru_deploy`（只读公钥可公开，
    **私钥一律不入库**），本仓库的 `core.sshCommand` 已指向它。
 2. **一切改动集中在 `index.html`**（单文件应用）；工具在 `tools/`；别拆散。
-3. **改识别/阈值后必须跑全量无摄像头回归（当前 301 项）**（`docs/TESTING.md` 有完整命令），跑完再交付。
+3. **改识别/阈值后必须跑全量无摄像头回归（当前 297 项）**（`docs/TESTING.md` 有完整命令），跑完再交付。
 4. **视觉验收用 Xvfb + 有头 Firefox**（无头 Firefox 建不出 WebGL）；临时验证文件不留在仓库。
 5. **镜头前工具**：改动要保证粒子运动可读、帧率优先（软件渲染下会掉到 1–3fps，只能定性判断）。
 6. 密钥/口令一律不入库。
@@ -101,7 +101,7 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
 | `vendor/` | MediaPipe Hands、three.js r160、字体（本地化） |
 | `tools/serve.py` | 静态服务器（wasm/data MIME、gzip、缓存头） |
 | `tools/make-logic-test.py` + `tools/logic-test-driver.js` | 无摄像头回归生成器/驱动（生成物 `logic-test.html` 不入库） |
-| `audio/` | 本地语音 9 条：苍 `blue.mp3`、赫 `he-1/2.mp3`、无量空处单人 `void.mp3`、长版 `void-long.mp3`、茈短语音 `purple-short.mp3`、双手契印 `purple-clasp.mp3`（契印发动 0.5 秒后自动播）、失败 `fail.mp3`、校训 `creed.mp3`（后两条只在音频库手动点击）；零外网请求 |
+| `audio/` | 本地语音 9 条：苍 `blue.mp3`、赫 `he-1/2.mp3`、无量空处单人 `void.mp3`、长版 `void-long.mp3`、茈短语音 `purple-short.mp3`、双手契印 `purple-clasp.mp3`（只手动播放）、失败 `fail.mp3`、校训 `creed.mp3`（后两条只在音频库手动点击）；零外网请求 |
 | `assets/tutorial/` | 首次进入教程的 4 张本地 WebP：`blue/red/purple/void.webp`（900px 长边，按页懒加载） |
 | `docs/archive/domain-expansion-pr7/` | 独立「無量空処」开场页（旧 PR #7，不接入 UI，留档） |
 | `docs/ARCHITECTURE.md` | 技术细节：管线、状态机、参数表 |
@@ -141,20 +141,19 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
   `thumbUnderAtMs/thumbUnderRatio`
 - 茈的核爆紫光（短版 + 长版共用）→ `PURPLE_BLAST`、`startPurpleBlast`、`purpleBlastLayout`、`updatePurpleBlast`、
   `purpleBlastFlash/purpleBlastCore/purpleBlastWash/purpleBlastShock`、`createPurpleBlastSprite`、
-  `purpleExplosionDirections`（均匀随机爆炸方向）、`claspNebula`（漩涡星云底光）；
+  `purpleExplosionDirections`（均匀随机爆炸方向）；
   爆炸粒子的亮度/白热在 `animate()` 的 explosion 块（`dim`/`heat`），紫爆自转在 Technique-specific rotation 块
-- 茈的双手契印（长动画，仅「茈」开关打开时）→ `CLASP_CAST`、`claspOpenHandShape`、`claspPoseInfo`、`claspSoloInfo`、
+- 茈的双手契印（短版双球，仅「茈」开关打开时）→ `CLASP_CAST`、`claspOpenHandShape`、`claspPoseInfo`、`claspSoloInfo`、
   `claspShapeDelta`、`updateClaspDetection`、`startClaspCast`、
   `updateClaspCast`、`impactClaspCast`、`claspCast`、`claspBlueOrb/claspRedOrb`、`claspOrbLayout`、
-  `fillClaspOrbPositions`、`claspCore/claspRingA/B/C/claspShock`、`createClaspCore/createClaspRing/createClaspShock`、
-  `fillClaspCorePositions`、`fillClaspRingPositions`、`fillClaspShockPositions`、`claspVortexLayout`、
-  `claspCollisionPulse`、`claspBloomStrength`；阈值 `wristGapMax/minWristGap/minShapeDelta`、
+  `makeClaspOrb`、`CLASP_ORB_VERT/CLASP_ORB_FRAG`（气体巨星球壳着色器：fbm 湍流带纹 + `uMerge` 品红界面）、
+  `claspHaloTex/claspMergeTex`、`claspRedHalo/claspBlueHalo/claspMergeWash/claspMergeCore`、`claspBloomStrength`；
+  阈值 `wristGapMax/minWristGap/minShapeDelta`、
   `minFrames/holdMs`（双手）与 `soloFrames/soloHoldMs`（单手）、`handsAreDistinct`（handedness 标签）、
   `claspRealPoseFrames/claspPairFrames`（≥2 帧真双手姿势）；
-  语音延迟 `voiceDelayMs`（0.5 秒），
-  时间轴 `blueGrowMs/redStartMs/redGrowMs/convergeMs/vortexMs/collideMs/burstMs/fadeMs`
-  （`redEndMs/convergeEndMs/collideStartMs/explodeAtMs/burstEndMs/endMs` 为 getter 派生的绝对时刻）；
-  漩涡参数 `vortexRadiusFraction/vortexSpin/ringRadiusFractions/ringTilts/ringSpins/shockMaxFraction/shockMs`
+  时间轴 `appearMs/driftMs/mergeMs/fadeMs`（`driftStartMs/mergeStartMs/explodeAtMs/burstEndMs/endMs` 为 getter 派生的绝对时刻）；
+  构图参数 `orbRadiusFraction/sideFraction/mergeSideFraction/mergeScale/seamFloor`；演示态
+  `&end=claspappear|claspdrift|claspmerge|claspflash|claspburst`
 - 無量空処的判定/视觉 → `computeHandScores()` 的 `void` 分支、`GOJO_GESTURES`、`getVoid()`；
   阈值 `fingerGap<0.075`、`thumbGapRatio<0.75`（拇指内扣，避开赫枪形的 >0.75）
 - 無量空処定格 3 秒开场动画 → `VOID_CINEMA`、`VOID_STREAK_COUNT`、`startVoidCinematic`、
@@ -184,5 +183,5 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
 
 ## 交付习惯
 
-- 改完：重建回归 → 301/301 PASS →（涉及视觉就）截图验 → 提交 → 汇报做了什么/没动什么/风险点。
+- 改完：重建回归 → 297/297 PASS →（涉及视觉就）截图验 → 提交 → 汇报做了什么/没动什么/风险点。
 - 提交信息中文、`feat:/fix:` 前缀，末尾带 `Co-Authored-By` 行。

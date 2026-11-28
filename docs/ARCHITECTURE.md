@@ -30,7 +30,7 @@
 | 无 | `MODE` 固定 `'gojo'`：只保留本作的苍 / 赫 / 無量空処（+ 茈按钮模式与双手契印、flick 尾巴） |
 | `?tech=<id>` | 锁定单技法演出、跳过识别（录制素材用）。可用 id：`neutral void purple red blue flick` |
 | `?logictest=1` | 加载无摄像头回归驱动（仅 `logic-test.html` 有） |
-| `?logictest=1&end=charge\|blue\|red\|redcast\|redburn\|purplecharge\|purpleburst\|void\|voidform\|voidring\|voidclear\|voidlong\|claspblue\|claspred\|claspconverge\|claspvortex\|claspclash\|claspburst` | 视觉演示：构筑态 / 释放蓝场 / 赫红场 / 赫激发射出（可加 `&age=<ms>` 冻结相位，默认 170）/ 赫原地燃尽（同 `&age=`，默认 200）/ 茈蓄势 / 茈爆炸 / 無量空処 / 开场成型中 / 换环中 / 黑幕淡出后（只剩环）/ 长版换环中 / 契印蓝球 / 蓝红对称 / 靠拢 / 星系漩涡 / 碰撞 / 爆发（`&noui=1` 隐藏侧栏） |
+| `?logictest=1&end=charge\|blue\|red\|redcast\|redburn\|purplecharge\|purpleburst\|void\|voidform\|voidring\|voidclear\|voidlong\|claspappear\|claspdrift\|claspmerge\|claspflash\|claspburst` | 视觉演示：构筑态 / 释放蓝场 / 赫红场 / 赫激发射出（可加 `&age=<ms>` 冻结相位，默认 170）/ 赫原地燃尽（同 `&age=`，默认 200）/ 茈蓄势 / 茈爆炸 / 無量空処 / 开场成型中 / 换环中 / 黑幕淡出后（只剩环）/ 长版换环中 / 契印两球出场 / 靠拢 / 融合界面 / 白热闪光帧 / 紫爆（`&noui=1` 隐藏侧栏） |
 
 按键：`D` 调试面板、`H` 指南分区、`V` 语音、`L` 长时间无量空处、`N` 回识别模式（音乐 / 按键表 / 纯净模式 / 技法轮换 / 独立开场页已删）。
 `N` 手动预览不触发冷却；冷却只在真实手势触发的 `commitTransition()` 里起算。
@@ -230,32 +230,30 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
 - `updateClaspDetection()` 双手跑：400ms 内累积 ≥4 帧且持续 ≥120ms、其中真双手姿势 ≥2 帧
   （`claspRealPoseFrames/claspPairFrames`）即发动；纯单手跑用上面的 solo 门槛。
 
-**状态机**：`claspCast = { startMs, phase, voicePlayed, burstStartMs, collisions }`，时长轴全部相对发动时刻（`CLASP_CAST` 的 getter 派生）：
+**状态机**：`claspCast = { startMs, phase, burstStartMs }`（没有语音字段），时长轴全部相对发动时刻（`CLASP_CAST` 的 getter 派生）：
 
-- blue（0→1500ms）：右侧蓝色蒼球从中球（32% 终径）膨胀到**半个屏幕宽**（`orbRadiusFraction 0.50` × 视口半宽，直径=半屏宽），
-  环带粒子绕球旋绕；语音在 **500ms** 时起播（`playAudioClip('purple-clasp')`，每次发动一次）；
-- red（1500→4000ms）：左侧红色赫球用 2500ms 从小球长到与蓝球对称（`redStartFraction 0.10`）；
-- converge（4000→7000ms）：两球用 3000ms 缓动向中心靠拢（smoothstep），同时压缩到终径的 30%，
-  7000ms 处重叠、600ms 内淡出（`mergeFadeMs`）；
-- purple（7000→20000ms）：**紫色星系漩涡**（`claspCore/claspRingA/B/C/claspShock`，纯布局函数
-  `claspVortexLayout`）。3000 → 3200 点三臂星核差速旋转（中心快、边缘慢，旋臂随时间卷紧），
-  `vortexRadiusFraction 0.26` × 半宽、`vortexSpin 0.55`；三道倾斜陀螺环（各 800 点、五段亮度弧、
-  反向/交替自旋 `ringSpins` + 进动 `precess`），`ringTilts [0.72,-0.55,0.95]` 保持浅倾、`ringZClamp 0.34`
-  把 |z| 夹在半径的 34% 内（陡倾会把点精灵摆到镜头前变成大灰方块）；13000ms 起进入碰撞段
-  （`collideMs 7000`，`collideIntervalMs 1400`）：`claspCollisionPulse` 每拍压扁核心、点亮环、
-  发一圈 `claspShock` 冲击波（700 点，900ms 生命周期，半径从核心 ×1.15 扩到半宽 ×1.08），
-  并给 0.6 强度的相机震动；
-- burst（20000ms）：`impactClaspCast()` → `forceTechnique('purple', 1600ms)` + 中心点爆炸（与茈命中同源），
-  主粒子场回归；
-- fade（21600→23000ms）：爆炸余波收尾，`updateState('neutral', true)`；2s 冷却，且必须松开扣合姿势
-  （400ms 无姿势）才能重发。语音 21.891s（`audioMs`）在 22.39s 结束——**语音先结束、动画后结束**。
+- appear（0→650ms）：左右两颗**气体巨星**从 0 胀到终径（`orbRadiusFraction 0.36` × 视口半宽，
+  直径 ≈ 画面高的 0.6），红球在**左**、蓝球在**右**，中心在 ±`sideFraction 0.60` × 半宽
+  ——构图对照参考帧 8（两球几乎顶到左右边缘、中间留缝）；
+- drift（650→1550ms）：两球沿 smoothstep 滑向中心到 ±`mergeSideFraction 0.14` × 半宽，
+  途中接触、重叠加深，界面随重叠渐亮（`glow/seam` 由 `claspOrbLayout` 给出）；
+- merge（1550→2200ms）：融合段，两球再胀 `mergeScale 1.35`，`seamFloor 0.65` 保证纯重叠的界面也亮；
+  2200ms 时重叠加满但两球中心**不相撞**（留一条中心缝，`|x|>1`）；
+- burst（2200→5100ms）：`impactClaspCast()` → `forceTechnique('purple', 1600ms)` + 中心点爆炸（与茈命中同源）+
+  `startPurpleBlast`（长版核爆光组：`longDurationMs 2900 / longScale 1.45 / longPeakBloom 6.0`）；
+  两球在该帧同时熄灭，品红界面再保持 250ms，让白热闪光从界面上长出来；
+- fade（5100→6400ms）：紫光已尽，`updateState('neutral', true)`；2s 冷却，且必须松开扣合姿势
+  （400ms 无姿势）才能重发。**契印没有语音**：`audio/purple-clasp.mp3` 只留在音频库手动播放。
 
-**视觉**：`CLASP_ORB_COUNT = 2400` ×2，蓝球在**右**、红球在**左**，复用 `ORB_RINGS` 的环带结构；
-`sideFraction 0.52`、蓝球起始 32% / 红球起始 10% 终径；球粒子尺寸随球径放大（0.32→1.12）。
-blue/red/converge/purple 期间 `fieldIdle` 强制隐藏 20k 主场，只留两球/漩涡 + 尘埃；burst 复用主粒子场。
-bloom：blue/red 1.4、purple 基础 1.05 + 碰撞脉冲最高 +1.85、burst 4.0（`claspBloomStrength`）——
-刻意压低，因为全部是加色混合，2+ 的常驻 bloom 会把星核烧成一团白；点精灵尺寸也从 0.62/0.55
-缩到 0.46/0.42，色值上限压到 ~0.84，让旋臂/环/冲击波层次能读出来。
+**视觉**：两球是**不透明 GLSL 气体巨星球壳**（`SphereGeometry(1,48,34)` + `CLASP_ORB_VERT/FRAG`），
+不是点云：hash31 值噪声 → 4 阶 fbm 域扭曲出湍流带纹，暗体 + 细丝状热纹 + 断续赤道环 + 边缘暗化，
+差分自转让噪声沿纬度错切；面向另一球的半球由 `uMerge` 叠上品红面纱与白热接触缝（球面自己发光，
+界面不是贴上去的一层光）。每球挂一张 2.4r 柔光 halo；融合段另有 `claspMergeWash`（品红晕，2.5r × 3.6r）
+与 `claspMergeCore`（品红白热核心——材质色 `(1,0.55,1)` 压在贴图上，clip 也是粉的）。
+球壳在 `claspCast` 存续期间每帧 set position/scale/uniforms；orbs 期间 `fieldIdle` 强制隐藏
+20k 主场，burst 起主粒子场回归（紫爆火星）。
+bloom：`claspBloomStrength` 在 orbs 段 1.35（保住球面颜色不烧白）、burst 2.6，紫爆自身的
+`peakBloom` 再叠上去。
 
 **边界**：
 
@@ -403,9 +401,10 @@ bloom：blue/red 1.4、purple 基础 1.05 + 碰撞脉冲最高 +1.85、burst 4.0
   （现在只剩 `getRed/getVoid/getPurple/getBlue`），现场 `lerp 0.1` 追随 → 形状渐变过渡。
 - `PointsMaterial`：size 全局（attribute 不生效），additive，`mix-blend-mode: screen` 合成。
 - **爆炸**（紫/蓝共用）：`purpleExplosionUntilMs` 期间每点从形状位置向外飞 `purpleExplosionMaxDistance 82`
-  × 个体差异 0.84~1.12。方向取预生成的 `purpleExplosionDirections`（均匀随机球面）——早期按
+  × 个体差异 0.62~1.47（差距要够大才像一团深云；0.84~1.12 的窄差会读成一圈均匀的「点壳」）。
+  方向取预生成的 `purpleExplosionDirections`（均匀随机球面）——早期按
   `i` / `i*13 mod COUNT` 的确定性公式生成方向，20k 点被排成相关螺旋，画面上就是成串的点状「线条」。
-  粒子颜色为暗紫 + 爆初白热（`dim` / `heat` 两级差异），size 紫爆时 0.30→0.46：它们只是光里的火星。
+  粒子颜色为暗紫 + 爆初白热（`dim` / `heat` 两级差异，`heat = 0.42·life²`），size 紫爆时 0.30→0.46：它们只是光里的火星。
 - **茈核爆光组** `PURPLE_BLAST`（短版投射命中与长版契印大爆炸共用）：四张加法 sprite
   `purpleBlastFlash/Core/Wash/Shock`，由纯函数 `purpleBlastLayout(ageMs, cfg)` 输出尺寸/透明度 +
   bloom/震动冲量——110ms 白热闪光（铺满全屏）→ 620ms 紫火球（白→紫冷却）→ 覆盖全帧的紫色洗光
@@ -414,10 +413,8 @@ bloom：blue/red 1.4、purple 基础 1.05 + 碰撞脉冲最高 +1.85、burst 4.0
   长版 `longDurationMs 2900`，粒子场 1.6 s 结束后仍留约 1.3 s 紫色余晖。震动取
   `max(shakeIntensity, blast.shake)`，长版尺寸 ×1.45。
 - 茈的投射命中是**点爆炸**：`impactPurpleShot` 把 `purpleExplosionSourcePositions` 全写 `0.0001`（避免爆炸代码回退到目标形状），从世界 `(0,0,0)` 向外炸开。
-- 紫色系点云（主粒子场、茈蓄势球、契印蓝/红球、星核、陀螺环、冲击波）统一贴 `redParticleTex`
-  柔光圆点：方点 + additive + bloom 会读成硬方块/碎线。
-- `claspNebula`：契印漩涡背后的大尺度紫色星云 sprite（复用洗光贴图），随碰撞节拍增亮，
-  把三道陀螺环收成一片发光星云而不是三根细线。
+- 紫色系点云（主粒子场、茈蓄势球）统一贴 `redParticleTex`
+  柔光圆点：方点 + additive + bloom 会读成硬方块/碎线。契印的两颗球不是点云，是不透明着色器球壳（见 §5.4）。
 - 爆炸结束后 `postExplosionNeutralMs 400` 强制 neutral；茈的爆炸时长 `purpleExplosionDurationMs = 1600ms`，1600 + 400 = 2s 冷却。
 
 ## 9. 环境尘埃（待机粒子 + 引/斥力）
@@ -462,7 +459,7 @@ bloom：blue/red 1.4、purple 基础 1.05 + 碰撞脉冲最高 +1.85、burst 4.0
   `.empty`（opacity 0），不再显示「通常状態」；蓄势中可带「· 構築中 / 射出 / 構え」后缀。
 - 右上 `#purple-hint` 一行提示（「点击开启虚式「茈」枪指模式」）+ `#purple-mode-btn` 模式开关（§5）。
   开启时按钮外圈显示 2s 冷却进度、提示改为「已开启 · 点击关闭」；普通模式（含無量空処）时按钮静默。
-  双手契印不经按钮，状态名在 build/converge/burst 期间都显示「虚式「茈」」，结束后清空。
+  双手契印不经按钮，状态名在 orbs/burst 期间都显示「虚式「茈」」，结束后清空。
 - 左侧栏 `#left-rail` 是一整块亚克力面板（`collapsed` 类做 translateX/opacity 过渡），顶部是三枚
   **小菜单标签** `.rail-tab`（`data-tab = main | guide | about`），下面三个 `.rail-panel` 互斥显示
   （`[hidden]` + `display:none!important`）：
@@ -513,7 +510,7 @@ bloom：blue/red 1.4、purple 基础 1.05 + 碰撞脉冲最高 +1.85、burst 4.0
 | `void` | `audio/void.mp3` | 普通無量空処保持满 1 秒播单人版；长版模式跳过 |
 | `void-long` | `audio/void-long.mp3` | 长版手势满 1 秒（领域展开）时播放（31.164s）；8 秒等待期间继续播，cinematic 启动不重播 |
 | `purple` | `audio/purple-short.mp3` | 茈按钮模式 `firePurpleCharge` 发射瞬间 |
-| `purple-clasp` | `audio/purple-clasp.mp3` | 双手契印发动后 **500ms** 自动播放（21.891s）；每次发动一次，语音在 22.39s 结束、动画 23s 结束 |
+| `purple-clasp` | `audio/purple-clasp.mp3` | **只手动播放**（契印短版已无语音）；仍留在音频库一行（21.891s），也仍在长音频预取列表里 |
 | `fail` | `audio/fail.mp3` | **只在音频库手动点击**，不接任何手势（1.46s 源素材转 160k MP3） |
 | `creed` | `audio/creed.mp3` | 同上（3.46s 源素材） |
 
@@ -633,10 +630,8 @@ bloom：blue/red 1.4、purple 基础 1.05 + 碰撞脉冲最高 +1.85、burst 4.0
 | `TECH_COOLDOWN_MS` | 全局冷却 | 2000ms | 任何术式触发后 |
 | `PURPLE_CAST.*` | 茈模式 | 见 §5 | poseHold 8 帧 + 220ms / armMs 260ms / push 4 采样 + 130ms + 0.28 + 2.0/s / grace 280ms / readyGrace 500ms / snapWindow 500ms / snapJump 0.15 / 跟手 90ms / 飞行 380ms / 冷却 2000ms |
 | `PURPLE_ORB_COUNT` | 茈小球粒子数 | 700 | 8% 核 / 58% 环 / 34% 雾 |
-| `CLASP_CAST.*` | 双手契印 | 见 §5.4 | 仅紫模式；双手 4 帧 / 120ms（真双手姿势 ≥2 帧）或单手张开手 9 帧 / 300ms、gap 400ms、`wristGap 0.30~2.2`、`thumbGapRatio<0.75`、`minShapeDelta 0.40`、handedness 标签须不同；语音 500ms；蓝 1500 / 红 1500+2500 / 靠拢 3000 / 漩涡 6000 / 碰撞 7000 / 爆炸 1600 / 余波 1400，全 23000ms；冷却 2000ms |
-| `CLASP_ORB_COUNT` | 契印球粒子数 | 2400 ×2 | 蓝球在右、红球在左 |
-| `CLASP_CORE_COUNT` / `CLASP_RING_COUNT` / `CLASP_SHOCK_COUNT` | 漩涡粒子数 | 3200 / 800 ×3 / 700 | 三臂星核 / 三道陀螺环 / 冲击波 |
-| `CLASP_CAST.vortexRadiusFraction` / `vortexSpin` | 星核 | 0.26 / 0.55 | 星核半径占半宽比 / 基础角速度 |
+| `CLASP_CAST.*` | 双手契印 | 见 §5.4 | 仅紫模式；双手 4 帧 / 120ms（真双手姿势 ≥2 帧）或单手张开手 9 帧 / 300ms、gap 400ms、`wristGap 0.30~2.2`、`thumbGapRatio<0.75`、`minShapeDelta 0.40`、handedness 标签须不同；出现 650 / 靠拢 900 / 融合 650 / 爆炸 2200（紫爆长版到 5100）/ 收尾到 6400ms；无语音；冷却 2000ms |
+| `CLASP_CAST.orbRadiusFraction` / `sideFraction` / `mergeSideFraction` / `mergeScale` / `seamFloor` | 契印球构图 | 0.36 / 0.60 / 0.14 / 1.35 / 0.65 | 球半径占半宽比（直径 ≈ 画面高 0.6）/ 出场中心距 / 融合中心距 / 融合膨胀 / 纯重叠的界面亮度 |
 | `CLASP_CAST.ringRadiusFractions` / `ringTilts` / `ringSpins` / `ringZClamp` | 陀螺环 | 0.50,0.36,0.62 / 0.72,-0.55,0.95 / 0.9,-1.25,0.62 / 0.34 | 半径 / 倾斜 / 自旋 / z 夹取（防点精灵变大方块） |
 | `CLASP_CAST.shockMs` / `shockMaxFraction` | 冲击波 | 900ms / 1.08 | 生命周期 / 扩到半宽的倍数 |
 | `RED_BALL` | 赫小球 | 1500 颗 / 半径 4.6 | 17% 外圈火星；`spin 0.85`、呼吸 7%；`redBallVisual` 燃尽包络；赫全程 20k 主场熄灯 |
@@ -672,15 +667,15 @@ bloom：blue/red 1.4、purple 基础 1.05 + 碰撞脉冲最高 +1.85、burst 4.0
   如果用户拇指只内扣到一半（`thumbGapRatio` 0.75~0.85），会落在赫枪形里，表现为展开领域失败。
 - **双手契印不再依赖双手都被识别**：MediaPipe 在扣合姿势下经常只认出张开的那只手（参考视频里约一半帧如此）。
   现在单手张开手型（四指朝上、拇指内扣）也认，但要走更长的 `soloFrames/soloHoldMs`（9 帧 / 300ms），
-  真双手姿势只要 4 帧 / 120ms；这样偶尔一张开手掌不会误放 23 秒长动画。间距/形状阈值调大更敏感、调小更防误触。
+  真双手姿势只要 4 帧 / 120ms；这样偶尔一张开手掌不会误放整套契印动画。间距/形状阈值调大更敏感、调小更防误触。
 - **契印没有「交叉」判据**：MediaPipe 解析不了手指交叉，所以判据是间距 + 手型 + 腕相对形状差。
   同一只手被识别成两只由 handedness（`handsAreDistinct`）、腕距下限 `minWristGap` 与 `minShapeDelta`
   （重复检测的腕相对布局几乎重合，真实双手不会）否决；领域手型不是张开手，`claspOpenHandShape`
   直接排除。剩下的近似是「另一只手恰好落在间距窗内」，可调 `CLASP_CAST.wristGapMax/minWristGap/minShapeDelta`。
 - **甩出释放有误判余量**：`flingMinSpeed 1.4` / `flingMinDisplacement 0.08` 是 2D 手速代理，
   逆光、快速转身或追踪抖动时可能提前放掉；收紧就调高速度/位移，放宽就调低（横向慢移仍只跟手）。
-- `logic-test.html` 是生成物，不入库；改了 `index.html` 之后必须重新生成。回归共 **301 项断言**
-  （含苍/赫/赫激发与燃尽/苍赫無量空処语音/茈/双手契印/漩涡/無量空処开场动画/长时间无量空处/三菜单/音频库 9 条/
+- `logic-test.html` 是生成物，不入库；改了 `index.html` 之后必须重新生成。回归共 **297 项断言**
+  （含苍/赫/赫激发与燃尽/苍赫無量空処语音/茈/双手契印短版时间轴与紫爆/無量空処开场动画/长时间无量空处/三菜单/音频库 9 条/
   术式语音总闸/**术式字幕**（繁体文案、只随播放中的 clip 出现、时长与音频一致、無量空処到黑幕前收）/
   小红球/弯指不武装/握拳与甩出释放/掉手不误触赫/顶部启动按钮/自定义无量空处版本与链接解析/关于鸣谢/
   **中英双语**（默认中文、静态与动态区域、语言持久化、英文下技法名仍繁中、切换中不打断术式）/
@@ -714,9 +709,10 @@ bloom：blue/red 1.4、purple 基础 1.05 + 碰撞脉冲最高 +1.85、burst 4.0
 | `fillOrbPositions` | 每帧重算 4000 点构筑球 |
 | `fillPurpleOrbPositions` | 每帧重算 700 点茈小球（只有雾层拖尾） |
 | `claspPoseInfo` / `updateClaspDetection` | 双手契印判定与短窗口累积 |
-| `startClaspCast` / `updateClaspCast` / `impactClaspCast` | 契印长动画状态机（blue/red/converge/purple/burst/fade）、0.5s 语音、中心紫色爆炸、2s 冷却 |
-| `claspOrbLayout` / `claspCollisionPulse` / `claspBloomStrength` | 两球位置/半径/透明度（纯函数，回归直接断言）、碰撞脉冲、分阶段 bloom |
-| `claspVortexLayout` / `fillClaspCorePositions` / `fillClaspRingPositions` / `fillClaspShockPositions` | 紫色星系漩涡的纯布局契约与每帧填充 |
+| `startClaspCast` / `updateClaspCast` / `impactClaspCast` | 契印短版状态机（orbs/burst/fade）、中心紫色爆炸 + 核爆光组、2s 冷却 |
+| `claspOrbLayout` / `claspBloomStrength` | 两球位置/半径/融合度/界面强度（纯函数，回归直接断言）、分阶段 bloom |
+| `makeClaspOrb` / `CLASP_ORB_VERT` / `CLASP_ORB_FRAG` | 气体巨星球壳的建造与着色器（湍流带纹、品红界面、接触缝） |
+| `claspRedHalo` / `claspBlueHalo` / `claspMergeWash` / `claspMergeCore` / `claspHaloTex` / `claspMergeTex` | 契印球光晕与融合界面的加法 sprite |
 | `claspOpenHandShape` / `claspShapeDelta` | 契印手型（四指朝上 + 拇指内扣）与「同一只手被识别两次」的腕相对形状差守卫 |
 | `startCameraPipeline` / `stopCameraPipeline` / `setCameraEnabled` / `updateStartButton` | 启动门禁：只有顶部栏按钮按下才建 MediaPipe/摄像头；标签/颜色反映追踪状态 |
 | `showIntroPage` / `finishIntro` / `initIntro` | 首次进入的五页教程弹窗与 `introDone` 闸门 |

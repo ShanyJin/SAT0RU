@@ -126,10 +126,8 @@
         // Two hands with the clasp family geometry but held well apart: no clasp either.
         const claspFar2 = () => [mkHand(0.30, 0.65, RED_PTS), mkHand(0.70, 0.65, FIST_PTS)];
         // Fast-forward a running clasp cast on the synthetic clock (used by the assertions).
-        // The voice flag is pre-set so skipping ahead cannot re-fire the 0.5 s clip.
         const finishClasp = () => {
             if (!claspCast) return;
-            claspCast.voicePlayed = true;
             claspCast.startMs = t - CLASP_CAST.explodeAtMs;
             updateClaspCast(t);
             if (claspCast) {
@@ -190,32 +188,31 @@
                 }
             };
         };
-        window.__claspState = () => ({
-            cast: !!claspCast,
-            phase: claspCast ? claspCast.phase : null,
-            run: claspRunFrames,
-            releaseRequired: claspPoseReleaseRequired,
-            cooldownLeftMs: Math.max(0, claspCooldownUntilMs - performance.now()),
-            blueVisible: claspBlueOrb.points.visible,
-            redVisible: claspRedOrb.points.visible,
-            entwineVisible: typeof claspCore !== 'undefined' ? claspCore.points.visible : false,
-            vortexVisible: typeof claspCore !== 'undefined'
-                ? (claspCore.points.visible || claspRingA.points.visible || claspRingB.points.visible)
-                : false,
-            bluePointSize: claspBlueOrb.material.size,
-            redPointSize: claspRedOrb.material.size,
-            blueScreen: (() => {
-                const v = claspBlueOrb.points.position.clone().project(camera);
+        window.__claspState = () => {
+            const project = (obj) => {
+                const v = obj.position.clone().project(camera);
                 return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight };
-            })(),
-            redScreen: (() => {
-                const v = claspRedOrb.points.position.clone().project(camera);
-                return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight };
-            })(),
-            name: document.getElementById('technique-name')?.innerText,
-            viewport: { w: window.innerWidth, h: window.innerHeight },
-            now: performance.now()
-        });
+            };
+            return {
+                cast: !!claspCast,
+                phase: claspCast ? claspCast.phase : null,
+                run: claspRunFrames,
+                releaseRequired: claspPoseReleaseRequired,
+                cooldownLeftMs: Math.max(0, claspCooldownUntilMs - performance.now()),
+                blueVisible: claspBlueOrb.mesh.visible,
+                redVisible: claspRedOrb.mesh.visible,
+                mergeVisible: claspMergeCore.visible || claspMergeWash.visible,
+                blueScale: claspBlueOrb.mesh.scale.x,
+                redScale: claspRedOrb.mesh.scale.x,
+                blueSeam: claspBlueOrb.uniforms.uMerge.value,
+                redSeam: claspRedOrb.uniforms.uMerge.value,
+                blueScreen: project(claspBlueOrb.mesh),
+                redScreen: project(claspRedOrb.mesh),
+                name: document.getElementById('technique-name')?.innerText,
+                viewport: { w: window.innerWidth, h: window.innerHeight },
+                now: performance.now()
+            };
+        };
         window.__purpleState = () => ({
             mode: purpleMode,
             charge: !!purpleCharge,
@@ -302,6 +299,8 @@
 // real-clock scene in the screenshot demos. Clear them before the visual setup.
         const resetRealClockFx = () => {
             purpleExplosionUntilMs = 0;
+            purpleBlast = null; // the blast rig runs on the real clock only; drop test leftovers
+            updatePurpleBlast(performance.now());
             neutralLockUntilMs = 0;
             lastPurpleExplosionMs = -Infinity;
             shakeIntensity = 0;
@@ -947,96 +946,74 @@
                 claspCast ? 'cast' : 'no-cast');
             step([], 120);
 
-            markState('clasp purple choreography spans 16 s', '16000',
-                String(CLASP_CAST.endMs - CLASP_CAST.convergeEndMs));
-            markState('clasp audio ends before the animation', 'yes',
-                CLASP_CAST.voiceDelayMs + CLASP_CAST.audioMs < CLASP_CAST.endMs ? 'yes' : 'no');
+            // The short form: two giant spheres appear, fuse, and the blast follows.
+            markState('clasp cast fits the short form', 'short', CLASP_CAST.endMs <= 7000 ? 'short' : 'long');
+            markState('clasp blasts right after the merge', 'yes',
+                CLASP_CAST.explodeAtMs === CLASP_CAST.mergeStartMs + CLASP_CAST.mergeMs ? 'yes' : 'no');
+            markState('clasp burst runs the full blast light', 'yes',
+                CLASP_CAST.burstEndMs - CLASP_CAST.explodeAtMs === PURPLE_BLAST.longDurationMs ? 'yes' : 'no');
             gestureLockUntilMs = 0;
             const claspVoice0 = audioPlayCounts['purple-clasp'];
-            step(clasp2(), 10); // ~0.3 s: cast started, voice not due yet
+            step(clasp2(), 10); // ~0.3 s: both orbs are swelling in
             markState('clasp cast starts', 'cast', claspCast ? 'cast' : 'idle');
             markState('clasp pose does not become void', 'neutral', currentTech);
-            markState('clasp starts in the blue phase', 'blue', claspCast ? claspCast.phase : 'ended');
-            markState('clasp voice waits for 0.5 s', 'silent',
+            markState('clasp starts in the orbs phase', 'orbs', claspCast ? claspCast.phase : 'ended');
+            markState('clasp orbs grow in from nothing', 'zero', (() => {
+                const l = claspOrbLayout(0, 75);
+                return (l.red.radius < 0.001 && l.blue.radius < 0.001) ? 'zero' : 'grown';
+            })());
+            markState('clasp orbs appear on both sides', 'sides', (() => {
+                const l = claspOrbLayout(CLASP_CAST.appearMs, 75);
+                return (l.red.visible && l.blue.visible && l.red.x < 0 && l.blue.x > 0) ? 'sides' : 'wrong';
+            })());
+            markState('clasp blue orb is huge', 'big', (() => {
+                const halfW = 75;
+                const l = claspOrbLayout(CLASP_CAST.appearMs, halfW);
+                return (l.blue.radius * 2 >= halfW * 0.65) ? 'big' : 'small';
+            })());
+            markState('clasp seam is dark before contact', 'dark', (() => {
+                const l = claspOrbLayout(CLASP_CAST.appearMs, 75);
+                return l.seam < 0.05 ? 'dark' : 'lit';
+            })());
+            markState('clasp orbs drift together', 'closer', (() => {
+                const a = claspOrbLayout(CLASP_CAST.driftStartMs + 100, 75);
+                const b = claspOrbLayout(CLASP_CAST.mergeStartMs, 75);
+                return (Math.abs(b.blue.x) < Math.abs(a.blue.x) - 1) ? 'closer' : 'stuck';
+            })());
+            markState('clasp orbs swell as they fuse', 'swell', (() => {
+                const a = claspOrbLayout(CLASP_CAST.mergeStartMs, 75);
+                const b = claspOrbLayout(CLASP_CAST.explodeAtMs - 1, 75);
+                return (b.blue.radius > a.blue.radius * 1.1) ? 'swell' : 'flat';
+            })());
+            markState('clasp orbs are fused before the blast', 'fused', (() => {
+                const l = claspOrbLayout(CLASP_CAST.explodeAtMs - 1, 75);
+                return (l.overlap > 0.4 && l.merge > 0.99) ? 'fused' : 'apart';
+            })());
+            markState('clasp interface lights with the overlap', 'lit', (() => {
+                const l = claspOrbLayout(CLASP_CAST.mergeStartMs, 75);
+                return l.seam > 0.3 ? 'lit' : 'dark';
+            })());
+            markState('clasp centres keep a gap for the interface', 'gap', (() => {
+                const l = claspOrbLayout(CLASP_CAST.explodeAtMs - 1, 75);
+                return Math.abs(l.blue.x) > 1 ? 'gap' : 'coincide';
+            })());
+            markState('clasp orbs hide when the blast fires', 'hidden',
+                claspOrbLayout(CLASP_CAST.explodeAtMs, 75).visible ? 'visible' : 'hidden');
+            markState('clasp has no voice cue', 'silent',
                 audioPlayCounts['purple-clasp'] === claspVoice0 ? 'silent' : 'played');
-            markState('clasp blue orb sits on the right, red absent', 'right', (() => {
-                const l = claspOrbLayout(700, 75);
-                return (l.blue.visible && !l.red.visible && l.blue.x > 0) ? 'right' : 'wrong';
-            })());
-            markState('clasp blue grows to at least half the screen', 'big', (() => {
-                const halfW = 75; // so the full view width is 150; half of it is 75
-                const l = claspOrbLayout(CLASP_CAST.blueGrowMs, halfW);
-                return (l.blue.radius * 2 >= halfW) ? 'big' : 'small';
-            })());
-            step(clasp2(), 15); // cross 0.5 s while still holding
-            markState('clasp voice starts 0.5 s after the trigger', 'played',
-                audioPlayCounts['purple-clasp'] === claspVoice0 + 1 ? 'played' : 'silent');
-            step(clasp2(), 10);
-            markState('clasp voice plays once per cast', 'once',
-                audioPlayCounts['purple-clasp'] === claspVoice0 + 1 ? 'once' : 'replayed');
-            markState('clasp red grows on the left after the blue', 'left', (() => {
-                const l = claspOrbLayout(CLASP_CAST.blueGrowMs + 300, 75);
-                return (l.blue.radius > 0 && l.red.visible && l.red.x < 0) ? 'left' : 'wrong';
-            })());
-            markState('clasp orbs are symmetric when red is full', 'symmetric', (() => {
-                const l = claspOrbLayout(CLASP_CAST.redEndMs, 75);
-                return (Math.abs(Math.abs(l.blue.x) - Math.abs(l.red.x)) < 0.001
-                    && Math.abs(l.blue.radius - l.red.radius) < 0.001) ? 'symmetric' : 'asymmetric';
-            })());
-            // Jump the state machine to each phase on the synthetic clock.
-            claspCast.startMs = t - CLASP_CAST.redStartMs - 100;
-            updateClaspCast(t);
-            markState('clasp red phase follows the blue', 'red', claspCast ? claspCast.phase : 'ended');
-            claspCast.startMs = t - CLASP_CAST.redEndMs - 100;
-            updateClaspCast(t);
-            markState('clasp converge phase follows the red', 'converge', claspCast ? claspCast.phase : 'ended');
-            claspCast.startMs = t - CLASP_CAST.collideStartMs - 10;
-            updateClaspCast(t);
-            markState('clasp purple vortex phase starts after 7 s', 'purple', claspCast ? claspCast.phase : 'ended');
-            markState('clasp vortex core appears at the centre', 'visible', (() => {
-                if (typeof claspVortexLayout !== 'function') return 'missing';
-                const l = claspVortexLayout(CLASP_CAST.convergeEndMs + 1000, 75);
-                return l.core.visible && l.core.radius > 0 ? 'visible' : 'hidden';
-            })());
-            markState('clasp vortex fills a readable share of the view', 'big', (() => {
-                if (typeof claspVortexLayout !== 'function') return 'missing';
-                const l = claspVortexLayout(CLASP_CAST.convergeEndMs + 2000, 75);
-                return l.core.radius >= 75 * 0.18 ? 'big' : 'small';
-            })());
-            markState('clasp vortex gyro rings tilt apart', 'varied', (() => {
-                if (typeof claspVortexLayout !== 'function') return 'missing';
-                const l = claspVortexLayout(CLASP_CAST.convergeEndMs + 2000, 75);
-                const rings = l.rings.filter((ring) => ring.visible);
-                const tilts = new Set(rings.map((ring) => ring.tilt.toFixed(2)));
-                return rings.length >= 3 && tilts.size >= 2 ? 'varied' : 'flat';
-            })());
-            markState('clasp vortex slams on the beat', 'slam',
-                claspCollisionPulse(CLASP_CAST.collideStartMs) > 0.9 ? 'slam' : 'idle');
-            markState('clasp vortex rebounds between collisions', 'open',
-                claspCollisionPulse(CLASP_CAST.collideStartMs + CLASP_CAST.collideIntervalMs * 0.5) < 0.05 ? 'open' : 'closed');
-            markState('clasp shockwave expands after a collision', 'expanding', (() => {
-                if (typeof claspVortexLayout !== 'function') return 'missing';
-                const a = claspVortexLayout(CLASP_CAST.collideStartMs + 100, 75);
-                const b = claspVortexLayout(CLASP_CAST.collideStartMs + 500, 75);
-                return (a.shock.visible && b.shock.visible && b.shock.radius > a.shock.radius + 1) ? 'expanding' : 'static';
-            })());
-            markState('clasp shockwave fades before the next beat', 'faded', (() => {
-                if (typeof claspVortexLayout !== 'function') return 'missing';
-                const l = claspVortexLayout(CLASP_CAST.collideStartMs + CLASP_CAST.collideIntervalMs - 50, 75);
-                return l.shock.visible ? 'visible' : 'faded';
-            })());
-            markState('clasp vortex hides for the blast', 'hidden', (() => {
-                if (typeof claspVortexLayout !== 'function') return 'missing';
-                const l = claspVortexLayout(CLASP_CAST.explodeAtMs, 75);
-                return l.core.visible ? 'visible' : 'hidden';
-            })());
+            step(clasp2(), 15);
+            markState('clasp stays silent while held', 'silent',
+                audioPlayCounts['purple-clasp'] === claspVoice0 ? 'silent' : 'played');
+            // Jump the state machine to the burst on the synthetic clock.
             claspCast.startMs = t - CLASP_CAST.explodeAtMs;
             updateClaspCast(t);
-            markState('clasp bursts into purple at 20 s', 'burst', claspCast ? claspCast.phase : 'ended');
+            markState('clasp bursts into the purple blast', 'burst', claspCast ? claspCast.phase : 'ended');
             markState('clasp blast is active', 'yes', purpleExplosionUntilMs > t ? 'yes' : 'no');
+            markState('clasp blast still has no voice', 'silent',
+                audioPlayCounts['purple-clasp'] === claspVoice0 ? 'silent' : 'played');
             claspCast.startMs = t - CLASP_CAST.endMs - 1;
             updateClaspCast(t);
-            markState('clasp cast ends after the aftermath', 'ended', claspCast ? 'active' : 'ended');
+            markState('clasp cast ends after the blast tail', 'ended', claspCast ? 'active' : 'ended');
             // A held clasp cannot immediately recast (pose must be released).
             step(clasp2(), 10);
             markState('clasp cooldown blocks recast', 'idle', claspCast ? 'cast' : 'idle');
@@ -1589,14 +1566,17 @@
             stopAudioClip();
 
             step([], 10); mark('end', null);
+            // The synthetic-clock tests leave the blast light rig frozen on-screen; clear it
+            // so the idle page and the demos start from a dark scene.
+            purpleBlast = null;
+            updatePurpleBlast(performance.now());
 
-            // Optional visual demos for screenshots: ?logictest=1&end=charge|blue|red|redcast|redburn|purplecharge|purpleburst|void|voidform|voidring
+            // Optional visual demos for screenshots: ?logictest=1&end=charge|blue|red|redcast|redburn|purplecharge|purpleburst|void|voidform|voidring|claspappear|claspdrift|claspmerge|claspflash|claspburst
             const endMode = new URLSearchParams(location.search).get('end');
             const isRedFxDemo = endMode === 'redcast' || endMode === 'redburn';
             const isPurpleDemo = endMode === 'purplecharge' || endMode === 'purpleburst';
-            const isClaspDemo = endMode === 'claspblue' || endMode === 'claspred'
-                || endMode === 'claspconverge' || endMode === 'claspvortex'
-                || endMode === 'claspclash' || endMode === 'claspburst';
+            const isClaspDemo = endMode === 'claspappear' || endMode === 'claspdrift'
+                || endMode === 'claspmerge' || endMode === 'claspflash' || endMode === 'claspburst';
             const isVoidCinemaDemo = endMode === 'voidform' || endMode === 'voidring' || endMode === 'voidclear' || endMode === 'voidlong';
             const isEggDemo = endMode === 'voidegg';
             const isSubtitleDemo = endMode === 'sub';
@@ -1614,29 +1594,31 @@
                 }
                 if (isClaspDemo) {
                     // 虚式「茈」 two-hand clasp: trigger on synthetic hands, then freeze the
-                    // long cinematic at one age so animate() draws the requested beat. The
+                    // short cast at one age so animate() draws the requested beat. The
                     // wrapper is demo-only (this file is not the app).
+                    setPurpleMode(true); // the clasp only forms while the 茈 switch is on
                     step(clasp2(), 10);
                     if (claspCast) {
                         const now = performance.now();
                         const demoAge = {
-                            claspblue: CLASP_CAST.blueGrowMs * 0.75,
-                            claspred: CLASP_CAST.redEndMs - 300,
-                            claspconverge: CLASP_CAST.redEndMs + CLASP_CAST.convergeMs * 0.6,
-                            claspvortex: CLASP_CAST.convergeEndMs + CLASP_CAST.vortexMs * 0.5,
-                            claspclash: CLASP_CAST.collideStartMs + 30,
-                            claspburst: CLASP_CAST.explodeAtMs + CLASP_CAST.burstMs * 0.42
+                            claspappear: CLASP_CAST.appearMs * 0.75,
+                            claspdrift: CLASP_CAST.driftStartMs + CLASP_CAST.driftMs * 0.55,
+                            claspmerge: CLASP_CAST.mergeStartMs + CLASP_CAST.mergeMs * 0.7,
+                            claspflash: CLASP_CAST.explodeAtMs + 60,
+                            claspburst: CLASP_CAST.explodeAtMs + 350
                         }[endMode];
-                        claspCast.voicePlayed = true; // do not fire audio when the frozen age resets
                         claspCast.startMs = now - demoAge;
                         updateClaspCast(now); // set the phase for this beat
+                        const demoBlastAge = demoAge - CLASP_CAST.explodeAtMs;
                         updateClaspCast = (ms) => {
                             if (!claspCast) return;
                             claspCast.startMs = ms - demoAge; // hold the visual age at any fps
                             if (claspCast.phase === 'burst') {
-                                // Keep the blast mid-progress for the screenshot.
-                                const life = 1 - (demoAge - CLASP_CAST.explodeAtMs) / CLASP_CAST.burstMs;
-                                purpleExplosionUntilMs = ms + TUNING.purpleExplosionDurationMs * life;
+                                // Keep the blast light mid-progress for the screenshot. The spark
+                                // field is pinned to the same age too — re-arming it every frame
+                                // would stack all 20k sparks white-hot at screen centre.
+                                if (purpleBlast) purpleBlast.startMs = ms - demoBlastAge;
+                                purpleExplosionUntilMs = ms - demoBlastAge + TUNING.purpleExplosionDurationMs;
                                 claspCooldownUntilMs = ms + CLASP_CAST.cooldownMs;
                                 forcedTech = 'purple';
                                 forcedUntilMs = ms + 400;

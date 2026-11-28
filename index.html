@@ -644,7 +644,7 @@
                                 <div class="intro-step-item"><span class="intro-step-num">01</span><span class="intro-step-text" data-i18n-html="tut.purple.step1"><strong>开启：</strong>点右上角「茈」进入枪指模式；此时苍和赫暂停，双手契印仍可直接发动。</span></div>
                                 <div class="intro-step-item"><span class="intro-step-num">02</span><span class="intro-step-text" data-i18n-html="tut.purple.step2"><strong>蓄势：</strong>枪形、捏合，或拇指内扣，掌心会聚起一颗紫色小球。</span></div>
                                 <div class="intro-step-item"><span class="intro-step-num">03</span><span class="intro-step-text" data-i18n-html="tut.purple.step3"><strong>发射：</strong>前推，或拇指内扣后快速向外弹开；小球射向屏幕正中心爆开，松手取消蓄势。</span></div>
-                                <div class="intro-step-item"><span class="intro-step-num">04</span><span class="intro-step-text" data-i18n-html="tut.purple.step4"><strong>双手契印：</strong>双手交叉扣住，<strong>一只手食指朝上</strong>，另一只手扣在它的手掌上，拇指内扣、双腕贴近，会自动播放约 23 秒的双球长动画，不需要按钮。無量空処只用单手，两者不会互相误开。</span></div>
+                                <div class="intro-step-item"><span class="intro-step-num">04</span><span class="intro-step-text" data-i18n-html="tut.purple.step4"><strong>双手契印：</strong>双手交叉扣住，<strong>一只手食指朝上</strong>，另一只手扣在它的手掌上，拇指内扣、双腕贴近，会召出左右两颗巨球、交融后爆成全屏紫光（约 6 秒），不需要按钮。無量空処只用单手，两者不会互相误开。</span></div>
                             </div>
                             <div class="intro-tip" data-i18n-html="tut.purple.tip">释放后有 2 秒冷却；发射瞬间会播放茈的短语音。</div>
                         </div>
@@ -921,7 +921,7 @@
                 'tut.purple.step1': '<strong>开启：</strong>点右上角「茈」进入枪指模式；此时苍和赫暂停，双手契印仍可直接发动。',
                 'tut.purple.step2': '<strong>蓄势：</strong>枪形、捏合，或拇指内扣，掌心会聚起一颗紫色小球。',
                 'tut.purple.step3': '<strong>发射：</strong>前推，或拇指内扣后快速向外弹开；小球射向屏幕正中心爆开，松手取消蓄势。',
-                'tut.purple.step4': '<strong>双手契印：</strong>双手交叉扣住，<strong>一只手食指朝上</strong>，另一只手扣在它的手掌上，拇指内扣、双腕贴近，会自动播放约 23 秒的双球长动画，不需要按钮。無量空処只用单手，两者不会互相误开。',
+                'tut.purple.step4': '<strong>双手契印：</strong>双手交叉扣住，<strong>一只手食指朝上</strong>，另一只手扣在它的手掌上，拇指内扣、双腕贴近，会召出左右两颗巨球、交融后爆成全屏紫光（约 6 秒），不需要按钮。無量空処只用单手，两者不会互相误开。',
                 'tut.purple.tip': '释放后有 2 秒冷却；发射瞬间会播放茈的短语音。',
                 'tut.void.alt': '領域展開「無量空処」手势示范',
                 'tut.void.caption': '領域展開「無量空処」 · Domain Expansion',
@@ -1066,7 +1066,7 @@
                 'tut.purple.step1': '<strong>Enable:</strong> Tap 茈 at the top right to enter gun mode; Blue and Red pause, while the two-hand clasp still works.',
                 'tut.purple.step2': '<strong>Charge:</strong> A gun shape, a pinch, or a tucked thumb gathers a small purple orb in your palm.',
                 'tut.purple.step3': '<strong>Launch:</strong> Push forward, or tuck your thumb and snap it outward; the orb flies to the center of the screen and bursts. Release to cancel the charge.',
-                'tut.purple.step4': '<strong>Two-hand clasp:</strong> Lock both hands together with <strong>one index finger pointing up</strong> and the other hand cupped over its palm, thumbs tucked and wrists close; a ~23-second two-orb cinematic plays automatically, no button needed. Infinite Void is single-handed only, so the two never trigger each other.',
+                'tut.purple.step4': '<strong>Two-hand clasp:</strong> Lock both hands together with <strong>one index finger pointing up</strong> and the other hand cupped over its palm, thumbs tucked and wrists close; two giant orbs rise left and right, fuse, and detonate into a full-screen purple flash (~6 s), no button needed. Infinite Void is single-handed only, so the two never trigger each other.',
                 'tut.purple.tip': '2-second cooldown after launch; the Purple short voice plays at the moment of firing.',
                 'tut.void.alt': 'Domain Expansion: Infinite Void hand gesture demo',
                 'tut.void.caption': '領域展開「無量空処」 · Domain Expansion',
@@ -1374,120 +1374,149 @@
     let purpleSpinPhase = 0;
     let purplePrevAngle = null;
 
-    // --- 虚式「茈」 clasp cast: a Blue orb on the RIGHT and a Red orb on the LEFT ---
-    // Both use the same ring/haze structure as the other orbs so their spin is readable even
-    // on the software renderer. They carry no trail: the effect is their growth and convergence.
-    const CLASP_ORB_COUNT = 2400;
-    function createClaspOrb(colors) {
-        const geometry = new THREE.BufferGeometry();
-        const positions = new Float32Array(CLASP_ORB_COUNT * 3);
-        const colorArr = new Float32Array(CLASP_ORB_COUNT * 3);
-        const seeds = [];
-        for (let i = 0; i < CLASP_ORB_COUNT; i++) {
-            const frac = i / CLASP_ORB_COUNT;
-            let c;
-            if (frac < 0.14) {
-                seeds.push({
-                    type: 'core',
-                    r: 0.05 + Math.random() * 0.22,
-                    phi: Math.acos(2 * Math.random() - 1),
-                    theta: Math.random() * Math.PI * 2,
-                    spin: 2.4 + Math.random() * 2.6,
-                    wobble: 0.4 + Math.random() * 1.2,
-                    phase: Math.random() * Math.PI * 2
-                });
-                c = colors.core;
-            } else if (frac < 0.66) {
-                const k = i % 3;
-                seeds.push({
-                    type: 'ring',
-                    k,
-                    r: Math.min(1, ORB_RINGS[k].scale),
-                    theta0: ORB_ARC_BASE[(i * 7) % 4] + (Math.random() + Math.random() + Math.random() - 1.5) * 0.35,
-                    rj: 1 + (Math.random() - 0.5) * 0.12
-                });
-                c = colors.rings[k];
-            } else {
-                seeds.push({
-                    type: 'haze',
-                    r: 0.3 + Math.random() * 1.2,
-                    phi: Math.acos(2 * Math.random() - 1),
-                    theta: Math.random() * Math.PI * 2,
-                    spin: 1.9 + Math.random() * 0.9,
-                    wobble: 0.5 + Math.random() * 1.5,
-                    phase: Math.random() * Math.PI * 2
-                });
-                c = colors.haze;
-            }
-            colorArr[i * 3] = c.r;
-            colorArr[i * 3 + 1] = c.g;
-            colorArr[i * 3 + 2] = c.b;
+    // --- 虚式「茈」 clasp cast: a Red 赫 orb on the LEFT, a Blue 蒼 orb on the RIGHT ---
+    // Two gas-giant plasma spheres (shader meshes, not particle clouds): deep saturated
+    // body, thin hot filaments, a bright limb. They swell in, slide together and fuse
+    // through a hot magenta interface, then hand straight over to the purple blast.
+    const CLASP_ORB_VERT = /* glsl */`
+    varying vec3 vObj;
+    varying vec3 vN;
+    void main() {
+        vObj = position;
+        vN = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+`;
+    // Filamentary plasma: billowy turbulence over a domain-warped field, clamped hard so
+    // most of the surface falls to the near-black body tone and only thin ridges stay hot.
+    // Two cheap tricks keep the noise budget down: the warp field doubles as the large-void
+    // mask, and a single high-frequency ridged sample draws the surface filaments.
+    const CLASP_ORB_FRAG = /* glsl */`
+    uniform float uTime;
+    uniform float uMerge;
+    uniform float uSeed;
+    uniform float uSpin;
+    uniform vec3 uDeep;
+    uniform vec3 uMid;
+    uniform vec3 uHot;
+    uniform vec3 uToOther;
+    uniform vec3 uRingN;
+    varying vec3 vObj;
+    varying vec3 vN;
+
+    float hash31(vec3 p) {
+        p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
+        p *= 17.0;
+        return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+    }
+    float vnoise(vec3 x) {
+        vec3 i = floor(x);
+        vec3 f = fract(x);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+            mix(mix(hash31(i + vec3(0.0, 0.0, 0.0)), hash31(i + vec3(1.0, 0.0, 0.0)), f.x),
+                mix(hash31(i + vec3(0.0, 1.0, 0.0)), hash31(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+            mix(mix(hash31(i + vec3(0.0, 0.0, 1.0)), hash31(i + vec3(1.0, 0.0, 1.0)), f.x),
+                mix(hash31(i + vec3(0.0, 1.0, 1.0)), hash31(i + vec3(1.0, 1.0, 1.0)), f.x), f.y),
+            f.z);
+    }
+    float fbm(vec3 p) {
+        float a = 0.5;
+        float s = 0.0;
+        for (int i = 0; i < 4; i++) {
+            s += a * vnoise(p);
+            p = p * 2.07 + vec3(7.1, 3.7, 11.3);
+            a *= 0.5;
         }
-        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-        geometry.setAttribute('color', new THREE.BufferAttribute(colorArr, 3));
-        const material = new THREE.PointsMaterial({
-            size: 0.32,
-            vertexColors: true,
-            blending: THREE.AdditiveBlending,
-            transparent: true,
-            opacity: 0.9,
-            depthWrite: false
+        return s;
+    }
+    void main() {
+        vec3 p = normalize(vObj);
+        // Differential rotation: latitude shears the pattern so the surface reads as bands.
+        float a = uTime * 0.13 * uSpin + p.y * 2.6;
+        float ca = cos(a);
+        float sa = sin(a);
+        vec3 q = vec3(p.x * ca - p.z * sa, p.y, p.x * sa + p.z * ca);
+        vec3 w = vec3(
+            fbm(q * 2.3 + uSeed),
+            fbm(q * 2.3 + uSeed + 9.2),
+            fbm(q * 2.3 + uSeed + 17.7)
+        );
+        // Billowy turbulence: |noise| summed over octaves => smoky plasma, not smooth blobs.
+        vec3 tp = q * 3.9 + w * 1.6;
+        float tur = 0.0;
+        float amp = 0.5;
+        for (int i = 0; i < 4; i++) {
+            tur += amp * abs(vnoise(tp) - 0.5);
+            tp = tp * 2.03 + vec3(3.1, 9.4, 5.2);
+            amp *= 0.5;
+        }
+        float v = 1.0 - clamp(tur * 3.1, 0.0, 1.0);
+        // Large dark voids from the low-frequency warp field (free).
+        v *= 0.22 + 0.78 * smoothstep(0.28, 0.60, w.y * 0.6 + w.z * 0.4);
+        // Contrast: most of the surface falls to the deep tone, only the ridges stay hot.
+        v = smoothstep(0.10, 0.72, v);
+        float fil = 1.0 - abs(2.0 * vnoise(q * 11.0 + w * 1.2) - 1.0);
+        float body = smoothstep(0.12, 0.62, v);
+        float hotmask = smoothstep(0.66, 0.97, v);
+        vec3 col = mix(uDeep, uMid, body);
+        col = mix(col, uHot, hotmask * 0.95);
+        col += uHot * pow(fil, 3.5) * 0.55 * (0.35 + 0.65 * body);
+        // A broken equatorial ring, like the anime's swirl bands.
+        float ring = smoothstep(0.18, 0.02, abs(dot(p, normalize(uRingN))));
+        col += uHot * ring * (0.15 + 0.55 * v) * 0.45;
+        float ndv = clamp(vN.z, 0.0, 1.0);
+        col *= 0.42 + 0.58 * ndv;
+        // The hot magenta interface: a broad band over the hemisphere facing the other orb.
+        float facing = max(dot(p, normalize(uToOther)), 0.0);
+        vec3 seamCol = vec3(1.0, 0.20, 0.92);
+        float faceBand = smoothstep(0.15, 0.95, facing);
+        col += seamCol * faceBand * uMerge * (0.35 + 0.65 * fil) * 0.75;
+        col += seamCol * pow(facing, 12.0) * uMerge * 0.5;
+        // The contact rim must not stay white-hot: repaint it magenta and dim it hard.
+        float contact = clamp(uMerge * pow(facing, 6.0), 0.0, 1.0);
+        col += mix(uHot, seamCol, contact) * pow(1.0 - ndv, 3.0) * 0.9 * (1.0 - 0.85 * contact);
+        gl_FragColor = vec4(col, 1.0);
+    }
+`;
+    const claspOrbGeometry = new THREE.SphereGeometry(1, 48, 34);
+    function makeClaspOrb(palette, seed, spin, toOther, ringN) {
+        const uniforms = {
+            uTime: { value: 0 },
+            uMerge: { value: 0 },
+            uSeed: { value: seed },
+            uSpin: { value: spin },
+            uDeep: { value: new THREE.Vector3(...palette.deep) },
+            uMid: { value: new THREE.Vector3(...palette.mid) },
+            uHot: { value: new THREE.Vector3(...palette.hot) },
+            uToOther: { value: new THREE.Vector3(...toOther) },
+            uRingN: { value: new THREE.Vector3(...ringN) }
+        };
+        const material = new THREE.ShaderMaterial({
+            vertexShader: CLASP_ORB_VERT,
+            fragmentShader: CLASP_ORB_FRAG,
+            uniforms
         });
-        const points = new THREE.Points(geometry, material);
-        points.visible = false;
-        points.frustumCulled = false;
-        scene.add(points);
-        return { geometry, positions, material, points, seeds };
+        const mesh = new THREE.Mesh(claspOrbGeometry, material);
+        mesh.visible = false;
+        mesh.frustumCulled = false;
+        scene.add(mesh);
+        return { mesh, uniforms };
     }
-    const claspBlueOrb = createClaspOrb({
-        core: { r: 0.55, g: 0.75, b: 1.0 },
-        rings: [{ r: 0.25, g: 0.55, b: 1.0 }, { r: 0.16, g: 0.4, b: 0.96 }, { r: 0.1, g: 0.26, b: 0.82 }],
-        haze: { r: 0.06, g: 0.2, b: 0.75 }
-    });
-    const claspRedOrb = createClaspOrb({
-        core: { r: 1.0, g: 0.55, b: 0.3 },
-        rings: [{ r: 1.0, g: 0.18, b: 0.12 }, { r: 0.85, g: 0.1, b: 0.08 }, { r: 0.6, g: 0.04, b: 0.05 }],
-        haze: { r: 0.5, g: 0.02, b: 0.03 }
-    });
-    function fillClaspOrbPositions(orb, nowSec, radius, spinPhase) {
-        for (let i = 0; i < CLASP_ORB_COUNT; i++) {
-            const s = orb.seeds[i];
-            let x;
-            let y;
-            let z;
-            if (s.type === 'ring') {
-                const R = ORB_RINGS[s.k];
-                const theta = s.theta0 + nowSec * R.spin + spinPhase;
-                const rad = radius * R.scale * s.rj;
-                const ct = Math.cos(theta);
-                const st = Math.sin(theta);
-                x = (R.u[0] * ct + R.w[0] * st) * rad;
-                y = (R.u[1] * ct + R.w[1] * st) * rad;
-                z = (R.u[2] * ct + R.w[2] * st) * rad;
-            } else {
-                const theta = s.theta + nowSec * s.spin + spinPhase;
-                const wob = Math.sin(nowSec * s.wobble + s.phase) * (s.type === 'core' ? 0.08 : 0.26);
-                const rr = radius * s.r * (1 + wob);
-                x = rr * Math.sin(s.phi) * Math.cos(theta);
-                y = rr * Math.cos(s.phi) * 0.82;
-                z = rr * Math.sin(s.phi) * Math.sin(theta);
-            }
-            orb.positions[i * 3] = x;
-            orb.positions[i * 3 + 1] = y;
-            orb.positions[i * 3 + 2] = z;
-        }
-        orb.geometry.attributes.position.needsUpdate = true;
-    }
+    // Red 赫 on the LEFT; its hot seam faces right (+x). Blue 蒼 mirrors it.
+    const claspRedOrb = makeClaspOrb({
+        deep: [0.010, 0.0008, 0.002],
+        mid: [0.22, 0.004, 0.010],
+        hot: [1.0, 0.16, 0.10]
+    }, 3.7, 1, [1, 0, 0], [0.18, 0.94, 0.28]);
+    const claspBlueOrb = makeClaspOrb({
+        deep: [0.0006, 0.003, 0.014],
+        mid: [0.008, 0.09, 0.46],
+        hot: [0.16, 0.55, 0.98]
+    }, 11.3, -1, [-1, 0, 0], [0.12, 0.96, 0.12]);
 
-    // --- 虚式「茈」 clasp cast: the purple vortex ---
-    // At 7 s the merged orbs hand over to a rotating violet galaxy core wrapped in three
-    // tilted gyro rings. On every collision beat (claspCollisionPulse) the core compresses,
-    // the rings brighten, and a shockwave ring expands outward. Everything is additive, so
-    // the layers read as one living purple nebula instead of a rigid coil.
-    const CLASP_CORE_COUNT = 3200;
-    const CLASP_RING_COUNT = 800;
-    const CLASP_SHOCK_COUNT = 700;
-
+    // Shared point-cloud factory for the 赫 cast FX (lance / flash / cone / ember) and the
+    // sustained red ball. Additive, vertex-coloured, no depth writes.
     function createClaspPoints(count, size) {
         const geometry = new THREE.BufferGeometry();
         const positions = new Float32Array(count * 3);
@@ -1509,217 +1538,34 @@
         return { geometry, positions, colorArr, material, points, seeds: [] };
     }
 
-    // Galaxy core: three spiral arms, white-violet centre -> magenta arms -> blue-violet rim.
-    function createClaspCore() {
-        const core = createClaspPoints(CLASP_CORE_COUNT, 0.46);
-        const cA = [0.58, 0.40, 0.95]; // lavender core (never pure white: additive + bloom clips)
-        const cB = [0.92, 0.24, 0.72]; // magenta arms
-        const cC = [0.26, 0.36, 1.00]; // blue-violet rim
-        for (let i = 0; i < CLASP_CORE_COUNT; i++) {
-            const t = Math.pow(Math.random(), 0.72); // 0 = centre, 1 = rim
-            core.seeds.push({
-                t,
-                angle: (i % 3) * (Math.PI * 2 / 3) + t * 2.9
-                    + (Math.random() - 0.5) * (0.20 + 0.42 * t),
-                z: (Math.random() - 0.5) * (0.05 + 0.05 * t),
-                shimmer: 1.2 + Math.random() * 2.6,
-                phase: Math.random() * Math.PI * 2
-            });
-            const mix = t < 0.55
-                ? { f: t / 0.55, from: cA, to: cB }
-                : { f: (t - 0.55) / 0.45, from: cB, to: cC };
-            const vary = 0.42 + Math.random() * 0.42;
-            for (let k = 0; k < 3; k++) {
-                const c = mix.from[k] + (mix.to[k] - mix.from[k]) * mix.f;
-                core.colorArr[i * 3 + k] = c * vary;
-            }
-        }
-        return core;
-    }
-
-    // Gyro ring: five energy arcs; the gaps come from vertex brightness, not geometry.
-    function createClaspRing(color) {
-        const ring = createClaspPoints(CLASP_RING_COUNT, 0.78);
-        for (let i = 0; i < CLASP_RING_COUNT; i++) {
-            const theta = Math.random() * Math.PI * 2;
-            const arc = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(theta * 5 + 1.1));
-            ring.seeds.push({
-                theta,
-                rj: 0.95 + Math.random() * 0.10 + (Math.random() < 0.05 ? 0.22 : 0),
-                zj: (Math.random() - 0.5) * 0.10,
-                shimmer: 1.4 + Math.random() * 2.8,
-                phase: Math.random() * Math.PI * 2
-            });
-            const vary = arc * (0.34 + Math.random() * 0.36);
-            ring.colorArr[i * 3] = color.r * vary;
-            ring.colorArr[i * 3 + 1] = color.g * vary;
-            ring.colorArr[i * 3 + 2] = color.b * vary;
-        }
-        return ring;
-    }
-
-    // Collision shockwave: a hot white-violet band that expands and fades on every beat.
-    function createClaspShock() {
-        const shock = createClaspPoints(CLASP_SHOCK_COUNT, 0.85);
-        for (let i = 0; i < CLASP_SHOCK_COUNT; i++) {
-            shock.seeds.push({
-                theta: Math.random() * Math.PI * 2,
-                rj: 0.93 + Math.random() * 0.14,
-                zj: (Math.random() - 0.5) * 0.05
-            });
-            const vary = 0.42 + Math.random() * 0.36;
-            shock.colorArr[i * 3] = 0.80 * vary;
-            shock.colorArr[i * 3 + 1] = 0.52 * vary;
-            shock.colorArr[i * 3 + 2] = 0.95 * vary;
-        }
-        return shock;
-    }
-    const claspCore = createClaspCore();
-    const claspRingA = createClaspRing({ r: 0.58, g: 0.30, b: 1.0 }); // blue-violet
-    const claspRingB = createClaspRing({ r: 1.0, g: 0.20, b: 0.82 }); // magenta
-    const claspRingC = createClaspRing({ r: 0.42, g: 0.55, b: 1.0 }); // icy blue
-    const claspShock = createClaspShock();
-
-    function fillClaspCorePositions(core, nowSec, radius, pulse) {
-        const spin = nowSec * CLASP_CAST.vortexSpin;
-        const squash = 1 - 0.10 * pulse;
-        const breathe = 1 + 0.04 * Math.sin(nowSec * 1.6);
-        for (let i = 0; i < CLASP_CORE_COUNT; i++) {
-            const s = core.seeds[i];
-            // Differential rotation: the centre turns faster, so the arms wind up as it runs.
-            const angle = s.angle + spin * (1.3 - 1.0 * s.t);
-            const rr = radius * s.t * breathe * squash
-                * (1 + 0.06 * Math.sin(nowSec * s.shimmer + s.phase));
-            core.positions[i * 3] = Math.cos(angle) * rr;
-            core.positions[i * 3 + 1] = Math.sin(angle) * rr * 0.66;
-            core.positions[i * 3 + 2] = s.z * radius;
-        }
-        core.geometry.attributes.position.needsUpdate = true;
-    }
-
-    function fillClaspRingPositions(ring, nowSec, radius, tilt, spin, precess, pulse) {
-        const squash = 1 - 0.16 * pulse;
-        const ct = Math.cos(tilt);
-        const st = Math.sin(tilt);
-        const cp = Math.cos(precess);
-        const sp = Math.sin(precess);
-        for (let i = 0; i < CLASP_RING_COUNT; i++) {
-            const s = ring.seeds[i];
-            const a = s.theta + nowSec * spin;
-            const rr = radius * s.rj * squash
-                * (1 + 0.05 * Math.sin(nowSec * s.shimmer + s.phase));
-            const x0 = Math.cos(a) * rr;
-            const y0 = Math.sin(a) * rr;
-            const z0 = s.zj * radius;
-            // Tilt about x, then precess about z: a gyroscope ring seen at an angle.
-            const y1 = y0 * ct - z0 * st;
-            const zLimit = radius * CLASP_CAST.ringZClamp;
-            const z1 = Math.max(-zLimit, Math.min(zLimit, y0 * st + z0 * ct));
-            ring.positions[i * 3] = x0 * cp - y1 * sp;
-            ring.positions[i * 3 + 1] = x0 * sp + y1 * cp;
-            ring.positions[i * 3 + 2] = z1;
-        }
-        ring.geometry.attributes.position.needsUpdate = true;
-    }
-
-    function fillClaspShockPositions(shock, radius, width) {
-        for (let i = 0; i < CLASP_SHOCK_COUNT; i++) {
-            const s = shock.seeds[i];
-            const rr = radius + s.rj * width;
-            shock.positions[i * 3] = Math.cos(s.theta) * rr;
-            shock.positions[i * 3 + 1] = Math.sin(s.theta) * rr * 0.78;
-            shock.positions[i * 3 + 2] = s.zj * radius;
-        }
-        shock.geometry.attributes.position.needsUpdate = true;
-    }
-
-    // Pure layout contract for the vortex (the regression pins visibility and scale here).
-    function claspVortexLayout(ageMs, halfW) {
-        const since = ageMs - CLASP_CAST.convergeEndMs;
-        const active = since >= 0 && ageMs < CLASP_CAST.explodeAtMs;
-        const entIn = clamp01(since / 800);
-        const pulse = claspCollisionPulse(ageMs);
-        const breathe = 1 + 0.05 * Math.sin(ageMs * 0.0013);
-        const coreRadius = halfW * CLASP_CAST.vortexRadiusFraction
-            * (0.35 + 0.65 * entIn) * breathe * (1 - 0.10 * pulse);
-        const rings = CLASP_CAST.ringTilts.map((tilt, i) => ({
-            visible: active && entIn > 0.01,
-            radius: halfW * CLASP_CAST.ringRadiusFractions[i]
-                * (1.28 - 0.28 * entIn) * breathe * (1 - 0.16 * pulse),
-            tilt: tilt + Math.sin(ageMs * 0.0005 + i * 1.7) * 0.16,
-            spin: CLASP_CAST.ringSpins[i],
-            precess: Math.sin(ageMs * 0.0003 + i) * 0.35,
-            opacity: clamp01((0.55 + 0.45 * entIn) * (1 + 0.55 * pulse))
-        }));
-        const shockSince = ageMs - CLASP_CAST.collideStartMs;
-        const shockProgress = shockSince >= 0
-            ? (shockSince % CLASP_CAST.collideIntervalMs) / CLASP_CAST.shockMs
-            : 1;
-        const shockOn = active && shockSince >= 0 && shockProgress < 1;
-        const shockStart = coreRadius * 1.15;
-        const shockEnd = halfW * CLASP_CAST.shockMaxFraction;
-        const shockOut = 1 - Math.pow(1 - clamp01(shockProgress), 2.2);
-        return {
-            active,
-            core: {
-                visible: active && entIn > 0.01,
-                radius: coreRadius,
-                opacity: clamp01(0.72 * entIn * (1 + 0.30 * pulse))
-            },
-            rings,
-            shock: {
-                visible: shockOn,
-                progress: clamp01(shockProgress),
-                radius: shockStart + (shockEnd - shockStart) * shockOut,
-                width: (shockEnd - shockStart) * 0.10,
-                opacity: shockOn ? Math.pow(1 - clamp01(shockProgress), 1.4) : 0
-            }
-        };
-    }
-
-    // Pure layout helpers: the regression pins the direction/size contract here.
+    // Pure layout contract: age -> orb positions/sizes (the regression pins this). Both
+    // spheres swell in together, hover at the screen sides, then drift inward and overlap;
+    // "glow" drives the magenta interface sprites, "seam" repaints the facing hemispheres.
     function claspOrbLayout(ageMs, halfW) {
         const finalRadius = halfW * CLASP_CAST.orbRadiusFraction;
         const side = halfW * CLASP_CAST.sideFraction;
-        // Blue grows first, on the right, medium -> huge.
-        const blueP = clamp01(ageMs / CLASP_CAST.blueGrowMs);
-        const blueGrow = 1 - Math.pow(1 - blueP, 2.4);
-        let blueRadius = finalRadius * (CLASP_CAST.blueStartFraction
-            + (1 - CLASP_CAST.blueStartFraction) * blueGrow);
-        let blueOpacity = 0.35 + 0.65 * blueGrow;
-        let blueOn = ageMs >= 0;
-        // Red appears once blue is full: small -> full on the left, 2.5 s.
-        const redP = clamp01((ageMs - CLASP_CAST.redStartMs) / CLASP_CAST.redGrowMs);
-        const redGrow = 1 - Math.pow(1 - redP, 2.2);
-        let redRadius = finalRadius * (CLASP_CAST.redStartFraction
-            + (1 - CLASP_CAST.redStartFraction) * redGrow);
-        let redOpacity = 0.30 + 0.70 * redGrow;
-        let redOn = ageMs >= CLASP_CAST.redStartMs;
-        // Approach: ease in-out toward the centre, compressing as they merge.
-        const convP = clamp01((ageMs - CLASP_CAST.redEndMs) / CLASP_CAST.convergeMs);
-        const travel = convP * convP * (3 - 2 * convP);
-        const scale = 1 - (1 - CLASP_CAST.convergeEndScale) * travel;
-        blueRadius *= scale;
-        redRadius *= scale;
-        const mergeFade = 1 - clamp01((ageMs - CLASP_CAST.convergeEndMs) / CLASP_CAST.mergeFadeMs);
-        blueOpacity *= mergeFade;
-        redOpacity *= mergeFade;
-        blueOn = blueOn && blueOpacity > 0.001;
-        redOn = redOn && redOpacity > 0.001;
-        // Once grown the orbs stay put ("变成大球后就不动"); only their particles orbit.
-        // A tiny settle bob during the first second keeps the growth from feeling pasted on.
-        const bob = ageMs < 1000 ? Math.sin(ageMs * 0.0015) * 0.9 * (1 - ageMs / 1000) : 0;
+        const mergeSide = halfW * CLASP_CAST.mergeSideFraction;
+        const appearP = clamp01(ageMs / CLASP_CAST.appearMs);
+        const grow = 1 - Math.pow(1 - appearP, 2.4);
+        const driftP = clamp01((ageMs - CLASP_CAST.driftStartMs) / CLASP_CAST.driftMs);
+        const drift = driftP * driftP * (3 - 2 * driftP);
+        const mergeP = clamp01((ageMs - CLASP_CAST.mergeStartMs) / CLASP_CAST.mergeMs);
+        const merge = mergeP * mergeP * (3 - 2 * mergeP);
+        const x = side + (mergeSide - side) * drift;
+        const swell = 1 + (CLASP_CAST.mergeScale - 1) * merge;
+        const radius = finalRadius * grow * swell;
+        const distance = 2 * x;
+        const overlap = radius > 0 ? clamp01((2 * radius - distance) / (2 * radius)) : 0;
+        const glow = clamp01(overlap / 0.55) * (0.35 + 0.65 * merge);
+        const seam = Math.max(glow, overlap * CLASP_CAST.seamFloor);
+        // A slight opposite vertical offset dissolves as the orbs fuse ("交融").
+        const bob = 2.0 * (1 - 0.75 * merge);
+        const visible = ageMs < CLASP_CAST.explodeAtMs;
         return {
-            blue: { x: side * (1 - travel), y: bob, radius: blueRadius, opacity: blueOpacity, visible: blueOn },
-            red: { x: -side * (1 - travel), y: -bob, radius: redRadius, opacity: redOpacity, visible: redOn }
+            blue: { x, y: bob, radius, visible },
+            red: { x: -x, y: -bob, radius, visible },
+            merge, glow, seam, overlap, swell, visible
         };
-    }
-    function claspCollisionPulse(ageMs) {
-        const since = ageMs - CLASP_CAST.collideStartMs;
-        if (since < 0 || ageMs >= CLASP_CAST.explodeAtMs) return 0;
-        const cyc = (since % CLASP_CAST.collideIntervalMs) / CLASP_CAST.collideIntervalMs;
-        const wave = 0.5 + 0.5 * Math.cos(cyc * Math.PI * 2); // 1 at the slam, 0 midway
-        return Math.pow(wave, 6);
     }
 
     // --- Ambient dust: the standby particles, and proof of Blue's pull / Red's push ---
@@ -2789,7 +2635,7 @@
     }
 
     // Pure layout contract (age in ms -> sprite transforms + bloom/shake impulses). The
-    // regression can pin these numbers the same way it pins claspVortexLayout / claspOrbLayout.
+    // regression can pin these numbers the same way it pins claspOrbLayout.
     function purpleBlastLayout(ageMs, cfg) {
         const p = clamp01(ageMs / Math.max(1, cfg.durationMs));
         const scale = cfg.scale;
@@ -2875,19 +2721,34 @@
         return { bloom: fx.bloom, shake: fx.shake };
     }
 
-    // A broad violet haze behind the clasp vortex: the purple phase should read as glowing
-    // gas with bright arms, not as three thin wire rings.
-    const claspNebula = createPurpleBlastSprite(purpleBlastWashTex);
-    claspNebula.renderOrder = 5;
+    // Clasp-cast atmosphere: a soft halo per orb (the gas-giant glow), plus the magenta
+    // interface that blooms where the two spheres fuse. Additive sprites riding in front
+    // of the opaque sphere meshes; they hand off directly to the purple blast.
+    const claspHaloTex = makeRadialGlowTexture(256, [
+        [0.0, 'rgba(255,255,255,0.50)'],
+        [0.38, 'rgba(255,255,255,0.26)'],
+        [0.66, 'rgba(255,255,255,0.08)'],
+        [0.88, 'rgba(255,255,255,0.012)'],
+        [1.0, 'rgba(255,255,255,0.0)']
+    ]);
+    const claspMergeTex = makeRadialGlowTexture(256, [
+        [0.0, 'rgba(255,120,240,0.95)'],
+        [0.18, 'rgba(255,56,236,0.85)'],
+        [0.36, 'rgba(215,18,230,0.55)'],
+        [0.56, 'rgba(160,4,196,0.26)'],
+        [0.76, 'rgba(110,0,160,0.07)'],
+        [0.92, 'rgba(70,0,110,0.0)'],
+        [1.0, 'rgba(70,0,110,0.0)']
+    ]);
+    const claspRedHalo = createPurpleBlastSprite(claspHaloTex);
+    const claspBlueHalo = createPurpleBlastSprite(claspHaloTex);
+    const claspMergeWash = createPurpleBlastSprite(claspHaloTex);
+    const claspMergeCore = createPurpleBlastSprite(claspMergeTex);
+    for (const sp of [claspRedHalo, claspBlueHalo, claspMergeWash, claspMergeCore]) sp.renderOrder = 20;
 
     // Soft round sprites for the purple-family clouds (and the shared field): square points
     // plus additive bloom read as hard confetti and streaks; a radial falloff reads as
     // plasma. Set once, after redParticleTex exists.
-    for (const cloud of [claspCore, claspRingA, claspRingB, claspRingC, claspShock, claspBlueOrb, claspRedOrb]) {
-        cloud.material.map = redParticleTex;
-        cloud.material.alphaTest = 0.005;
-        cloud.material.needsUpdate = true;
-    }
     purpleOrbMaterial.map = redParticleTex;
     purpleOrbMaterial.alphaTest = 0.005;
     purpleOrbMaterial.size = 0.34;
@@ -3650,17 +3511,14 @@
     // footage shows MediaPipe often collapses the pose to a single hand, so the trigger only
     // needs a short run of two-hand frames instead of a continuous one.
     //
-    // The cast is a long-form cinematic (all times relative to the trigger):
-    //   0.0 s  the clasp fires; the blue 蒼 orb appears at the RIGHT edge
-    //   0.5 s  the clasp voice starts (audio/purple-clasp.mp3, 21.9 s)
-    //   1.5 s  blue has grown from medium to huge (≥ half the screen)
-    //   1.5 s  the red 赫 orb appears at the LEFT edge and grows for 2.5 s
-    //   4.0 s  both orbs, symmetric and full size, start a 3 s approach
-    //   7.0 s  they merge at the centre; the purple vortex takes over
-    //   7–13 s two violet/magenta strands twist around each other
-    //  13–20 s they repeatedly slam together and rebound (collision pulses)
-    //  20.0 s  the merged core bursts (the main Purple field explosion)
-    //  23.0 s  aftermath ends. The 21.9 s voice ends at 22.4 s, before the picture.
+    // The cast is short now (all times relative to the trigger), matching the anime beat:
+    //   the two giant spheres appear, rush together and fuse — nothing else, then the blast:
+    //   0.65 s  red 赫 (LEFT) and blue 蒼 (RIGHT) have swelled in at the screen sides
+    //   1.55 s  they start sliding toward the centre
+    //   2.20 s  fully fused (heavy overlap + magenta interface) -> the purple blast fires
+    //   5.10 s  the long blast light is spent; the cast tears down shortly after.
+    // No voice cue on this form: audio/purple-clasp.mp3 stays in the audio library for
+    // manual playback only.
     const CLASP_CAST = {
         minFrames: 4, // consecutive two-hand clasp frames...
         holdMs: 120, // ...that must also span this long
@@ -3670,42 +3528,23 @@
         wristGapMax: 2.2, // cast pose: wrists this close (real photos measure 0.66–0.68)
         minWristGap: 0.30, // below this it is one hand reported twice, not two hands
         minShapeDelta: 0.40, // the two hands' wrist-relative layouts must differ this much (duplicate guard)
-        voiceDelayMs: 500,
-        audioMs: 21891, // audio/purple-clasp.mp3 (documentation / regression only)
-        blueGrowMs: 1500,
-        redStartMs: 1500,
-        redGrowMs: 2500,
-        convergeMs: 3000,
-        vortexMs: 6000,
-        collideMs: 7000,
-        collideIntervalMs: 1400,
-        mergeFadeMs: 600,
-        burstMs: 1600, // matches the Purple field explosion
-        fadeMs: 1400,
+        appearMs: 650, // both orbs swell in at the screen sides
+        driftMs: 900, // ...then slide toward each other
+        mergeMs: 650, // ...then swell/fuse until the interface is white-hot
+        fadeMs: 1300, // quiet tail after the blast light has fully faded
         cooldownMs: 2000, // release-to-release, like every other technique
-        orbRadiusFraction: 0.50, // final orb radius = a quarter of the view width (diameter = half the screen)
-        sideFraction: 0.52, // orb centre at ±this fraction of the view half-width (fills its side)
-        blueStartFraction: 0.32, // blue starts medium...
-        redStartFraction: 0.10, // ...red starts small
-        convergeEndScale: 0.30, // both compress to 30% as they merge
-        vortexRadiusFraction: 0.26, // galaxy-core radius / view half-width
-        vortexSpin: 0.55, // base rotation (rad/s); the core rotates differentially
-        ringRadiusFractions: [0.50, 0.36, 0.62], // the three gyro rings
-        // Keep the tilts shallow: a steeply tilted ring swings particles toward the camera,
-        // and there each point sprite grows into a big flat square instead of reading as a ring.
-        ringTilts: [0.72, -0.55, 0.95],
-        ringZClamp: 0.34, // |z| never exceeds this fraction of the ring radius
-        ringSpins: [0.9, -1.25, 0.62], // alternating directions
-        shockMaxFraction: 1.08, // collision shockwave ends at this fraction of the half-width
-        shockMs: 900, // ...and lives this long (collideIntervalMs is 1400)
-        get redEndMs() { return this.redStartMs + this.redGrowMs; }, // 4000
-        get convergeEndMs() { return this.redEndMs + this.convergeMs; }, // 7000
-        get collideStartMs() { return this.convergeEndMs + this.vortexMs; }, // 13000
-        get explodeAtMs() { return this.collideStartMs + this.collideMs; }, // 20000
-        get burstEndMs() { return this.explodeAtMs + this.burstMs; }, // 21600
-        get endMs() { return this.burstEndMs + this.fadeMs; } // 23000
+        orbRadiusFraction: 0.36, // orb radius / view half-width at spawn (≈0.6 of the frame height)
+        sideFraction: 0.60, // orb centre at ±this fraction of the view half-width at spawn
+        mergeSideFraction: 0.14, // ...and at the fused moment (they overlap heavily, not concide)
+        mergeScale: 1.35, // both orbs swell by this factor as they fuse
+        seamFloor: 0.65, // the surface seam lights up from actual overlap alone
+        get driftStartMs() { return this.appearMs; }, // 650
+        get mergeStartMs() { return this.appearMs + this.driftMs; }, // 1550
+        get explodeAtMs() { return this.mergeStartMs + this.mergeMs; }, // 2200
+        get burstEndMs() { return this.explodeAtMs + PURPLE_BLAST.longDurationMs; }, // 5100
+        get endMs() { return this.burstEndMs + this.fadeMs; } // 6400
     };
-    let claspCast = null; // { startMs, phase, voicePlayed, burstStartMs, collisions }
+    let claspCast = null; // { startMs, phase, burstStartMs }
     let claspRunFrames = 0;
     let claspRunStartMs = 0;
     let claspLastSeenMs = -Infinity;
@@ -4529,10 +4368,8 @@
         if (nowMs < techCooldownUntilMs || nowMs < gestureLockUntilMs) return false;
         claspCast = {
             startMs: nowMs,
-            phase: 'blue',
-            voicePlayed: false,
-            burstStartMs: 0,
-            collisions: -1
+            phase: 'orbs',
+            burstStartMs: 0
         };
         claspRunFrames = 0;
         claspPoseReleaseRequired = true; // holding the clasp after the blast must not recast
@@ -4606,51 +4443,28 @@
 
     function claspBloomStrength(nowMs) {
         if (!claspCast) return 1.0;
-        // The blast light owns the burst now; the base stays low so the aftermath is readable
-        // violet light instead of a clipped white frame.
-        if (claspCast.phase === 'burst' || claspCast.phase === 'fade') return 2.6;
-        if (claspCast.phase === 'purple') {
-            // Keep the additively blended nebula from clipping to white: a modest base with
-            // a punch on each collision beat, instead of a permanent 2+ bloom wash.
-            return 1.05 + 1.85 * claspCollisionPulse(Math.max(0, nowMs - claspCast.startMs));
-        }
-        return 1.4;
+        // The blast light owns the burst; the orb phase runs a low violet base so the
+        // gas-giant surfaces keep their colour instead of clipping to white.
+        if (claspCast.phase === 'orbs') return 1.35;
+        return 2.6;
     }
 
     function updateClaspCast(nowMs) {
         if (!claspCast) return;
         const age = Math.max(0, nowMs - claspCast.startMs);
-        // The voice is part of the choreography, not of any gesture state: it fires 0.5 s
-        // after the clasp takes, once, and keeps playing through every phase.
-        if (!claspCast.voicePlayed && age >= CLASP_CAST.voiceDelayMs) {
-            claspCast.voicePlayed = true;
-            playAudioClip('purple-clasp');
-        }
+        // No voice cue on this form: the two spheres and the blast carry the beat.
         let phase;
-        if (age < CLASP_CAST.blueGrowMs) phase = 'blue';
-        else if (age < CLASP_CAST.redEndMs) phase = 'red';
-        else if (age < CLASP_CAST.convergeEndMs) phase = 'converge';
-        else if (age < CLASP_CAST.explodeAtMs) phase = 'purple';
+        if (age < CLASP_CAST.explodeAtMs) phase = 'orbs';
         else if (age < CLASP_CAST.burstEndMs) phase = 'burst';
         else if (age < CLASP_CAST.endMs) phase = 'fade';
         else phase = 'ended';
         claspCast.phase = phase;
-        if (phase === 'purple' || phase === 'fade') {
-            // Discrete collision hits: a small camera kick plus the strand slam in animate().
-            const idx = Math.floor((age - CLASP_CAST.collideStartMs) / CLASP_CAST.collideIntervalMs);
-            if (phase === 'purple' && idx > claspCast.collisions) {
-                claspCast.collisions = idx;
-                shakeIntensity = Math.max(shakeIntensity, 0.6);
-            }
-            const lastSlamMs = CLASP_CAST.collideStartMs + Math.max(0, claspCast.collisions) * CLASP_CAST.collideIntervalMs;
-            if (phase === 'purple' && age - lastSlamMs > 320) shakeIntensity = 0;
-        }
         if (phase === 'burst' && !claspCast.burstStartMs) {
             claspCast.burstStartMs = nowMs;
             impactClaspCast(nowMs);
         }
         if (phase === 'fade' && claspCast.burstStartMs) {
-            // The field blast has spent itself; stop the rumble so the aftermath settles.
+            // The burst blast has spent itself; stop the rumble so the tail settles.
             claspCast.burstStartMs = -1;
             shakeIntensity = 0;
         }
@@ -5368,9 +5182,9 @@
         { foot: '小球射向屏幕正中心并爆开；发射瞬间播放茈的短语音；松手取消蓄势；释放后 2 秒冷却' },
         { sep: '虚式「茈」 · 双手契印' },
         { gesture: '一只手只竖食指（中指不竖）、另一只手扣在它的手掌上、双腕贴近', tech: '自动发动' },
-        { foot: '右侧蓝色蒼球先从中球膨胀成半个屏幕大的巨球；1.5 秒后左侧红色赫球用 2.5 秒长大，两球对称' },
-        { foot: '触发 0.5 秒后播契印语音；随后两球用 3 秒慢慢靠拢，紫色星系漩涡自旋、反复碰撞出冲击波，20 秒时大爆炸，23 秒收尾' },
-        { foot: '契印只在两只手扣合时成立，单手不触发；不需要点右上角「茈」' },
+        { foot: '左右两侧同时浮出红色赫球与蓝色蒼球，各有约半个屏幕高，表面的等离子纹路像气态巨行星一样翻滚' },
+        { foot: '两球迅速靠拢、重叠交融，接缝处烧成白热的品红光带；约 2.2 秒时融合的核心爆发成全屏紫色核爆光，随后收尾（全程约 6 秒，无语音）' },
+        { foot: '契印只在「茈」开关打开、两只手扣合时成立；MediaPipe 常只认出张开的那只手，单手也认但要保持更久' },
         { foot: '待机时画面保留一层漂浮尘埃粒子（被苍吸 / 被赫斥的就是它们）；任何术式触发后 2 秒冷却' }
     ];
 
@@ -5403,9 +5217,9 @@
         { foot: 'The orb flies to the center of the screen and bursts; the Purple short voice plays at launch; release cancels the charge; 2-second cooldown after firing' },
         { sep: '虚式「茈」 · 双手契印' },
         { gesture: 'One hand with only the index up (no middle), the other cupped over its palm, wrists close', tech: 'Auto' },
-        { foot: 'The blue orb on the right grows from the center orb to half the screen (1.5 s); 1.5 s later the red orb on the left grows symmetrically over 2.5 s' },
-        { foot: 'The clasp voice plays 0.5 s after activation; the orbs then converge over 3 s while a purple galaxy vortex spins and collides with repeated shockwaves — a big bang at 20 s and a finish at 23 s' },
-        { foot: 'The clasp only forms when both hands lock together; one hand alone does not trigger it, and the 茈 switch is not required' },
+        { foot: 'A red 赫 orb and a blue 蒼 orb rise together at the left and right, each about half the frame tall, their plasma surfaces churning like gas giants' },
+        { foot: 'The two spheres rush together and fuse; the seam burns into a white-hot magenta band, and around 2.2 s the fused core detonates into the full-screen purple nuclear flash (about 6 s total, no voice)' },
+        { foot: 'The clasp only forms while the 茈 switch is on and both hands lock together; MediaPipe often sees only the open hand, so a single hand also works after a longer hold' },
         { foot: 'Idle scenes keep a layer of drifting dust (the particles Blue pulls in / Red pushes away); every technique has a 2-second cooldown' }
     ];
 
@@ -6120,74 +5934,68 @@
             purpleOrb.visible = false;
             purplePath.length = 0;
         }
-        // 虚式「茈」 clasp cast: the long-form cinematic. Blue 蒼 grows on the RIGHT, red 赫
-        // joins on the LEFT, both approach and compress at the centre; from 7 s a purple
-        // vortex (galaxy core + gyro rings + collision shockwaves) takes over until the main
-        // field blasts at 20 s.
+        // 虚式「茈」 clasp cast: red 赫 on the LEFT and blue 蒼 on the RIGHT swell into
+        // gas-giant plasma spheres, slide together and fuse through a magenta interface;
+        // the fused core fires the full-screen purple blast at CLASP_CAST.explodeAtMs.
         const halfH3 = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z;
         const halfW3 = halfH3 * camera.aspect;
         if (claspCast) {
             const age = Math.max(0, nowMs - claspCast.startMs);
             const layout = claspOrbLayout(age, halfW3);
-            const spin = nowMs / 1000;
-            claspBlueOrb.points.visible = layout.blue.visible;
-            claspRedOrb.points.visible = layout.red.visible;
-            if (layout.blue.visible) {
-                claspBlueOrb.points.position.set(layout.blue.x, layout.blue.y, 0);
-                claspBlueOrb.material.opacity = layout.blue.opacity;
-                claspBlueOrb.material.size = 0.32 + 0.8 * clamp01(layout.blue.radius / (halfW3 * CLASP_CAST.orbRadiusFraction));
-                fillClaspOrbPositions(claspBlueOrb, spin, Math.max(0.3, layout.blue.radius), 0);
+            const tSec = nowMs / 1000;
+            const showOrbs = layout.visible;
+            claspRedOrb.mesh.visible = showOrbs;
+            claspBlueOrb.mesh.visible = showOrbs;
+            claspRedHalo.visible = showOrbs;
+            claspBlueHalo.visible = showOrbs;
+            if (showOrbs) {
+                const rr = Math.max(0.001, layout.red.radius);
+                claspRedOrb.mesh.position.set(layout.red.x, layout.red.y, 0);
+                claspRedOrb.mesh.scale.setScalar(rr);
+                claspRedOrb.uniforms.uTime.value = tSec;
+                claspRedOrb.uniforms.uMerge.value = layout.seam;
+                const br = Math.max(0.001, layout.blue.radius);
+                claspBlueOrb.mesh.position.set(layout.blue.x, layout.blue.y, 0);
+                claspBlueOrb.mesh.scale.setScalar(br);
+                claspBlueOrb.uniforms.uTime.value = tSec;
+                claspBlueOrb.uniforms.uMerge.value = layout.seam;
+                claspRedHalo.position.copy(claspRedOrb.mesh.position);
+                claspBlueHalo.position.copy(claspBlueOrb.mesh.position);
+                claspRedHalo.scale.setScalar(rr * 2.4);
+                claspBlueHalo.scale.setScalar(br * 2.4);
+                claspRedHalo.material.opacity = 0.18;
+                claspBlueHalo.material.opacity = 0.18;
+                claspRedHalo.material.color.setRGB(1.0, 0.20, 0.26);
+                claspBlueHalo.material.color.setRGB(0.20, 0.60, 1.0);
             }
-            if (layout.red.visible) {
-                claspRedOrb.points.position.set(layout.red.x, layout.red.y, 0);
-                claspRedOrb.material.opacity = layout.red.opacity;
-                claspRedOrb.material.size = 0.32 + 0.8 * clamp01(layout.red.radius / (halfW3 * CLASP_CAST.orbRadiusFraction));
-                fillClaspOrbPositions(claspRedOrb, spin, Math.max(0.3, layout.red.radius), Math.PI);
-            }
-            // Purple vortex: the core fades in as the merged orbs vanish, the three gyro
-            // rings keep their own tilts/spins, and each collision beat fires a shockwave.
-            const vortex = claspVortexLayout(age, halfW3);
-            const pulse = claspCollisionPulse(age);
-            // Broad violet haze behind the vortex, so the purple phase reads as one glowing
-            // nebula instead of three thin wire rings.
-            claspNebula.visible = vortex.core.visible;
-            if (vortex.core.visible) {
-                claspNebula.scale.setScalar(halfW3 * 2.25 * (1 + 0.25 * pulse)
-                    * (0.94 + 0.06 * Math.sin(age * 0.0011)));
-                claspNebula.material.opacity = 0.38 * vortex.core.opacity * (1 + 0.5 * pulse);
-                claspNebula.material.color.setRGB(0.60, 0.28, 1.0);
-                claspNebula.material.rotation = nowMs * 0.00004;
-            }
-            claspCore.points.visible = vortex.core.visible;
-            claspRingA.points.visible = vortex.rings[0].visible;
-            claspRingB.points.visible = vortex.rings[1].visible;
-            claspRingC.points.visible = vortex.rings[2].visible;
-            claspShock.points.visible = vortex.shock.visible;
-            if (vortex.core.visible) {
-                fillClaspCorePositions(claspCore, spin, Math.max(0.3, vortex.core.radius), pulse);
-                claspCore.material.opacity = Math.min(1, vortex.core.opacity);
-                claspCore.material.size = 0.26 + 0.30 * clamp01(vortex.core.radius / (halfW3 * CLASP_CAST.vortexRadiusFraction));
-                const ringMeshes = [claspRingA, claspRingB, claspRingC];
-                vortex.rings.forEach((ring, i) => {
-                    if (!ring.visible) return;
-                    fillClaspRingPositions(ringMeshes[i], spin, Math.max(0.3, ring.radius),
-                        ring.tilt, ring.spin, ring.precess, pulse);
-                    ringMeshes[i].material.opacity = ring.opacity;
-                });
-            }
-            if (vortex.shock.visible) {
-                fillClaspShockPositions(claspShock, vortex.shock.radius, vortex.shock.width);
-                claspShock.material.opacity = 0.7 * vortex.shock.opacity;
+            // The magenta interface: a broad wash plus a hotter core, both growing with the
+            // overlap so the spheres read as fusing from the first touch. The interface holds
+            // for a beat into the blast so the flash grows over it instead of over a hole.
+            const mergeOn = age < CLASP_CAST.explodeAtMs + 250 && layout.glow > 0.02;
+            claspMergeWash.visible = mergeOn;
+            claspMergeCore.visible = mergeOn;
+            if (mergeOn) {
+                const midX = (layout.red.x + layout.blue.x) / 2;
+                const rr = Math.max(0.001, layout.red.radius);
+                claspMergeWash.position.set(midX, 0, 4);
+                claspMergeWash.scale.set(rr * 2.5, rr * 3.6, 1);
+                claspMergeWash.material.opacity = 0.42 * layout.glow;
+                claspMergeWash.material.color.setRGB(0.95, 0.25, 1.0);
+                claspMergeCore.position.set(midX, 0, 5);
+                claspMergeCore.scale.set(rr * (0.55 + 0.50 * layout.glow),
+                    rr * (1.0 + 0.9 * layout.glow), 1);
+                // Hot magenta interface, not a white column: the colour multiplies the white
+                // texture core so the seam stays pink even where it clips (anime frame 9).
+                claspMergeCore.material.color.setRGB(1.0, 0.55, 1.0);
+                claspMergeCore.material.opacity = 0.72 * Math.pow(layout.glow, 1.1);
             }
         } else {
-            claspBlueOrb.points.visible = false;
-            claspRedOrb.points.visible = false;
-            claspCore.points.visible = false;
-            claspRingA.points.visible = false;
-            claspRingB.points.visible = false;
-            claspRingC.points.visible = false;
-            claspShock.points.visible = false;
-            claspNebula.visible = false;
+            claspRedOrb.mesh.visible = false;
+            claspBlueOrb.mesh.visible = false;
+            claspRedHalo.visible = false;
+            claspBlueHalo.visible = false;
+            claspMergeWash.visible = false;
+            claspMergeCore.visible = false;
         }
         // Ambient dust: the standby particles. Idle = slow drift; Blue = they are *pulled*
         // in to orbit the blue ball and travel with the hand; Red = they are *pushed* into a
@@ -6270,7 +6078,9 @@
                     dz = purpleExplosionDirections[idx + 2];
                     len = Math.max(Math.hypot(dx, dy, dz), 0.001);
                 }
-                const variance = 0.84 + ((i % 9) * 0.035);
+                // Wide per-spark variance: a tight spread reads as one uniform shell of dots,
+                // a deep cloud of embers needs distance diversity (0.62x .. 1.47x the front).
+                const variance = 0.62 + ((i % 11) * 0.085);
                 const travel = blastDistance * variance;
                 pos[idx] = sx + ((dx / len) * travel);
                 pos[idx + 1] = sy + ((dy / len) * travel);
@@ -6279,7 +6089,7 @@
                 // starts white-hot with the flash. A flat full-bright purple made every
                 // particle read as a hard filament.
                 const dim = 0.38 + (i % 13) * 0.038;
-                const heat = 0.5 * life * life;
+                const heat = 0.42 * life * life;
                 col[idx] = Math.min(1, PURPLE_EXPLOSION_COLOR.r * dim + heat);
                 col[idx + 1] = Math.min(1, PURPLE_EXPLOSION_COLOR.g * dim + heat);
                 col[idx + 2] = Math.min(1, PURPLE_EXPLOSION_COLOR.b * dim + heat);
