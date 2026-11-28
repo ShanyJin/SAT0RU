@@ -76,8 +76,9 @@ MediaPipe 归一化坐标 → three.js 世界坐标（z=0 平面）：
     仍补 1 分（丢手桥接）；无手帧早退前也有同样桥接。`blueCharge` 存在时 `resetBlueHandStates()`。
   - 反向：非 red 状态下 `blueCharge || gojoLocked || techCoolingDown` 时赫分强制 0；非 void 状态下同样的
     条件把 void 分强制 0（蓄势/释放锁/2s 冷却期间不能新开领域，但已展开的领域可继续持有）。
-  - **双手契印互斥**：`claspPoseInfo()` 命中（双手食指朝上 + 至少一只手中指朝上 + 双拇指内扣 + 腕距/食指尖距
-    都在阈值内）时，void/red/blue 分清零、苍时序清零；契印启动后整段动画旁路所有手势（见 §5.4）。
+  - **双手契印互斥**：`claspPoseInfo()` 命中（成对十指交叉指纹：双食指竖起 + 拇指内扣 + 各自环/小指沿掌心轴收拢 +
+    食指尖距/等高/中无名小指错位/腕距/腕相对布局差都在阈值内，两食指不得交叉）时，void/red/blue 分清零、
+    苍时序清零；契印启动后整段动画旁路所有手势（见 §5.4）。
 
 ### 3.4 平滑与裁决（`TUNING`）
 
@@ -207,43 +208,63 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
 - 茈模式开启时：`bluePulse`、苍蓄势、赫枪形/红场/评分全部旁路；**双手契印也只在这个开关下成立**；关闭后恢复普通管线。
 - 2s 冷却同时写 `purpleCooldownUntilMs` 与 `techCooldownUntilMs`，所以茈之后也不能立刻苍/赫。
 - 拇指外弹只在**已有蓄势**且最近一次姿势是拇指内扣时算发射；拇指一直外张的枪形不会被当成弹指。
-- 無量空処的手势同样是「两指 + 拇指内扣」，但契印是**四指朝上**的张开手，两者形状不同，不会互相误开。
+- 無量空処的手势同样是「两指 + 拇指内扣」，但契印需要**双手成对指纹**（领域始终是单手），手数与形状都不同，不会互相误开。
 
 ### 5.4 双手契印（在「茈」开关下）
 
-主人重定的姿势：**一只手张开、四指全部朝上、拇指内扣，另一只手扣住它**（从侧面看就是「四指朝上」）。
+主人重定的姿势（参考高清照片）：**十指交叉、两根食指并拢朝上、拇指内扣**，其余手指锁在掌中。
 这是本作**唯一的双手技法**；無量空処始终是**单手**。与单手茈同属「茈」开关：**开关关闭时契印完全不成立**
-（四指朝上的手只按普通管线评分，可能落进苍的张开手掌判定）。不分左右手。
+（张开的手只按普通管线评分，可能落进苍的张开手掌判定）。不分左右手，也不规定哪只手扣哪只手。
 
-**扫描结论**（同参数 MediaPipe，用户照片 3 帧，见 TESTING §1.8）：
+**MediaPipe 读到的形状**（同参数 MediaPipe，用户照片 3 帧，见 TESTING §1.8）：十指交叉被解成**两只「张开手」**
+——四指全 up、`thumbGapRatio 0.30/0.34`（拇指压在掌上），两食指尖几乎重合，中指指尖一高一低错开。
+所以判据不是「两手靠近」，而是这组指纹本身：
 
-- 张开手在照片里四指全部朝上、`thumbGapRatio 0.30/0.34`（拇指压在掌上）；MediaPipe **经常只认出一只手**；
-- **双手帧判据**：至少一只手满足 `claspOpenHandShape`（`index/middle/ring/pinky` 全 up 且
-  `thumbGapRatio<0.75`），两只手 `wristGap` 在 `0.30~2.2`（除以平均掌长，照片里 0.66），
-  被扣住的那只手随便是什么形状；
-- **同一只手不算一对**：`wristGap<0.30` 直接否决；handedness 标签必须不同（`handsAreDistinct`）；
-  带偏移的重复检测靠**腕相对形状差** `minShapeDelta 0.40` 否决——同一只手两次的 8/12/16/20 号点
-  相对手腕的位移几乎相同（差≈0），真实双手照片里 ≥0.63；
-- **单手帧（`claspSoloInfo`）**：只剩一只手时，四指朝上 + 拇指内扣就是契印的「张开手」那一半，
-  **也认**，但用更长的门槛（`soloFrames 9 / soloHoldMs 300`），随手举个手掌不会发动；
-- **与無量空処解耦**：领域是**单手两指**（ring/pinky 收拢），契印张开手是**四指全 up**，形状互斥；
-- `updateClaspDetection()` 双手跑：400ms 内累积 ≥4 帧且持续 ≥120ms、其中真双手姿势 ≥2 帧
-  （`claspRealPoseFrames/claspPairFrames`）即发动；纯单手跑用上面的 solo 门槛。
+- **每只手**：食指 `indexUp=1` + 拇指内扣（`thumbGapRatio<0.75`）；环指沿**自己的掌心轴**
+  （wrist→middle-MCP）收拢 `ringReach≤0.90`（实测 0.43–0.62，普通张开手 1.22）、
+  小指 `pinkyReach≤0.65`（实测 0.14–0.28，张开手 0.99）、食指指尖高出自己手腕
+  `indexTall≥1.4`（实测 2.1–2.3）。`ringReach/pinkyReach` 在掌心坐标系里量，**手整体歪 40° 仍成立**；
+  早期用图像 y 轴的 rise/lean 判据在 ±20–40° 就失效，已被替换，**也不再要求四指全 up**
+  （那是图像 y 轴判据，歪手会把收拢的手指误读成 up）。
+- **成对指纹**（长度都除以平均掌长）：`wristGap 0.25–1.5`（实测 0.64–0.66）、两食指尖距
+  `indexGap≤0.60`（实测 0.06–0.10；这个余地是给 ±0.02 的单手偏移和关键点抖动留的）、
+  食指等高 `indexLevel≤0.50`（实测 0.06–0.10）、中/无名/小指至少一对竖直错开 `fingerAsym≥0.50`
+  （中指实测 0.71–0.72）、两手腕相对布局差 `shapeDelta≥0.55`（实测 0.87–0.89）；
+- **交织接触**（`interlaceContact`）：中指/无名/小指的某个指尖到**另一只手**食指指尖的最小距离
+  ≤0.25 掌长（实测 0.02–0.03）。这是「十指真的交织了」的正面证据：各自蜷在**自己掌心**里的
+  「合掌/蜷拳」永远够不到（实测 ≥0.39），double-point、交叉 X 也都落在这道闸门外；
+- **两食指不得交叉成 X**（antiCross）：食指尖横向间距 >0.25 掌长且与食指根节的左右次序相反 → 否决
+  （实测指尖横向差 0.001–0.02，这条永远不触发）；
+- **深度/尺度一致性**：两掌大小比 `palmRatio≤1.30`（实测 1.07）、腕高差 `wristLevel≤0.45` 掌长
+  （实测 0.27）——一远一近、上下叠手都过不了；
+- **同一只手不算一对**：`wristGap<0.25` 直接否决；handedness 标签必须不同（`handsAreDistinct`）；
+  带偏移的重复检测靠 `shapeDelta` 否决——同一只手两次的 8/12/16/20 号点相对手腕的位移几乎相同（差≈0）；
+- **单手帧（`claspSoloInfo`）只保温，永远不能单独发动**：MediaPipe 在扣合姿势下经常掉一只手的追踪，
+  剩下的张开手让连击不断档、并维持释放锁，但**不计入真指纹帧**；
+- **连击**：`updateClaspDetection()` 要求 **250ms（`pairWindowMs`）之内 ≥4 帧真双手指纹**
+  （时间戳窗口，散落的瞥见永远攒不起来）+ 整段 ≥5 帧、≥150ms，且**只在姿势仍在画面上的帧发动**；
+  发动后必须**松开姿势 ≥400ms**（`claspPoseReleaseRequired`）才能重发；
+- **与無量空処解耦**：领域是**单手两指**（ring/pinky 收拢），契印需要成对指纹，形状与手数都不同。
 
-**状态机**：`claspCast = { startMs, phase, burstStartMs }`（没有语音字段），时长轴全部相对发动时刻（`CLASP_CAST` 的 getter 派生）：
+**状态机**：`claspCast = { startMs, phase, burstStartMs }`，时长轴全部由 `CLASP_CAST` 的 getter 派生，
+**跟着录音走**（`audio/purple-clasp.mp3` 在发动那一帧开播；`voiceShoutMs 10750` 是录音里「茈」的起点）：
 
-- appear（0→650ms）：左右两颗**气体巨星**从 0 胀到终径（`orbRadiusFraction 0.36` × 视口半宽，
-  直径 ≈ 画面高的 0.6），红球在**左**、蓝球在**右**，中心在 ±`sideFraction 0.60` × 半宽
-  ——构图对照参考帧 8（两球几乎顶到左右边缘、中间留缝）；
-- drift（650→1550ms）：两球沿 smoothstep 滑向中心到 ±`mergeSideFraction 0.14` × 半宽，
-  途中接触、重叠加深，界面随重叠渐亮（`glow/seam` 由 `claspOrbLayout` 给出）；
-- merge（1550→2200ms）：融合段，两球再胀 `mergeScale 1.35`，`seamFloor 0.65` 保证纯重叠的界面也亮；
-  2200ms 时重叠加满但两球中心**不相撞**（留一条中心缝，`|x|>1`）；
-- burst（2200→5100ms）：`impactClaspCast()` → `forceTechnique('purple', 1600ms)` + 中心点爆炸（与茈命中同源）+
-  `startPurpleBlast`（长版核爆光组：`longDurationMs 2900 / longScale 1.45 / longPeakBloom 6.0`）；
-  两球在该帧同时熄灭，品红界面再保持 250ms，让白热闪光从界面上长出来；
-- fade（5100→6400ms）：紫光已尽，`updateState('neutral', true)`；2s 冷却，且必须松开扣合姿势
-  （400ms 无姿势）才能重发。**契印没有语音**：`audio/purple-clasp.mp3` 只留在音频库手动播放。
+- orbs（0 → `explodeAtMs = max(voiceLeadMs+voiceShoutMs, appearMs+minDriftMs+mergeMs)` = 10750ms）：
+  - appear（0→650ms）：左右两颗**气体巨星**从 0 胀到终径（`orbRadiusFraction 0.36` × 视口半宽，
+    直径 ≈ 画面高的 0.6），红球在**左**、蓝球在**右**，中心在 ±`sideFraction 0.60` × 半宽
+    ——构图对照参考帧 8（两球几乎顶到左右边缘、中间留缝）；
+  - drift（650→`mergeStartMs`=10100ms）：两球沿 smoothstep **缓慢靠拢**到 ±`mergeSideFraction 0.14` × 半宽，
+    `driftMs` getter 把滑行拉长到整个咒词（≥`minDriftMs 900`），途中接触、重叠加深，界面随重叠渐亮；
+  - merge（最后 `mergeMs 650`）：两球再胀 `mergeScale 1.35`，`seamFloor 0.65` 保证纯重叠的界面也亮；
+- burst（10750→`burstEndMs`=13650ms）：**`impactClaspCast()` 落在录音「茈」的那一帧**——`forceTechnique('purple')`
+  + 中心点爆炸（与茈命中同源）+ `startPurpleBlast`（长版核爆光组：`longDurationMs 2900 / longScale 1.45 /
+  longPeakBloom 6.0`）；两球在该帧同时熄灭，品红界面再保持 250ms，让白热闪光从界面上长出来；
+- fade（13650→`endMs`=14950ms）：紫光已尽，`updateState('neutral', true)`；之后 2s 冷却 + 释放锁才能重发。
+
+**响度驱动**：`CLASP_VOICE_ENV` 是从录音烘焙的响度包络（50ms 一格、0–100、231 格），
+`claspVoiceLevel(ageMs)` 线性采样，驱动球面光晕（透明度 `0.18+0.20×v`、尺寸 `×(1+0.06v)`）、
+`uMerge` 品红界面（`+0.15v`）与 `claspBloomStrength`（orbs 段 `1.35+0.35v`，burst 2.6）——
+咒词期间两球随人声呼吸，「茈」喊出时 bloom 先鼓一下，再交给核爆闪光。
 
 **视觉**：两球是**不透明 GLSL 气体巨星球壳**（`SphereGeometry(1,48,34)` + `CLASP_ORB_VERT/FRAG`），
 不是点云：hash31 值噪声 → 4 阶 fbm 域扭曲出湍流带纹，暗体 + 细丝状热纹 + 断续赤道环 + 边缘暗化，
@@ -252,18 +273,19 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
 与 `claspMergeCore`（品红白热核心——材质色 `(1,0.55,1)` 压在贴图上，clip 也是粉的）。
 球壳在 `claspCast` 存续期间每帧 set position/scale/uniforms；orbs 期间 `fieldIdle` 强制隐藏
 20k 主场，burst 起主粒子场回归（紫爆火星）。
-bloom：`claspBloomStrength` 在 orbs 段 1.35（保住球面颜色不烧白）、burst 2.6，紫爆自身的
-`peakBloom` 再叠上去。
+bloom：`claspBloomStrength` 在 orbs 段 `1.35+0.35×响度`（保住球面颜色不烧白、随咒词呼吸）、
+burst 2.6，紫爆自身的 `peakBloom` 再叠上去。
 
 **边界**：
 
 - **只在「茈」开关打开时成立**：关闭时连检测都不跑（回归 `clasp needs the purple switch`）；
-- 四指朝上但**拇指外张**的张开手掌不算（`thumbGapRatio` 必须 <0.75）；
-- 双手分得很开（阈值外）不算契印，各自按普通单手评分；
-- 同一只手被识别成两只：`minWristGap` + handedness 标签 + `minShapeDelta` 三重否决；
+- 食指竖起但**拇指外张**的张开手掌不算（`thumbGapRatio` 必须 <0.75，天然避开赫枪形）；
+- 双手分得很开（阈值外）不算契印，各自按普通单手评分；双掌合十、上下叠手、一只张开另一只转 35° 对齐指尖
+  都过不了成对指纹或每只手的收拢判据（回归有专项负例）；
+- 同一只手被识别成两只：`minWristGap` + handedness 标签 + `shapeDelta` 三重否决；
 - 契印候选/动画期间 void/red/blue 全压制；单手张开手也先按契印上下文处理，不会掉进苍的蓄势；
-- **掉手不误触赫**：扣合时常只给一只手；单手张开手（`claspSoloInfo`）继续累积发动（9 帧 / 300ms），
-  紫模式下红分本就归零，不会掉进赫；
+- **掉手不误触赫**：扣合时常只剩一只手；`claspSoloInfo` 只保温、**不累计发动**，
+  紫模式下红分本就归零，不会掉进赫，也不会凭一只张开手放出整套契印；
 - 与单手茈共存：契印开始时取消当前单手蓄势，动画期间旁路 `updatePurpleMode`。
 
 ## 6. 「赫」排斥 · 小红球场
@@ -510,7 +532,7 @@ bloom：`claspBloomStrength` 在 orbs 段 1.35（保住球面颜色不烧白）�
 | `void` | `audio/void.mp3` | 普通無量空処保持满 1 秒播单人版；长版模式跳过 |
 | `void-long` | `audio/void-long.mp3` | 长版手势满 1 秒（领域展开）时播放（31.164s）；8 秒等待期间继续播，cinematic 启动不重播 |
 | `purple` | `audio/purple-short.mp3` | 茈按钮模式 `firePurpleCharge` 发射瞬间 |
-| `purple-clasp` | `audio/purple-clasp.mp3` | **只手动播放**（契印短版已无语音）；仍留在音频库一行（21.891s），也仍在长音频预取列表里 |
+| `purple-clasp` | `audio/purple-clasp.mp3` | **契印发动即播**（11.572s 咒词：術式順転「蒼」→術式反転「赫」→虚式——「茈」；`voiceShoutMs 10750` 落在「茈」上）；同时留在音频库一行、在长音频预取列表里 |
 | `fail` | `audio/fail.mp3` | **只在音频库手动点击**，不接任何手势（1.46s 源素材转 160k MP3） |
 | `creed` | `audio/creed.mp3` | 同上（3.46s 源素材） |
 
@@ -630,7 +652,7 @@ bloom：`claspBloomStrength` 在 orbs 段 1.35（保住球面颜色不烧白）�
 | `TECH_COOLDOWN_MS` | 全局冷却 | 2000ms | 任何术式触发后 |
 | `PURPLE_CAST.*` | 茈模式 | 见 §5 | poseHold 8 帧 + 220ms / armMs 260ms / push 4 采样 + 130ms + 0.28 + 2.0/s / grace 280ms / readyGrace 500ms / snapWindow 500ms / snapJump 0.15 / 跟手 90ms / 飞行 380ms / 冷却 2000ms |
 | `PURPLE_ORB_COUNT` | 茈小球粒子数 | 700 | 8% 核 / 58% 环 / 34% 雾 |
-| `CLASP_CAST.*` | 双手契印 | 见 §5.4 | 仅紫模式；双手 4 帧 / 120ms（真双手姿势 ≥2 帧）或单手张开手 9 帧 / 300ms、gap 400ms、`wristGap 0.30~2.2`、`thumbGapRatio<0.75`、`minShapeDelta 0.40`、handedness 标签须不同；出现 650 / 靠拢 900 / 融合 650 / 爆炸 2200（紫爆长版到 5100）/ 收尾到 6400ms；无语音；冷却 2000ms |
+| `CLASP_CAST.*` | 双手契印 | 见 §5.4 | 仅紫模式；**250ms 内 ≥4 帧真双手指纹**（≤450ms 间隔内还需 ≥5 帧 / ≥150ms）、只在姿势帧发动、松手 400ms 才能重发；`wristGap 0.25–1.5`、`indexGap≤0.60`、`indexLevel≤0.50`、`fingerAsym≥0.50`、`indexTall≥1.4`、`ringReach≤0.90`、`pinkyReach≤0.65`、`interlaceContact≤0.25`、`palmRatio≤1.30`、`wristLevel≤0.45`、`shapeDelta≥0.55`、两食指不得交叉成 X；出现 650 / 靠拢随录音拉长（≥900）/ 融合 650 / 录音「茈」10750ms 爆发（紫爆长版到 13650）/ 收尾到 14950ms；冷却 2000ms |
 | `CLASP_CAST.orbRadiusFraction` / `sideFraction` / `mergeSideFraction` / `mergeScale` / `seamFloor` | 契印球构图 | 0.36 / 0.60 / 0.14 / 1.35 / 0.65 | 球半径占半宽比（直径 ≈ 画面高 0.6）/ 出场中心距 / 融合中心距 / 融合膨胀 / 纯重叠的界面亮度 |
 | `CLASP_CAST.ringRadiusFractions` / `ringTilts` / `ringSpins` / `ringZClamp` | 陀螺环 | 0.50,0.36,0.62 / 0.72,-0.55,0.95 / 0.9,-1.25,0.62 / 0.34 | 半径 / 倾斜 / 自旋 / z 夹取（防点精灵变大方块） |
 | `CLASP_CAST.shockMs` / `shockMaxFraction` | 冲击波 | 900ms / 1.08 | 生命周期 / 扩到半宽的倍数 |
@@ -665,17 +687,24 @@ bloom：`claspBloomStrength` 在 orbs 段 1.35（保住球面颜色不烧白）�
   一次点击或按键解锁自动播放（`primeAudio`）。
 - **無量空処的食中指交叉不被 MediaPipe 解析**（扫描见 §7.1）：不要试图用「交叉」判定，用拇指内扣；
   如果用户拇指只内扣到一半（`thumbGapRatio` 0.75~0.85），会落在赫枪形里，表现为展开领域失败。
-- **双手契印不再依赖双手都被识别**：MediaPipe 在扣合姿势下经常只认出张开的那只手（参考视频里约一半帧如此）。
-  现在单手张开手型（四指朝上、拇指内扣）也认，但要走更长的 `soloFrames/soloHoldMs`（9 帧 / 300ms），
-  真双手姿势只要 4 帧 / 120ms；这样偶尔一张开手掌不会误放整套契印动画。间距/形状阈值调大更敏感、调小更防误触。
-- **契印没有「交叉」判据**：MediaPipe 解析不了手指交叉，所以判据是间距 + 手型 + 腕相对形状差。
-  同一只手被识别成两只由 handedness（`handsAreDistinct`）、腕距下限 `minWristGap` 与 `minShapeDelta`
-  （重复检测的腕相对布局几乎重合，真实双手不会）否决；领域手型不是张开手，`claspOpenHandShape`
-  直接排除。剩下的近似是「另一只手恰好落在间距窗内」，可调 `CLASP_CAST.wristGapMax/minWristGap/minShapeDelta`。
+- **双手契印必须真的双手成对**：MediaPipe 在扣合姿势下经常只认出其中一只手（用户照片里也如此）。
+  单手帧只能保温连击、**永远不单独发动**——必须凑满 ≥4 帧真双手指纹，代价是掉手严重时要保持得更久一点。
+  间距/形状阈值调大更敏感、调小更防误触。
+- **契印没有「交叉」正判据**：MediaPipe 解析不了十指真正的交叉，判据是**互相印证的一组成对指纹**
+  （每只手的掌心系收拢量 + 食指尖距/等高 + 中无名小指错位 + 腕相对布局差 + **交织接触**），
+  再加 antiCross 反问「两食指是不是交叉成了 X」直接否决。双掌合十、上下叠手、各自蜷拳的「合掌」、
+  一远一近、一只张开另一只转 30° 对齐指尖、同标签/带偏移的重复检测、单手张开手，回归里都有专项负例。
+- **契印的噪声设计点是 σ≤0.008**（红队用真实 fixture 扫描）：σ=0.005 单帧通过率 99%、σ=0.01 约 80%
+  （50% 掉手 duty 下 ≤500ms 发动率约 90%），σ≥0.016 降到 50% 以下；实测相邻帧抖动只有 0.0024。
+  若现场抖动更大，给关键点加 2 帧 EMA（α=0.5、按 handedness 配对、掉手即重置）可把 σ=0.016 的
+  单帧通过率拉回 ~84%。不同标签的偏移复制品在 σ≤0.005 被 `shapeDelta≥0.55` 清零；σ≥0.01 时静态几何
+  无法完全区分（复制品 shapeDelta p99 0.814 vs 真实姿态 p1 0.539），是接受了的残余风险。
+  注意现有 3 帧实拍里只有一只手真正在动（另一只逐字节相同），抖动数据有限——要冻结阈值之前，
+  最好重新拍一段 1–2 秒的双手保持序列再校准。
 - **甩出释放有误判余量**：`flingMinSpeed 1.4` / `flingMinDisplacement 0.08` 是 2D 手速代理，
   逆光、快速转身或追踪抖动时可能提前放掉；收紧就调高速度/位移，放宽就调低（横向慢移仍只跟手）。
-- `logic-test.html` 是生成物，不入库；改了 `index.html` 之后必须重新生成。回归共 **297 项断言**
-  （含苍/赫/赫激发与燃尽/苍赫無量空処语音/茈/双手契印短版时间轴与紫爆/無量空処开场动画/长时间无量空处/三菜单/音频库 9 条/
+- `logic-test.html` 是生成物，不入库；改了 `index.html` 之后必须重新生成。回归共 **312 项断言**
+  （含苍/赫/赫激发与燃尽/苍赫無量空処语音/茈/双手契印指纹判定与语音时间轴/無量空処开场动画/长时间无量空处/三菜单/音频库 9 条/
   术式语音总闸/**术式字幕**（繁体文案、只随播放中的 clip 出现、时长与音频一致、無量空処到黑幕前收）/
   小红球/弯指不武装/握拳与甩出释放/掉手不误触赫/顶部启动按钮/自定义无量空处版本与链接解析/关于鸣谢/
   **中英双语**（默认中文、静态与动态区域、语言持久化、英文下技法名仍繁中、切换中不打断术式）/
@@ -708,12 +737,14 @@ bloom：`claspBloomStrength` 在 orbs 段 1.35（保住球面颜色不烧白）�
 | `updateTechniqueVoices` | 每帧检查语音门槛：赫/無量空処 1 秒保持、苍构筑后 2 秒延迟 |
 | `fillOrbPositions` | 每帧重算 4000 点构筑球 |
 | `fillPurpleOrbPositions` | 每帧重算 700 点茈小球（只有雾层拖尾） |
-| `claspPoseInfo` / `updateClaspDetection` | 双手契印判定与短窗口累积 |
+| `claspPoseInfo` / `claspInterlaceInfo` / `updateClaspDetection` | 双手契印的成对指纹判定与短窗口连击累积（单手帧只保温） |
+| `claspPalmReach` / `claspIndexUpShape` | 掌心坐标系的手指收拢量（环/小指）与每只手的食指竖起 + 拇指内扣判据 |
 | `startClaspCast` / `updateClaspCast` / `impactClaspCast` | 契印短版状态机（orbs/burst/fade）、中心紫色爆炸 + 核爆光组、2s 冷却 |
 | `claspOrbLayout` / `claspBloomStrength` | 两球位置/半径/融合度/界面强度（纯函数，回归直接断言）、分阶段 bloom |
 | `makeClaspOrb` / `CLASP_ORB_VERT` / `CLASP_ORB_FRAG` | 气体巨星球壳的建造与着色器（湍流带纹、品红界面、接触缝） |
 | `claspRedHalo` / `claspBlueHalo` / `claspMergeWash` / `claspMergeCore` / `claspHaloTex` / `claspMergeTex` | 契印球光晕与融合界面的加法 sprite |
-| `claspOpenHandShape` / `claspShapeDelta` | 契印手型（四指朝上 + 拇指内扣）与「同一只手被识别两次」的腕相对形状差守卫 |
+| `claspOpenHandShape` / `claspShapeDelta` | 单手保温用的宽「张开手」判据（四指 up + 拇指内扣）与「同一只手被识别两次」的腕相对形状差守卫 |
+| `claspVoiceLevel` / `CLASP_VOICE_ENV` | 录音响度包络（50ms 一格）采样，驱动光晕/界面/bloom |
 | `startCameraPipeline` / `stopCameraPipeline` / `setCameraEnabled` / `updateStartButton` | 启动门禁：只有顶部栏按钮按下才建 MediaPipe/摄像头；标签/颜色反映追踪状态 |
 | `showIntroPage` / `finishIntro` / `initIntro` | 首次进入的五页教程弹窗与 `introDone` 闸门 |
 | `buildVoidEggUrl` / `openVoidEgg` / `closeVoidEgg` / `setVoidEggEnabled` / `setVoidEggVersion` | 自定义无量空处：到点切 B 站 iframe、版本与清理 |

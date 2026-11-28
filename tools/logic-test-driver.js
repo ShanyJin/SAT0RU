@@ -88,6 +88,14 @@
             return pts;
         };
         const thumbUnder1 = (x, lift = 0, y = 0.75) => [mkHand(x, y, thumbUnderPts(lift))];
+        // An open palm with the thumb tucked across it: the shape MediaPipe reports on the
+        // open half of the clasp. Near-miss poses (gasshō press, stacked hands) are built
+        // from it so they fail the interlace fingerprint, not the hand-shape test.
+        const openThumbUnderPts = (() => {
+            const pts = OPEN_PTS.map((p) => p.slice());
+            pts[4] = [pts[5][0] + 0.005, pts[5][1] + 0.015];
+            return pts;
+        })();
         // Thumb snap: keep the two fingers still and swing only the thumb from under the
         // palm (f=0) out to the flared gun position (f=1). This is the gesture the user
         // actually makes to fire 茈; it does not move the index fingertip much.
@@ -125,6 +133,70 @@
         const clasp2 = () => REAL_CLASP[0].map(realHand);
         // Two hands with the clasp family geometry but held well apart: no clasp either.
         const claspFar2 = () => [mkHand(0.30, 0.65, RED_PTS), mkHand(0.70, 0.65, FIST_PTS)];
+        // Near-miss poses: both hands satisfy the open-hand shape (four up, thumb tucked)
+        // and the wrists meet, so only the interlace fingerprint can tell them apart.
+        // Gasshō: palms pressed together, index tips clearly apart, all fingertips level.
+        const gassho2 = () => [mkHand(0.44, 0.75, openThumbUnderPts), mkHand(0.56, 0.75, openThumbUnderPts)];
+        // Stacked hands: one open palm above the other, tips level in x but far apart in y.
+        const stacked2 = () => [mkHand(0.50, 0.82, openThumbUnderPts), mkHand(0.50, 0.68, openThumbUnderPts)];
+        // The near-miss that sank the graded-score design: two plain open palms, one
+        // rotated ~30° with its index tip lined up against the other's. Every pairwise
+        // gate can be satisfied; only the per-hand palm-frame fold gates see that the
+        // ring/pinky are still extended.
+        const rotatedPalmsAligned = () => {
+            const a = mkHand(0.44, 0.75, openThumbUnderPts);
+            const b0 = mkHand(0.56, 0.75, openThumbUnderPts);
+            const r = 30 * Math.PI / 180, co = Math.cos(r), si = Math.sin(r);
+            const w = b0[0];
+            const rotB = b0.map((p) => ({
+                x: w.x + (p.x - w.x) * co - (p.y - w.y) * si,
+                y: w.y + (p.x - w.x) * si + (p.y - w.y) * co
+            }));
+            const dx = a[8].x - rotB[8].x + 0.02;
+            const dy = a[8].y - rotB[8].y;
+            return [a, rotB.map((p) => ({ x: p.x + dx, y: p.y + dy }))];
+        };
+        // A non-interlaced cup: each hand curls its own middle/ring/pinky into ITS palm and the
+        // index tips are brought together; one hand is more flexed than the other, so the
+        // curl-asymmetry gates pass. Only the interlace-contact gate (a threaded tip
+        // reaching the OTHER hand's index tip) can see that nothing actually crosses over.
+        const tuckThumb = (pts) => {
+            const p = pts.map((q) => q.slice());
+            p[4] = [p[5][0] + 0.005, p[5][1] + 0.015];
+            return p;
+        };
+        const tiltHand = (hand, deg) => {
+            const w = hand[0];
+            const r = deg * Math.PI / 180, co = Math.cos(r), si = Math.sin(r);
+            return hand.map((p) => ({
+                x: w.x + (p.x - w.x) * co - (p.y - w.y) * si,
+                y: w.y + (p.x - w.x) * si + (p.y - w.y) * co
+            }));
+        };
+        const cuppedAsym2 = () => {
+            const a0 = mkHand(0.42, 0.75, tuckThumb(buildPose(['middle', 'ring', 'pinky'], false)));
+            const lowerBent = OPEN.map((p) => p.slice());
+            for (const name of ['middle', 'ring', 'pinky']) bendFinger(lowerBent, FINGER_MCP[name], 55);
+            const b0 = mkHand(0.56, 0.75, tuckThumb(lowerBent));
+            return [tiltHand(a0, 15), tiltHand(b0, -15)];
+        };
+        // Rotate a landmark pair rigidly about its own centroid: tilting both hands
+        // together, the field condition where image-y tests lose the pose but palm-frame
+        // reach tests do not.
+        const rotPair = (pair, deg) => {
+            const xy = (p) => (Array.isArray(p) ? { x: p[0], y: p[1] } : p);
+            const all = pair.flat().map(xy);
+            const cx = all.reduce((s, p) => s + p.x, 0) / all.length;
+            const cy = all.reduce((s, p) => s + p.y, 0) / all.length;
+            const r = deg * Math.PI / 180, co = Math.cos(r), si = Math.sin(r);
+            return pair.map((hand) => hand.map((p) => {
+                const q = xy(p);
+                return {
+                    x: cx + (q.x - cx) * co - (q.y - cy) * si,
+                    y: cy + (q.x - cx) * si + (q.y - cy) * co
+                };
+            }));
+        };
         // Fast-forward a running clasp cast on the synthetic clock (used by the assertions).
         const finishClasp = () => {
             if (!claspCast) return;
@@ -316,9 +388,7 @@
             claspCooldownUntilMs = 0;
             claspPoseReleaseRequired = false;
             claspSuppressUntilMs = 0;
-            claspSawRealPose = false;
-            claspRealPoseFrames = 0;
-            claspPairFrames = 0;
+            claspPairTimes.length = 0;
             redCast = null;
             redBurn = null;
             redFollow.x = 0;
@@ -931,14 +1001,68 @@
             step(claspApart2(), 30);
             markState('open hands held apart are not a cast', 'no-cast', claspCast ? 'cast' : 'no-cast');
             step([], 120);
-            // MediaPipe often tracks only ONE of the clasped hands. The lone open hand is
-            // the pose too, but it needs the longer solo hold: a flash cannot fire it.
+            // Two plain open palms pressed together (gasshō) pass every loose "two hands
+            // near each other" test — the interlace fingerprint must reject them.
+            step(gassho2(), 40);
+            markState('open palms pressed together are not a cast', 'no-cast',
+                claspCast ? 'cast' : 'no-cast');
+            step([], 120);
+            // One open palm stacked over the other: same shape, wrists meet, but the index
+            // tips are nowhere near level.
+            step(stacked2(), 40);
+            markState('stacked open hands are not a cast', 'no-cast', claspCast ? 'cast' : 'no-cast');
+            step([], 120);
+            // Hands are never perfectly upright in the field. Tilted ~25° together, the
+            // palm-frame fold gates (ring/pinky reach along each hand's own palm axis)
+            // still read the interlace — the drift the old image-y rise/lean tests missed.
+            step(rotPair(clasp2(), 25), 30);
+            markState('tilted clasp still fires', 'cast', claspCast ? 'cast' : 'no-cast');
+            if (claspCast) finishClasp();
+            step([], 400);
+            // ...and a tilted pair of plain open palms still does not.
+            step(rotPair(gassho2(), 25), 40);
+            markState('tilted open palms still do not cast', 'no-cast',
+                claspCast ? 'cast' : 'no-cast');
+            step([], 120);
+            // Two open palms, one rotated 35°, index tips lined up: pairwise gates pass,
+            // the per-hand fold gates reject it. The graded-score design fired here.
+            const alignedPalms = rotatedPalmsAligned();
+            const alignedGap = claspGaps(alignedPalms);
+            markState('aligned open palms pass the wrist gate', 'in-range',
+                alignedGap && alignedGap.wristGap >= CLASP_CAST.minWristGap
+                    && alignedGap.wristGap < CLASP_CAST.wristGapMax ? 'in-range' : 'outside');
+            step(alignedPalms, 40);
+            markState('rotated aligned open palms are not a cast', 'no-cast',
+                claspCast ? 'cast' : 'no-cast');
+            step([], 120);
+            // The interlace-contact metric itself: the real pose threads a lower fingertip
+            // onto the other hand's index tip; separately curled hands never get close.
+            const realContact = claspInterlaceInfo(clasp2(), claspGaps(clasp2()));
+            markState('real clasp touches the interlace point', 'close',
+                realContact && realContact.interlaceContact <= CLASP_CAST.interlaceContactMax
+                    ? 'close' : 'far');
+            const cuppedPair = cuppedAsym2();
+            const cuppedContact = claspInterlaceInfo(cuppedPair, claspGaps(cuppedPair));
+            markState('cupped fists miss the interlace point', 'far',
+                cuppedContact && cuppedContact.interlaceContact > CLASP_CAST.interlaceContactMax
+                    ? 'far' : 'close');
+            step(cuppedPair, 40);
+            markState('separately curled hands are not a cast', 'no-cast',
+                claspCast ? 'cast' : 'no-cast');
+            step([], 120);
+            // MediaPipe often tracks only ONE of the clasped hands. The lone open hand keeps
+            // a run warm but is never pose evidence: no solo hold, however long, may cast.
             step(soloOpen(), 4);
             markState('solo open hand flash does not cast', 'no-cast', claspCast ? 'cast' : 'no-cast');
-            step(soloOpen(), 10);
-            markState('solo open hand casts after the solo hold', 'cast',
-                claspCast ? 'cast' : (claspRunFrames > 0 ? 'warming' : 'idle'));
-            if (claspCast) finishClasp();
+            step(soloOpen(), 30);
+            markState('solo open hand never casts alone', 'no-cast', claspCast ? 'cast' : 'no-cast');
+            step([], 400);
+            // Two true interlace frames sit below the evidence bar: even when a lone palm
+            // keeps the run warm afterwards, the cast must not fire.
+            step(clasp2(), 2);
+            step(soloOpen(), 30);
+            markState('two clasp frames plus a palm do not cast', 'no-cast',
+                claspCast ? 'cast' : 'no-cast');
             step([], 400);
             // A flared open palm (蒼's shape) is NOT the clasp pose even held long.
             step(open1(0.5), 40);
@@ -947,7 +1071,22 @@
             step([], 120);
 
             // The short form: two giant spheres appear, fuse, and the blast follows.
-            markState('clasp cast fits the short form', 'short', CLASP_CAST.endMs <= 7000 ? 'short' : 'long');
+            // The cast is choreographed to the recorded voice: the blast lands exactly on the
+            // clip's 「茈」, and the approach glide stretches to fill the incantation.
+            markState('clasp blast lands on the voice shout', 'yes',
+                CLASP_CAST.explodeAtMs === CLASP_CAST.voiceLeadMs + CLASP_CAST.voiceShoutMs
+                    ? 'yes' : 'no');
+            markState('clasp glide spans the voice lead', 'spans',
+                CLASP_CAST.mergeStartMs - CLASP_CAST.driftStartMs >= CLASP_CAST.minDriftMs
+                    ? 'spans' : 'short');
+            // The baked loudness envelope lines up with the clip: quiet right before the
+            // shout, peaking on it, and empty once the recording is over.
+            markState('clasp voice is silent before the shout', 'silent',
+                claspVoiceLevel(CLASP_CAST.voiceShoutMs - 300) < 0.1 ? 'silent' : 'noisy');
+            markState('clasp voice peaks on the shout', 'peak',
+                claspVoiceLevel(CLASP_CAST.voiceShoutMs + 100) > 0.8 ? 'peak' : 'soft');
+            markState('clasp voice ends with the clip', 'done',
+                claspVoiceLevel(CLASP_CAST.voiceShoutMs + 2000) === 0 ? 'done' : 'ringing');
             markState('clasp blasts right after the merge', 'yes',
                 CLASP_CAST.explodeAtMs === CLASP_CAST.mergeStartMs + CLASP_CAST.mergeMs ? 'yes' : 'no');
             markState('clasp burst runs the full blast light', 'yes',
@@ -999,18 +1138,18 @@
             })());
             markState('clasp orbs hide when the blast fires', 'hidden',
                 claspOrbLayout(CLASP_CAST.explodeAtMs, 75).visible ? 'visible' : 'hidden');
-            markState('clasp has no voice cue', 'silent',
-                audioPlayCounts['purple-clasp'] === claspVoice0 ? 'silent' : 'played');
+            markState('clasp cast plays its voice', 'played',
+                audioPlayCounts['purple-clasp'] === claspVoice0 + 1 ? 'played' : 'wrong');
             step(clasp2(), 15);
-            markState('clasp stays silent while held', 'silent',
-                audioPlayCounts['purple-clasp'] === claspVoice0 ? 'silent' : 'played');
+            markState('clasp voice does not replay while held', 'once',
+                audioPlayCounts['purple-clasp'] === claspVoice0 + 1 ? 'once' : 'again');
             // Jump the state machine to the burst on the synthetic clock.
             claspCast.startMs = t - CLASP_CAST.explodeAtMs;
             updateClaspCast(t);
             markState('clasp bursts into the purple blast', 'burst', claspCast ? claspCast.phase : 'ended');
             markState('clasp blast is active', 'yes', purpleExplosionUntilMs > t ? 'yes' : 'no');
-            markState('clasp blast still has no voice', 'silent',
-                audioPlayCounts['purple-clasp'] === claspVoice0 ? 'silent' : 'played');
+            markState('clasp keeps one voice through the blast', 'once',
+                audioPlayCounts['purple-clasp'] === claspVoice0 + 1 ? 'once' : 'again');
             claspCast.startMs = t - CLASP_CAST.endMs - 1;
             updateClaspCast(t);
             markState('clasp cast ends after the blast tail', 'ended', claspCast ? 'active' : 'ended');
@@ -1028,15 +1167,22 @@
             markState('far clasp-family pose stays neutral', 'neutral', currentTech);
             step([], 100);
 
-            // MediaPipe often drops one hand mid-clasp. The remaining hand IS the open half
-            // of the pose; the run already accumulated must still cast.
-            step(clasp2(), 2);
+            // MediaPipe often drops one hand mid-clasp. Solo frames keep a warm run
+            // alive but contribute no evidence: they can never finish the cast alone.
+            step(clasp2(), 3);
             markState('clasp warming before a hand drops', 'warming',
                 claspCast ? 'cast' : (claspRunFrames > 0 ? 'warming' : 'idle'));
-            step(soloOpen(), 30);
+            step(soloOpen(), 20);
+            markState('dropped warm-up hand never casts the clasp', 'no-cast',
+                claspCast ? 'cast' : 'no-cast');
+            step([], 400); // let the warm run lapse
+            // The cast fires while both hands are tracked; a dropout afterwards neither
+            // misfires Red nor ends the cast.
+            step(clasp2(), 10);
+            markState('dropped-hand clasp still casts', 'cast', claspCast ? 'cast' : 'idle');
+            step(soloOpen(), 20);
             markState('dropped-hand clasp does not fire red', 'ok',
                 currentTech === 'red' ? 'red' : 'ok');
-            markState('dropped-hand clasp still casts', 'cast', claspCast ? 'cast' : 'idle');
             finishClasp();
             step([], 220); // drain the cast cooldown
             // Back to normal mode for the red checks below.
