@@ -1207,6 +1207,18 @@
     const targetSizes = new Float32Array(COUNT);
     const purpleExplosionSourcePositions = new Float32Array(COUNT * 3);
     const purpleExplosionSourceSizes = new Float32Array(COUNT);
+    // Uniform random directions, one per particle, precomputed once. The old fallback derived
+    // the direction from the particle index (i, i*13 mod COUNT), which laid the "blast" out
+    // as correlated spirals — the dotted arcs that read as lines instead of an explosion.
+    const purpleExplosionDirections = new Float32Array(COUNT * 3);
+    for (let i = 0; i < COUNT; i++) {
+        const u = Math.random() * 2 - 1;
+        const phi = Math.random() * Math.PI * 2;
+        const s = Math.sqrt(1 - u * u);
+        purpleExplosionDirections[i * 3] = s * Math.cos(phi);
+        purpleExplosionDirections[i * 3 + 1] = s * Math.sin(phi);
+        purpleExplosionDirections[i * 3 + 2] = u;
+    }
 
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -1527,7 +1539,7 @@
 
     // Gyro ring: five energy arcs; the gaps come from vertex brightness, not geometry.
     function createClaspRing(color) {
-        const ring = createClaspPoints(CLASP_RING_COUNT, 0.42);
+        const ring = createClaspPoints(CLASP_RING_COUNT, 0.78);
         for (let i = 0; i < CLASP_RING_COUNT; i++) {
             const theta = Math.random() * Math.PI * 2;
             const arc = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(theta * 5 + 1.1));
@@ -1548,7 +1560,7 @@
 
     // Collision shockwave: a hot white-violet band that expands and fades on every beat.
     function createClaspShock() {
-        const shock = createClaspPoints(CLASP_SHOCK_COUNT, 0.6);
+        const shock = createClaspPoints(CLASP_SHOCK_COUNT, 0.85);
         for (let i = 0; i < CLASP_SHOCK_COUNT; i++) {
             shock.seeds.push({
                 theta: Math.random() * Math.PI * 2,
@@ -2425,8 +2437,7 @@
         sustainedSwitchMargin: 0.03, // Minimum lead required for the timed override path.
 
         purpleExplosionDurationMs: 1600, // Purple blast duration; 1600 + 400 keeps the 2s cooldown clean.
-        purpleExplosionMaxDistance: 100, // Total outward travel from the live Purple target shape.
-        purpleExplosionBloomBoost: 3, // Temporary extra bloom added on top of base technique bloom.
+        purpleExplosionMaxDistance: 82, // Outward travel of the sparks; the blast light (PURPLE_BLAST) carries the burst.
         postExplosionNeutralMs: 400 // Force neutral after the blast; total 2000ms.
     };
 
@@ -2713,6 +2724,177 @@
     const redCoreSprite = createRedGlowSprite(redCoreTex, 1.0);
     const redAuraSprite = createRedGlowSprite(redAuraTex, 0.85);
     const redMuzzleSprite = createRedGlowSprite(redMuzzleTex, 0.0);
+
+    // --- 虚式「茈」 blast light: the nuclear flash behind both Purple bursts ---
+    // The particle field alone read as radial filaments. These four additive sprites carry
+    // the burst instead: a one-frame white-out, a violet fireball, a wash big enough to
+    // cover the frame, and a wide soft pressure band (a band, never a hairline ring).
+    const purpleBlastCoreTex = makeRadialGlowTexture(256, [
+        [0.0, 'rgba(255,255,255,1.0)'],
+        [0.22, 'rgba(250,244,255,0.98)'],
+        [0.40, 'rgba(214,176,255,0.88)'],
+        [0.60, 'rgba(156,92,255,0.46)'],
+        [0.80, 'rgba(96,32,224,0.12)'],
+        [0.94, 'rgba(64,4,170,0.0)'],
+        [1.0, 'rgba(64,4,170,0.0)']
+    ]);
+    const purpleBlastWashTex = makeRadialGlowTexture(256, [
+        [0.0, 'rgba(212,168,255,0.60)'],
+        [0.34, 'rgba(164,96,255,0.46)'],
+        [0.58, 'rgba(120,48,240,0.30)'],
+        [0.78, 'rgba(82,16,196,0.14)'],
+        [0.92, 'rgba(56,4,140,0.03)'],
+        [1.0, 'rgba(56,4,140,0.0)']
+    ]);
+    const purpleBlastShockTex = makeRadialGlowTexture(256, [
+        [0.0, 'rgba(150,90,255,0.0)'],
+        [0.40, 'rgba(150,90,255,0.0)'],
+        [0.50, 'rgba(238,214,255,0.78)'],
+        [0.58, 'rgba(196,138,255,0.52)'],
+        [0.72, 'rgba(140,62,255,0.16)'],
+        [0.88, 'rgba(90,10,200,0.0)'],
+        [1.0, 'rgba(90,10,200,0.0)']
+    ]);
+
+    function createPurpleBlastSprite(map) {
+        const mat = new THREE.SpriteMaterial({
+            map,
+            blending: THREE.AdditiveBlending,
+            transparent: true,
+            opacity: 0,
+            depthTest: false,
+            depthWrite: false
+        });
+        const sprite = new THREE.Sprite(mat);
+        sprite.visible = false;
+        sprite.frustumCulled = false;
+        sprite.renderOrder = 30;
+        scene.add(sprite);
+        return sprite;
+    }
+    const purpleBlastFlash = createPurpleBlastSprite(purpleBlastCoreTex);
+    const purpleBlastCore = createPurpleBlastSprite(purpleBlastCoreTex);
+    const purpleBlastWash = createPurpleBlastSprite(purpleBlastWashTex);
+    const purpleBlastShock = createPurpleBlastSprite(purpleBlastShockTex);
+
+    let purpleBlast = null;
+    function startPurpleBlast(nowMs, opts = {}) {
+        purpleBlast = {
+            startMs: nowMs,
+            durationMs: opts.durationMs || PURPLE_BLAST.durationMs,
+            scale: opts.scale || 1,
+            peakBloom: opts.peakBloom || PURPLE_BLAST.peakBloom,
+            shake: opts.shake || PURPLE_BLAST.shake
+        };
+    }
+
+    // Pure layout contract (age in ms -> sprite transforms + bloom/shake impulses). The
+    // regression can pin these numbers the same way it pins claspVortexLayout / claspOrbLayout.
+    function purpleBlastLayout(ageMs, cfg) {
+        const p = clamp01(ageMs / Math.max(1, cfg.durationMs));
+        const scale = cfg.scale;
+        const halfH = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z;
+        const cover = 2 * halfH * Math.max(1, camera.aspect) * scale;
+        const flash = clamp01(1 - ageMs / PURPLE_BLAST.flashMs);
+        const coreP = clamp01(ageMs / (PURPLE_BLAST.coreMs * Math.sqrt(scale)));
+        const coreEase = 1 - Math.pow(1 - coreP, 2.6);
+        const washIn = clamp01(ageMs / PURPLE_BLAST.washInMs);
+        const washEase = 1 - Math.pow(1 - p, 2.1);
+        const shockP = clamp01(ageMs / (PURPLE_BLAST.shockMs * Math.sqrt(scale)));
+        const shockEase = 1 - Math.pow(1 - shockP, 3.0);
+        return {
+            flash: {
+                // Wide enough that the screen sits well inside the falloff at its brightest:
+                // a smaller sprite showed its own circular edge as a white disc.
+                visible: flash > 0,
+                scale: cover * (2.0 + 0.8 * (1 - flash)),
+                opacity: 0.86 * Math.pow(flash, 0.6)
+            },
+            core: {
+                visible: coreP < 1,
+                scale: cover * (0.10 + 0.34 * coreEase),
+                opacity: 0.95 * Math.pow(1 - coreP, 1.7),
+                white: clamp01(1 - ageMs / (PURPLE_BLAST.coreMs * 0.5))
+            },
+            wash: {
+                // A gentle falloff (exponent < 1) keeps the frame lit as an afterglow instead
+                // of dropping back to the raw feed a third of the way through.
+                visible: p < 1,
+                scale: cover * (1.0 + 1.15 * washEase),
+                opacity: 0.62 * washIn * Math.pow(1 - p, 0.85)
+            },
+            shock: {
+                visible: shockP < 1,
+                scale: cover * (0.16 + 1.28 * shockEase),
+                opacity: 0.8 * Math.pow(1 - shockP, 1.9)
+            },
+            bloom: cfg.peakBloom * Math.exp(-ageMs / (200 * Math.sqrt(scale)))
+                + 0.5 * Math.pow(1 - p, 2),
+            shake: cfg.shake * scale * Math.pow(1 - clamp01(ageMs / 650), 2)
+        };
+    }
+
+    function updatePurpleBlast(nowMs) {
+        if (purpleBlast && (nowMs - purpleBlast.startMs) >= purpleBlast.durationMs) purpleBlast = null;
+        if (!purpleBlast) {
+            purpleBlastFlash.visible = false;
+            purpleBlastCore.visible = false;
+            purpleBlastWash.visible = false;
+            purpleBlastShock.visible = false;
+            return { bloom: 0, shake: 0 };
+        }
+        const fx = purpleBlastLayout(Math.max(0, nowMs - purpleBlast.startMs), purpleBlast);
+        purpleBlastFlash.visible = fx.flash.visible;
+        if (fx.flash.visible) {
+            purpleBlastFlash.scale.setScalar(fx.flash.scale);
+            purpleBlastFlash.material.opacity = fx.flash.opacity;
+        }
+        purpleBlastCore.visible = fx.core.visible;
+        if (fx.core.visible) {
+            purpleBlastCore.scale.setScalar(fx.core.scale);
+            purpleBlastCore.material.opacity = fx.core.opacity;
+            // Cool from white-hot to violet over the fireball's life.
+            purpleBlastCore.material.color.setRGB(
+                0.70 + 0.30 * fx.core.white,
+                0.46 + 0.54 * fx.core.white,
+                1.0
+            );
+        }
+        purpleBlastWash.visible = fx.wash.visible;
+        if (fx.wash.visible) {
+            purpleBlastWash.scale.setScalar(fx.wash.scale);
+            purpleBlastWash.material.opacity = fx.wash.opacity;
+            purpleBlastWash.material.color.setRGB(0.60, 0.28, 1.0);
+        }
+        purpleBlastShock.visible = fx.shock.visible;
+        if (fx.shock.visible) {
+            purpleBlastShock.scale.setScalar(fx.shock.scale);
+            purpleBlastShock.material.opacity = fx.shock.opacity;
+            purpleBlastShock.material.color.setRGB(0.88, 0.72, 1.0);
+        }
+        return { bloom: fx.bloom, shake: fx.shake };
+    }
+
+    // A broad violet haze behind the clasp vortex: the purple phase should read as glowing
+    // gas with bright arms, not as three thin wire rings.
+    const claspNebula = createPurpleBlastSprite(purpleBlastWashTex);
+    claspNebula.renderOrder = 5;
+
+    // Soft round sprites for the purple-family clouds (and the shared field): square points
+    // plus additive bloom read as hard confetti and streaks; a radial falloff reads as
+    // plasma. Set once, after redParticleTex exists.
+    for (const cloud of [claspCore, claspRingA, claspRingB, claspRingC, claspShock, claspBlueOrb, claspRedOrb]) {
+        cloud.material.map = redParticleTex;
+        cloud.material.alphaTest = 0.005;
+        cloud.material.needsUpdate = true;
+    }
+    purpleOrbMaterial.map = redParticleTex;
+    purpleOrbMaterial.alphaTest = 0.005;
+    purpleOrbMaterial.size = 0.34;
+    purpleOrbMaterial.needsUpdate = true;
+    particleMaterial.map = redParticleTex;
+    particleMaterial.alphaTest = 0.005;
+    particleMaterial.needsUpdate = true;
 
     // Effect meshes (created once; dark unless a cast or burn-out is running).
     const RED_LANCE_COUNT = 1100;
@@ -3424,6 +3606,21 @@
         shotMs: 380, // projectile flight from the hand to screen center
         pathMs: 260, // recent positions the projectile's tail trails over
         cooldownMs: 2000 // release-to-release cooldown, as requested
+    };
+    // 虚式「茈」 blast light: one nuclear-flash rig shared by the projectile impact and the
+    // clasp climax — white-out flash, violet fireball, a wash that covers the whole frame,
+    // then a soft pressure band. The burst must read as light, never as streaks of points.
+    const PURPLE_BLAST = {
+        durationMs: 1600, // short state: matches the field explosion and the 2 s cooldown
+        longDurationMs: 2900, // clasp climax: the wash outlives the 1.6 s field pop
+        longScale: 1.45, // the 23 s cinematic earns a bigger light
+        flashMs: 110, // full-frame white-hot hit
+        coreMs: 620, // fireball expansion / cooling
+        washInMs: 150, // how fast the violet wash reaches full strength
+        shockMs: 780, // soft, wide pressure band
+        peakBloom: 4.8, // bloom spike on top of the technique base
+        longPeakBloom: 6.0,
+        shake: 1.05
     };
     let purpleCharge = null;
     let purpleShot = null;
@@ -4396,7 +4593,12 @@
             purpleExplosionSourcePositions[i * 3 + 2] = 0.0001;
             purpleExplosionSourceSizes[i] = targetSizes[i];
         }
-        triggerPurpleExplosion(nowMs);
+        triggerPurpleExplosion(nowMs, {
+            durationMs: PURPLE_BLAST.longDurationMs,
+            scale: PURPLE_BLAST.longScale,
+            peakBloom: PURPLE_BLAST.longPeakBloom,
+            shake: 1.35
+        });
         techCooldownUntilMs = Math.max(techCooldownUntilMs, nowMs + CLASP_CAST.cooldownMs);
         claspCooldownUntilMs = nowMs + CLASP_CAST.cooldownMs;
         shakeIntensity = Math.max(shakeIntensity, 1.3);
@@ -4404,7 +4606,9 @@
 
     function claspBloomStrength(nowMs) {
         if (!claspCast) return 1.0;
-        if (claspCast.phase === 'burst' || claspCast.phase === 'fade') return 4.0;
+        // The blast light owns the burst now; the base stays low so the aftermath is readable
+        // violet light instead of a clipped white frame.
+        if (claspCast.phase === 'burst' || claspCast.phase === 'fade') return 2.6;
         if (claspCast.phase === 'purple') {
             // Keep the additively blended nebula from clipping to white: a modest base with
             // a punch on each collision beat, instead of a permanent 2+ bloom wash.
@@ -5314,11 +5518,12 @@
         debugPanel.textContent = lines.join('\n');
     }
 
-    function triggerPurpleExplosion(nowMs) {
+    function triggerPurpleExplosion(nowMs, blast = {}) {
         if ((nowMs - lastPurpleExplosionMs) < 400) return;
         lastPurpleExplosionMs = nowMs;
         purpleExplosionUntilMs = nowMs + TUNING.purpleExplosionDurationMs;
         neutralLockUntilMs = purpleExplosionUntilMs + TUNING.postExplosionNeutralMs;
+        startPurpleBlast(nowMs, blast); // every Purple burst carries its light
     }
 
     function maybeTriggerPurpleExitExplosion(nextGesture, nowMs) {
@@ -5738,7 +5943,7 @@
         // *adds* a kick here; animate() decays it (see SHAKE_DECAY_TAU_MS).
         shakeIntensity = tech !== 'neutral' ? Math.max(shakeIntensity, 0.4) : 0;
 
-        if(tech === 'purple') { glowColor = '#bb00ff'; setTechniqueName('虚式「茈」'); baseBloomStrength = 4.0; }
+        if(tech === 'purple') { glowColor = '#bb00ff'; setTechniqueName('虚式「茈」'); baseBloomStrength = 2.2; }
         else if(tech === 'void') { glowColor = '#00ffff'; setTechniqueName('領域展開「無量空処」'); baseBloomStrength = 2.0; }
         else if(tech === 'red') { glowColor = '#ff3333'; setTechniqueName('術式反転「赫」'); baseBloomStrength = 2.5; }
         else if(tech === 'blue') { glowColor = '#4d7dff'; setTechniqueName('術式順転「蒼」'); baseBloomStrength = 3.0; }
@@ -5943,6 +6148,16 @@
             // rings keep their own tilts/spins, and each collision beat fires a shockwave.
             const vortex = claspVortexLayout(age, halfW3);
             const pulse = claspCollisionPulse(age);
+            // Broad violet haze behind the vortex, so the purple phase reads as one glowing
+            // nebula instead of three thin wire rings.
+            claspNebula.visible = vortex.core.visible;
+            if (vortex.core.visible) {
+                claspNebula.scale.setScalar(halfW3 * 2.25 * (1 + 0.25 * pulse)
+                    * (0.94 + 0.06 * Math.sin(age * 0.0011)));
+                claspNebula.material.opacity = 0.38 * vortex.core.opacity * (1 + 0.5 * pulse);
+                claspNebula.material.color.setRGB(0.60, 0.28, 1.0);
+                claspNebula.material.rotation = nowMs * 0.00004;
+            }
             claspCore.points.visible = vortex.core.visible;
             claspRingA.points.visible = vortex.rings[0].visible;
             claspRingB.points.visible = vortex.rings[1].visible;
@@ -5972,6 +6187,7 @@
             claspRingB.points.visible = false;
             claspRingC.points.visible = false;
             claspShock.points.visible = false;
+            claspNebula.visible = false;
         }
         // Ambient dust: the standby particles. Idle = slow drift; Blue = they are *pulled*
         // in to orbit the blue ball and travel with the hand; Red = they are *pushed* into a
@@ -6026,6 +6242,9 @@
         // 赫's two transitions: the cast meshes (muzzle/lance/cone) and the release ash.
         // Runs even while the big field is dark so the burn-out can finish during neutral.
         const redFx = updateRedCastFx(nowMs);
+        // The 茈 light rig runs on its own clock: it starts with the field blast and, for the
+        // clasp climax, outlives the 1.6 s particle pop by another second.
+        const blastFx = updatePurpleBlast(nowMs);
         const explosionTimeLeftMs = fieldIdle ? 0 : purpleExplosionUntilMs - nowMs;
         if (explosionTimeLeftMs > 0) {
             const life = explosionTimeLeftMs / TUNING.purpleExplosionDurationMs;
@@ -6046,11 +6265,9 @@
                 let dz = sz;
                 let len = Math.hypot(dx, dy, dz);
                 if (len < 0.001) {
-                    const a = (i / COUNT) * Math.PI * 2;
-                    const b = ((i * 13) % COUNT) / COUNT * Math.PI;
-                    dx = Math.cos(a) * Math.sin(b);
-                    dy = Math.sin(a) * Math.sin(b);
-                    dz = Math.cos(b);
+                    dx = purpleExplosionDirections[idx];
+                    dy = purpleExplosionDirections[idx + 1];
+                    dz = purpleExplosionDirections[idx + 2];
                     len = Math.max(Math.hypot(dx, dy, dz), 0.001);
                 }
                 const variance = 0.84 + ((i % 9) * 0.035);
@@ -6058,17 +6275,23 @@
                 pos[idx] = sx + ((dx / len) * travel);
                 pos[idx + 1] = sy + ((dy / len) * travel);
                 pos[idx + 2] = sz + ((dz / len) * travel);
-                col[idx] = PURPLE_EXPLOSION_COLOR.r;
-                col[idx + 1] = PURPLE_EXPLOSION_COLOR.g;
-                col[idx + 2] = PURPLE_EXPLOSION_COLOR.b;
+                // The swarm is demoted to sparks inside the light: dim, varied violet that
+                // starts white-hot with the flash. A flat full-bright purple made every
+                // particle read as a hard filament.
+                const dim = 0.38 + (i % 13) * 0.038;
+                const heat = 0.5 * life * life;
+                col[idx] = Math.min(1, PURPLE_EXPLOSION_COLOR.r * dim + heat);
+                col[idx + 1] = Math.min(1, PURPLE_EXPLOSION_COLOR.g * dim + heat);
+                col[idx + 2] = Math.min(1, PURPLE_EXPLOSION_COLOR.b * dim + heat);
                 siz[i] = purpleExplosionSourceSizes[i] > 0 ? purpleExplosionSourceSizes[i] : siz[i];
             }
-            const bloomKick = TUNING.purpleExplosionBloomBoost * life;
-            bloomPass.strength = baseBloomStrength + bloomKick;
-            const effectiveShake = Math.max(shakeIntensity, 0.95 * life);
+            particleMaterial.size = 0.30 + 0.16 * life; // bigger, softer sparks inside the light
+            bloomPass.strength = baseBloomStrength + blastFx.bloom;
+            const effectiveShake = Math.max(shakeIntensity, blastFx.shake);
             renderer.domElement.style.transform = `translate(${(Math.random()-0.5)*effectiveShake*40}px, ${(Math.random()-0.5)*effectiveShake*40}px)`;
         } else {
-            bloomPass.strength = baseBloomStrength + redFx.bloom;
+            particleMaterial.size = 0.30;
+            bloomPass.strength = baseBloomStrength + redFx.bloom + blastFx.bloom;
             if (currentTech === 'idlegamble') {
                 bloomPass.strength = 3.0 + Math.sin(idleTime * 2.2) * 1.2;
             } else if (currentTech === 'love') {
@@ -6082,8 +6305,9 @@
                 if (shakeIntensity < 0.01) shakeIntensity = 0;
             }
             shakeLastMs = nowMs;
-            if (shakeIntensity > 0) {
-                renderer.domElement.style.transform = `translate(${(Math.random()-0.5)*shakeIntensity*40}px, ${(Math.random()-0.5)*shakeIntensity*40}px)`;
+            const restShake = Math.max(shakeIntensity, blastFx.shake);
+            if (restShake > 0) {
+                renderer.domElement.style.transform = `translate(${(Math.random()-0.5)*restShake*40}px, ${(Math.random()-0.5)*restShake*40}px)`;
             } else {
                 renderer.domElement.style.transform = 'translate(0,0)';
             }
@@ -6102,8 +6326,10 @@
             particles.rotation.y += 0.02;
             particles.rotation.z += 0.01;
         } else if (currentTech === 'purple') {
-            particles.rotation.z += 0.2;
-            particles.rotation.y += 0.05;
+            // The burst is light now: no per-frame field spin. The old 0.2 rad/frame twirl
+            // smeared the radial sparks into spiral streaks, which read as lines.
+            particles.rotation.z += 0.012;
+            particles.rotation.y += 0.004;
         } else {
             particles.rotation.y += 0.005;
         }

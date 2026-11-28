@@ -24,11 +24,12 @@
   松手则 8 秒等待从头计（语音不中断）
 - **虚式「茈」**（投射）：点右上角「茈」开关 → 苍/赫暂停（双手契印也归这个开关）；枪形、捏合或拇指内扣**稳定保持约 0.25 秒**才构筑紫色小球 →
   前推或「拇指内扣后快速向外弹开」发射到屏幕正中心爆开，发射瞬间播茈的短语音（`audio/purple-short.mp3`）；
-  松手取消；释放后 2 秒冷却
+  **爆开是核爆式全屏紫光**（`PURPLE_BLAST`：白热闪光 → 紫火球 → 全屏紫色洗光 → 宽冲击光带），
+  粒子只是光里的火星；松手取消；释放后 2 秒冷却
 - **虚式「茈」· 双手契印**（在右上角「茈」开关下，约 23 秒长动画）：一手张开、**四指全部朝上**、拇指内扣，另一手扣住它 →
   **右侧蓝球**从中球长到**半个屏幕宽**（1.5 秒）→ **左侧红球**再用 2.5 秒长到对称 →
   两球 3 秒靠拢、压缩重叠 → **紫色星系漩涡** 6 秒（三臂星核差速旋转 + 三道倾斜陀螺环进动 + 周期性冲击波）
-  然后碰撞回弹 7 秒 → 第 20 秒紫色大爆炸 → 23 秒收尾；
+  然后碰撞回弹 7 秒 → 第 20 秒紫色大爆炸（同一核爆光组长版：2.9 秒全屏紫光余晖）→ 23 秒收尾；
   **发动 0.5 秒后自动播契印语音**（`audio/purple-clasp.mp3`，21.9 秒，比动画先结束）；
   契印**只在「茈」开关打开时成立**；MediaPipe 常只识别到张开的那只手，**单手也认**但要多保持
   （`claspSoloInfo`，`soloFrames/soloHoldMs`）；無量空処始终**单手**，四指朝上的契印姿势与领域手型
@@ -138,6 +139,10 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
   `purplePoseInfo`、`purpleWorldAnchor`、`firePurpleCharge`、`impactPurpleShot`、`purpleOrb`、
   `fillPurpleOrbPositions`、`updatePurpleButton`；拇指外弹看 `PURPLE_CAST.snapWindowMs/snapJump`、
   `thumbUnderAtMs/thumbUnderRatio`
+- 茈的核爆紫光（短版 + 长版共用）→ `PURPLE_BLAST`、`startPurpleBlast`、`purpleBlastLayout`、`updatePurpleBlast`、
+  `purpleBlastFlash/purpleBlastCore/purpleBlastWash/purpleBlastShock`、`createPurpleBlastSprite`、
+  `purpleExplosionDirections`（均匀随机爆炸方向）、`claspNebula`（漩涡星云底光）；
+  爆炸粒子的亮度/白热在 `animate()` 的 explosion 块（`dim`/`heat`），紫爆自转在 Technique-specific rotation 块
 - 茈的双手契印（长动画，仅「茈」开关打开时）→ `CLASP_CAST`、`claspOpenHandShape`、`claspPoseInfo`、`claspSoloInfo`、
   `claspShapeDelta`、`updateClaspDetection`、`startClaspCast`、
   `updateClaspCast`、`impactClaspCast`、`claspCast`、`claspBlueOrb/claspRedOrb`、`claspOrbLayout`、

@@ -402,10 +402,22 @@ bloom：blue/red 1.4、purple 基础 1.05 + 碰撞脉冲最高 +1.85、burst 4.0
 - `COUNT = 20000`；`targetPositions/targetColors/targetSizes` 每帧由当前技法函数生成
   （现在只剩 `getRed/getVoid/getPurple/getBlue`），现场 `lerp 0.1` 追随 → 形状渐变过渡。
 - `PointsMaterial`：size 全局（attribute 不生效），additive，`mix-blend-mode: screen` 合成。
-- **爆炸**（紫/蓝共用）：`purpleExplosionUntilMs` 期间每点从形状位置向外飞 `purpleExplosionMaxDistance 100`
-  × 个体差异 0.84~1.12，颜色固定爆炸色，bloom 临时 +3（`purpleExplosionBloomBoost`），
-  画面震动（renderer canvas transform 随机位移）。
+- **爆炸**（紫/蓝共用）：`purpleExplosionUntilMs` 期间每点从形状位置向外飞 `purpleExplosionMaxDistance 82`
+  × 个体差异 0.84~1.12。方向取预生成的 `purpleExplosionDirections`（均匀随机球面）——早期按
+  `i` / `i*13 mod COUNT` 的确定性公式生成方向，20k 点被排成相关螺旋，画面上就是成串的点状「线条」。
+  粒子颜色为暗紫 + 爆初白热（`dim` / `heat` 两级差异），size 紫爆时 0.30→0.46：它们只是光里的火星。
+- **茈核爆光组** `PURPLE_BLAST`（短版投射命中与长版契印大爆炸共用）：四张加法 sprite
+  `purpleBlastFlash/Core/Wash/Shock`，由纯函数 `purpleBlastLayout(ageMs, cfg)` 输出尺寸/透明度 +
+  bloom/震动冲量——110ms 白热闪光（铺满全屏）→ 620ms 紫火球（白→紫冷却）→ 覆盖全帧的紫色洗光
+  （`cover=2·半高·max(1,aspect)`，0.85 次幂慢衰减）→ 780ms 宽软冲击光带（带宽约为半径的 10%，
+  刻意不是细线）。bloom 峰值 `peakBloom 4.8`（长版 `longPeakBloom 6.0`）叠在技法基础 bloom 上；
+  长版 `longDurationMs 2900`，粒子场 1.6 s 结束后仍留约 1.3 s 紫色余晖。震动取
+  `max(shakeIntensity, blast.shake)`，长版尺寸 ×1.45。
 - 茈的投射命中是**点爆炸**：`impactPurpleShot` 把 `purpleExplosionSourcePositions` 全写 `0.0001`（避免爆炸代码回退到目标形状），从世界 `(0,0,0)` 向外炸开。
+- 紫色系点云（主粒子场、茈蓄势球、契印蓝/红球、星核、陀螺环、冲击波）统一贴 `redParticleTex`
+  柔光圆点：方点 + additive + bloom 会读成硬方块/碎线。
+- `claspNebula`：契印漩涡背后的大尺度紫色星云 sprite（复用洗光贴图），随碰撞节拍增亮，
+  把三道陀螺环收成一片发光星云而不是三根细线。
 - 爆炸结束后 `postExplosionNeutralMs 400` 强制 neutral；茈的爆炸时长 `purpleExplosionDurationMs = 1600ms`，1600 + 400 = 2s 冷却。
 
 ## 9. 环境尘埃（待机粒子 + 引/斥力）
@@ -631,7 +643,9 @@ bloom：blue/red 1.4、purple 基础 1.05 + 碰撞脉冲最高 +1.85、burst 4.0
 | `VOID_CINEMA` | 無量空処开场动画 | 见 §7.4 | hold 3000 / 黑幕 600 / 成型 400+2200 / 换环 4000+1000 / 黑幕保持 10000 / 黑幕淡出 1500 / 环停留 800 / 环淡出 1800 / 全 18100ms |
 | `VOID_CINEMA_LONG` | 长时间无量空处 | 见 §7.5 | hold 1000（同帧起长语音）/ **等待 8000** / 黑幕淡入 1500 / 黑幕保持 24000 / 黑幕淡出 2000 / 环淡出 3000 / 动画全 33800ms（从黑幕算）；语音 `audioMs` 31164ms（先结束） |
 | `VOID_STREAK_COUNT` | 开场流星数 | 1200 | 2400 顶点 LineSegments，中心 0、scale 0.8 |
-| `TUNING.purpleExplosionDurationMs` | 紫爆时长 | 1600ms | 茈命中/紫场共用 |
+| `TUNING.purpleExplosionDurationMs` | 紫爆时长 | 1600ms | 茈命中/紫场共用；1600+400=2s |
+| `TUNING.purpleExplosionMaxDistance` | 火星外飞距离 | 82 | 光组才是主体，粒子只做火星 |
+| `PURPLE_BLAST` | 茈核爆光组 | 见 §8 | 短版 1600ms / bloom 峰值 4.8；长版 2900ms / ×1.45 / 6.0；闪 110 / 火球 620 / 洗光入场 150 / 冲击带 780 |
 | `TUNING.postExplosionNeutralMs` | 爆后 neutral 锁 | 400ms | 1600+400=2s |
 | 枪形阈值（赫） | `fingerGap<0.065` `thumbGapRatio>0.75` | `computeFrameScores` 内 | |
 | 红点外推 | `min(9, max(3, 指节长*0.9))` | | ≈5~10cm |
