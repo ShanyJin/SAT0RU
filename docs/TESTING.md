@@ -1,6 +1,6 @@
 # 测试与验收 · SAT0RU
 
-两条线：**逻辑靠无摄像头回归**（合成关键点喂真实管线，319 项 PASS/FAIL），
+两条线：**逻辑靠无摄像头回归**（合成关键点喂真实管线，269 项 PASS/FAIL），
 **视觉靠 Xvfb + 有头 Firefox 截图**（软件渲染只能定性）。改任何识别/阈值/状态机前后都跑第一线；
 动了粒子/配色再跑第二线。
 
@@ -34,11 +34,12 @@ python3 tools/make-logic-test.py index.html logic-test.html tools/logic-test-dri
   `step(hands, n)` 连续 n 帧（每帧 +33ms）；`drift(x0, dx, n)` 水平平移模拟拖动。
 - `mark(name, expect)` / `markState(...)` 记录 `当前技法 == 期望`。
 
-### 1.4 断言清单（319 项）
+### 1.4 断言清单（269 项）
 
 名字与回归横幅逐字一致（`LOGICTEST` 面板里能直接对照）；末项 `end` 只是收尾标记。
-本节按驱动里的执行顺序统一编号；最终版新增的断言在 §1.4b 里按原样单列。
 
+
+**各节按驱动执行顺序统一编号；名字与回归横幅逐字一致**（`LOGICTEST` 面板里可直接对照）。
 
 **苍 / 赫 基础与语音**
 
@@ -77,7 +78,7 @@ python3 tools/make-logic-test.py index.html logic-test.html tools/logic-test-dri
 33. red survives a thumb near the void line
 34. red bridges a longer tracking dropout
 35. red orb ignores landmark jitter
-36. red orb follows a real move smoothly <one>/<later>
+36. red orb follows a real move smoothly 6.08/39.06
 37. red orb damping is slow enough to read as floating
 38. camera shake is an impulse, not a held offset
 39. void still takes over from a clear tuck
@@ -127,7 +128,7 @@ python3 tools/make-logic-test.py index.html logic-test.html tools/logic-test-dri
 77. void voice plays once per hold
 78. void releases when gesture drops
 
-**茈 按钮模式（收紧后的蓄势/发射）**
+**茈 按钮模式（双语音、悬停爆点、随机不交替）**
 
 79. purple mode button exists
 80. purple mode button toggles on
@@ -140,264 +141,221 @@ python3 tools/make-logic-test.py index.html logic-test.html tools/logic-test-dri
 87. purple thumb-under arms orb
 88. purple instant snap while arming is ignored
 89. purple snap fires once armed
-90. purple snap shot impacts
-91. purple snap cooldown blocks recharge
-92. purple snap cooldown recovers
-93. purple slow drift does not fire
-94. purple forward push fires
-95. purple shot plays the short clip
-96. purple shot impacts
-97. purple 2s cooldown blocks recharge
-98. purple cooldown recovers
-99. purple thumb-under flick fires
-100. purple rearmed for snap tests
-101. purple slow thumb-out stays charging
-102. purple thumb-out snap fires
-103. purple snap survives tracking gap
-
-**双手契印（开关门禁、十指交叉指纹、语音时间轴与紫爆）**
-
-104. clasp needs the purple switch
-105. one hand void is not clasp
-106. two open palms are not clasp
-107. duplicate void hand is not clasp
-108. void next to a flared open palm is not clasp
-109. clasp fires after the near misses
-110. duplicate clasp hand is not a cast
-111. same-label duplicate hand is not a cast
-112. offset duplicate clasp hand is not a cast
-113. open hands held apart are not a cast
-114. open palms pressed together are not a cast
-115. stacked open hands are not a cast
-116. tilted clasp still fires
-117. tilted open palms still do not cast
-118. aligned open palms pass the wrist gate
-119. rotated aligned open palms are not a cast
-120. real clasp touches the interlace point
-121. cupped fists miss the interlace point
-122. separately curled hands are not a cast
-123. solo open hand flash does not cast
-124. solo open hand never casts alone
-125. two clasp frames plus a palm do not cast
-126. flared open palm never casts the clasp
-127. clasp blast lands on the voice shout
-128. clasp glide spans the voice lead
-129. clasp voice is silent before the shout
-130. clasp voice peaks on the shout
-131. clasp voice ends with the clip
-132. clasp blasts right after the merge
-133. clasp burst runs the full blast light
-134. clasp cast starts
-135. clasp pose does not become void
-136. clasp starts in the orbs phase
-137. clasp orbs grow in from nothing
-138. clasp orbs appear on both sides
-139. clasp blue orb is huge
-140. clasp seam is dark before contact
-141. clasp orbs drift together
-142. clasp orbs swell as they fuse
-143. clasp orbs are fused before the blast
-144. clasp interface lights with the overlap
-145. clasp centres keep a gap for the interface
-146. clasp orbs hide when the blast fires
-147. clasp cast plays its voice
-148. clasp voice does not replay while held
-149. clasp bursts into the purple blast
-150. clasp blast is active
-151. clasp keeps one voice through the blast
-152. clasp cast ends after the blast tail
-153. clasp cooldown blocks recast
-154. clasp recast after cooldown
-155. far clasp-family pose is not clasp
-156. far clasp-family pose stays neutral
-157. clasp warming before a hand drops
-158. dropped warm-up hand never casts the clasp
-159. dropped-hand clasp still casts
-160. dropped-hand clasp does not fire red
-161. lone index hand still fires red
+90. purple short shot picks the short line
+91. purple short shot waits for its recorded shout
+92. purple shot still hovers before the shout
+93. purple snap shot impacts
+94. purple snap cooldown blocks recharge
+95. purple snap cooldown recovers
+96. purple slow drift does not fire
+97. purple forward push fires
+98. purple shot plays the short clip
+99. purple shot impacts
+100. purple 2s cooldown blocks recharge
+101. purple cooldown recovers
+102. purple thumb-under flick fires
+103. purple long shot picks the long line
+104. purple long shot waits for its later shout
+105. purple long shot plays the long clip
+106. purple long shot still hovers at 1.65 s
+107. purple long shot impacts on its shout
+108. purple long cooldown blocks recharge
+109. purple long cooldown recovers
+110. purple rearmed for snap tests
+111. purple slow thumb-out stays charging
+112. purple thumb-out snap fires
+113. purple snap survives tracking gap
+114. voice picker never locks into A-B-A-B
+115. voice picker still allows repeats
+116. purple voices keep their recorded shout onsets
+117. purple long call-out uses its own clip length
+118. lone index hand still fires red
 
 **無量空処 定格 3 秒开场动画**
 
-162. void under 3s no cinematic
-163. void held 3s starts cinematic
-164. cinematic hides UI chrome
-165. cinematic ring reveals void field
-166. cinematic field fades in
-167. cinematic streaks dissolve
-168. ring holds on black before fade
-169. black stage fades, ring stays
-170. ring fades at the tail
-171. cinematic ends and restores UI
-172. cinematic no loop while holding
-173. cinematic replays after re-entry
+119. void under 3s no cinematic
+120. void held 3s starts cinematic
+121. cinematic hides UI chrome
+122. cinematic ring reveals void field
+123. cinematic field fades in
+124. cinematic streaks dissolve
+125. ring holds on black before fade
+126. black stage fades, ring stays
+127. ring fades at the tail
+128. cinematic ends and restores UI
+129. cinematic no loop while holding
+130. cinematic replays after re-entry
 
 **长时间无量空处**
 
-174. long void switch exists
-175. long void switch toggles on
-176. long timeline outlives its voice
-177. long void under 1 s no cinematic
-178. long void plays the long voice at the 1 s trigger
-179. long void skips the short voice
-180. long void waits 8 s before cinematic
-181. long void starts long cinematic after 8 s
-182. long voice does not replay at cinematic start
-183. long cinematic ends after the voice
-184. long void switch toggles off
+131. long void switch exists
+132. long void switch toggles on
+133. long timeline outlives its voice
+134. long void under 1 s no cinematic
+135. long void plays the long voice at the 1 s trigger
+136. long void skips the short voice
+137. long void waits 8 s before cinematic
+138. long void starts long cinematic after 8 s
+139. long voice does not replay at cinematic start
+140. long cinematic ends after the voice
+141. long void switch toggles off
 
 **音频库（9 条）**
 
-185. audio block lists every clip
-186. audio block includes the clasp track
-187. audio row click plays the clip
-188. audio block includes the failure clip
-189. audio block includes the creed clip
-190. failure clip plays on click
-191. creed clip plays on click
-192. audio labels drop the old year
-193. purple voice uses the renamed clip
-194. about shows the build tag
-195. viewport meta enables phone layout
-196. camera video is inline and muted
-197. phone layout has a small-screen rule
+142. audio block lists every clip
+143. audio block includes the second Purple voice
+144. audio row click plays the clip
+145. audio block includes the failure clip
+146. audio block includes the creed clip
+147. failure clip plays on click
+148. creed clip plays on click
+149. audio labels drop the old year
+150. purple voice uses the renamed clip
+151. about shows the build tag
+
+**手机排版**
+
+152. viewport meta enables phone layout
+153. camera video is inline and muted
+154. phone layout has a small-screen rule
 
 **左侧栏三菜单 + 语音开关**
 
-198. left rail has three sub-menu tabs
-199. rail tab order
-200. main tab is open by default
-201. main tab holds settings and audio
-202. guide tab switches the panel
-203. guide drops the old year
-204. about tab switches the panel
-205. about credits the manga author
-206. about lists both bilibili videos with thanks
-207. about gives an infringement contact email
-208. about says all assets come from the internet
-209. about credits the two build models
-210. main tab returns
-211. settings keep debug/voice/voidlong/egg
-212. synthesized SFX are gone for good
-213. technique voices are on by default
-214. gesture voice plays while the switch is on
-215. voice switch turns off
-216. gesture voice is silent when switched off
-217. manual audio-library click still plays when voices are off
-218. voice switch turns back on
-219. first visit shows the intro modal
-220. intro has welcome plus four technique pages
-221. intro credits the manga author, original project, fork author and site
-222. intro promises local-only processing
-223. intro carries the asset notice and contact
-224. intro asks for a bright clear play space
-225. tutorial technique order
-226. tutorial images live under assets
-227. tutorial image files are served
-228. intro starts at step one
-229. intro acknowledgement button exists
-230. acknowledgement opens the blue tutorial
-231. tutorial walks through to the void page
-232. purple tutorial text drops the old year
-233. finishing the tutorial closes the modal
-234. intro gate reaches the app
-235. camera and model are idle before opt-in
-236. top bar holds the start button
-237. start button defaults off with a click-to-start label
-238. start button calls the camera once
-239. start button waits for tracking
-240. start button shows running
-241. switching off stops the camera
-242. start button returns to off
-243. settings no longer hold the start row
-244. settings include the custom void easter egg
-245. custom void defaults off
-246. custom void switch turns on
-247. egg panel opens with the switch
-248. egg info starts collapsed
-249. egg info explains the custom video
-250. egg info arrow expands the description
-251. egg offers three versions and starts at one
-252. egg version two is selected
-253. void egg overlay starts hidden
-254. void cinematic arms for the egg
-255. egg waits for the transit to finish
-256. egg cuts in when the transit ends
-257. egg plays the selected bilibili video
-258. egg can be closed and clears the iframe
-259. custom egg rejects b23.tv short links
-260. custom egg parser extracts the BV id and page
-261. custom egg rejects text without a video id
-262. egg version three waits for a link
-263. custom egg input appears for version three
-264. custom egg saves the pasted link
-265. custom egg plays through the bilibili player
-266. custom egg link persists locally
-267. custom egg confirms the saved link
-268. egg switch turns off again
-269. call-out subtitle element exists
-270. call-out lines are traditional fansub titles
-271. call-out only appears for the playing clip
-272. call-out timing tracks the clip length
-273. call-out ends with its clip
-274. domain call-out fades on the black cut
-275. black stage never keeps a call-out
-276. end
+155. left rail has three sub-menu tabs
+156. rail tab order
+157. main tab is open by default
+158. main tab holds settings and audio
+159. guide tab switches the panel
+160. guide drops the old year
+161. about tab switches the panel
+162. about credits the manga author
+163. about lists both bilibili videos with thanks
+164. about gives an infringement contact email
+165. about links the owner repo
+166. about says all assets come from the internet
+167. about credits the two build models
+168. main tab returns
+169. settings keep debug/voice/voidlong/egg
+170. synthesized SFX are gone for good
+171. technique voices are on by default
+172. gesture voice plays while the switch is on
+173. voice switch turns off
+174. gesture voice is silent when switched off
+175. manual audio-library click still plays when voices are off
+176. voice switch turns back on
+177. a rejected long clip queues a retry
+178. long clip retry respects the voice gate
+179. long clip retry is dropped while voices are off
+180. long clip retry takes over the audio stage
+181. long clip retry counts as a normal play
 
-### 1.4b 最终版新增断言
+**首次教程与欢迎页**
 
-**欢迎页与教程图**
-- welcome lists supported browsers
-- welcome warns about performance
-- English welcome keeps the support and performance cards
-- tutorial images are local webp files
-- tutorial images wait for their page
-- tutorial images load as their pages open
+182. first visit shows the intro modal
+183. intro has welcome plus four technique pages
+184. intro credits the manga author, original project, fork author and site
+185. intro promises local-only processing
+186. intro carries the asset notice and contact
+187. intro asks for a bright clear play space
+188. welcome lists supported browsers
+189. welcome warns about performance
+190. tutorial technique order
+191. tutorial images are local webp files
+192. tutorial image files are served
+193. tutorial images wait for their page
+194. intro starts at step one
+195. intro acknowledgement button exists
+196. acknowledgement opens the blue tutorial
+197. tutorial walks through to the void page
+198. tutorial images load as their pages open
+199. purple tutorial text drops the old year
+200. finishing the tutorial closes the modal
+201. intro gate reaches the app
+202. camera and model are idle before opt-in
+
+**启动门禁与顶栏**
+
+203. top bar holds the start button
+204. start button defaults off with a click-to-start label
+205. start button calls the camera once
+206. start button waits for tracking
+207. start button shows running
+208. switching off stops the camera
+209. start button returns to off
+210. settings no longer hold the start row
+
+**自定义无量空处**
+
+211. settings include the custom void easter egg
+212. custom void defaults off
+213. custom void switch turns on
+214. egg panel opens with the switch
+215. egg info starts collapsed
+216. egg info explains the custom video
+217. egg info arrow expands the description
+218. egg offers three versions and starts at one
+219. egg version two is selected
+220. void egg overlay starts hidden
+221. void cinematic arms for the egg
+222. egg waits for the transit to finish
+223. egg cuts in when the transit ends
+224. egg plays the selected bilibili video
+225. egg can be closed and clears the iframe
+226. custom egg rejects b23.tv short links
+227. custom egg parser extracts the BV id and page
+228. custom egg rejects text without a video id
+229. egg version three waits for a link
+230. custom egg input appears for version three
+231. custom egg saves the pasted link
+232. custom egg plays through the bilibili player
+233. custom egg link persists locally
+234. custom egg confirms the saved link
+235. egg switch turns off again
+
+**术式字幕**
+
+236. call-out subtitle element exists
+237. call-out lines are traditional fansub titles
+238. call-out only appears for the playing clip
+239. call-out timing tracks the clip length
+240. call-out ends with its clip
+241. domain call-out fades on the black cut
+242. black stage never keeps a call-out
 
 **中英双语**
-- language defaults to Chinese
-- site title uses the new Chinese name
-- welcome uses the new Chinese name and tagline
-- settings hold a language row outside the switches
-- English switch updates html lang
-- English switch updates the title
-- English switch localizes the rail tabs
-- English start label is localized
-- English keeps technique names in Traditional Chinese
-- language choice is persisted
-- switching back restores Chinese
-- switching back restores the Chinese title
-- English localizes the welcome tutorial body
-- English localizes the settings labels
-- English localizes the gesture guide
-- English localizes the about page labels
-- about links the owner repo（`ShanyJin/SAT0RU`）
-- English localizes the custom void panel
-- English audio labels keep the Traditional Chinese technique name
-- English keeps the top-bar technique name in Traditional Chinese
-- a technique in progress survives a language switch
+
+243. language defaults to Chinese
+244. site title uses the new Chinese name
+245. welcome uses the new Chinese name and tagline
+246. settings hold a language row outside the switches
+247. English switch updates html lang
+248. English switch updates the title
+249. English switch localizes the rail tabs
+250. English start label is localized
+251. English keeps technique names in Traditional Chinese
+252. language choice is persisted
+253. English localizes the welcome tutorial body
+254. English welcome keeps the support and performance cards
+255. English localizes the settings labels
+256. English localizes the gesture guide
+257. English localizes the about page labels
+258. English localizes the custom void panel
+259. English audio labels keep the Traditional Chinese technique name
+260. English keeps the top-bar technique name in Traditional Chinese
+261. a technique in progress survives a language switch
+262. switching back restores Chinese
+263. switching back restores the Chinese title
 
 **加载与缓存**
-- audio elements do not preload at startup（驱动启动时快照，避免状态机播放长音频后误判）
-- MediaPipe scripts stay out of the first load
-- MediaPipe lazy loader exists
-- MediaPipe header scripts load on demand
-- MediaPipe lazy loading is idempotent
-- a rejected long clip queues a retry
-- long clip retry respects the voice gate
-- long clip retry is dropped while voices are off
-- long clip retry takes over the audio stage
-- long clip retry counts as a normal play
+
+264. audio elements do not preload at startup
+265. MediaPipe scripts stay out of the first load
+266. MediaPipe lazy loader exists
+267. MediaPipe header scripts load on demand
+268. MediaPipe lazy loading is idempotent
+269. end
 
 gzip/缓存头不在浏览器回归里，按 §2.6 的 `curl` 菜谱单独验。
-
-**双手契印现场救援（2026-11-29）**
-- clasp window stays 250ms at the regression cadence
-- same-label real clasp casts
-- clasp casts at a 10 fps result rate
-- negative tilt clasp still fires
-- wrist-level wall keeps stacked hands out
-- manual incantation starts the cast
-- manual incantation needs the 茈 switch
 
 ### 1.5 加用例的坑
 
@@ -431,18 +389,12 @@ gzip/缓存头不在浏览器回归里，按 §2.6 的 `curl` 菜谱单独验。
 - **拇指外弹**：用 `thumbUnder1`（拇指内扣）+ `gun1`（拇指外张）模拟跳变；`thumbLerp1` 做慢速外张的
   反例。跳变必须在 `PURPLE_CAST.snapWindowMs`（500ms）内且 `thumbGapRatio` 增幅 ≥0.15 才发射；
   用例之间重新蓄势要 drain 上一发的 2s 冷却（`step(gun1, 70)` 足够）。
-- **双手契印（指纹判定 + 语音时间轴）**：用 `clasp2()`（用户实拍的 3 帧真实 landmarks——MediaPipe 把
-  十指交叉读成两只「张开手」）触发；触发需要 450ms 内 ≥5 帧、持续 ≥150ms、其中 ≥4 帧真双手指纹，给 10 帧足够。
-  单手张开手（`soloOpen()`）只保温、**永远不发动**；负例：`gassho2()`（双掌合十）、`stacked2()`（上下叠手）、
-  `rotatedPalmsAligned()`（一只张开另一只转 35° 对齐指尖）、`claspGhost()`（同标签/带偏移重复检测）、
-  `claspApart2()`（双手远离）；倾斜鲁棒性用 `rotPair(pose, 25)`（真实双手旋转 25° 仍发动、张开的负例仍不发动）。
-  时间轴全部由 `CLASP_CAST` 的 getter 派生、跟着录音走（`explodeAtMs 10750 / burstEndMs 13650 / endMs 14950`）；
-  快进用改 `claspCast.startMs` + `updateClaspCast(t)`（`finishClasp()` 封装好收尾），不要在用例里用
-  `performance.now()`，否则冷却会写到合成未来。位置/半径/融合度用纯函数 `claspOrbLayout(ageMs, halfW)` 直接断言
-  （不依赖 WebGL 是否画出来）。语音：`purple-clasp` 计数每次发动 +1、保持期间不重播、爆发落在 `voiceShoutMs`；
-  响度包络三条（喊声前静音 / 喊声处 >0.8 / 录音结束后归零）用 `claspVoiceLevel` 直接断言。
-  注意 `updateClaspCast` 由 `runFrame` → `computeFrameScores` 每帧驱动。
-  结束后有「必须松开姿势」锁，要先 `step([], 30)` 再重新扣合；双手分离的负例用 `claspFar2()`。
+- **茈双语音与悬停爆点**：`Math.random` 在用例里用 `forceVoice(roll, fn)` 临时替换，确定性选到
+  短/长语音；断言 `purpleShot.voiceKey`、`impactAtMs == fireMs + PURPLE_VOICES[key].shoutMs`
+  （1400 / 2220），并在 1.65s（短版已爆、长版仍在悬停）分别验证小球状态。爆点与冷却都在
+  渲染时钟与状态机双挂，快进要同时推进 `nowMs`（`runFrame` 的合成时钟即可）。
+- **语音随机不交替**：`pickTechniqueVoice` 的第三个参数 `r` 可直接注入；连抽 `[0, .9, .1, .9]`
+  之类序列断言永不出现 A-B-A-B，同时允许 A-A / A-B-B 的连续重复，赫与茈各自独立记忆。
 - **术式字幕**：断言走真实函数（`playAudioClip`/`showTechniqueSubtitle`/`subtitleTiming`/
   `cueDomainSubtitleBlackCut`/`startVoidCinematic`），不依赖声音；`play()` 在测试页会被拒绝，但字幕由
   `showTechniqueSubtitle` 直接驱动，所以文案/门控/时长都能断言。`&end=sub&call=<key>` 是字幕截图态，
@@ -457,7 +409,7 @@ gzip/缓存头不在浏览器回归里，按 §2.6 的 `curl` 菜谱单独验。
 
 ### 1.6 视觉演示态
 
-`?logictest=1&end=charge|blue|red|redcast|redburn|purplecharge|purpleburst|void|voidform|voidring|voidclear|voidlong|claspappear|claspdrift|claspmerge|claspflash|claspburst`（加 `&nobanner=1` 可隐藏左上角测试横幅，加 `&noui=1` 可隐藏侧栏与菜单按钮看构图）：
+`?logictest=1&end=charge|blue|red|redcast|redburn|purplecharge|purpleburst|void|voidform|voidring|voidclear|voidlong|sub`（加 `&nobanner=1` 可隐藏左上角测试横幅，加 `&noui=1` 可隐藏侧栏与菜单按钮看构图）：
 
 - `charge`：武装苍后把球钉在屏幕中央并轻微摆动（看构筑球 + 尘埃被吸引、绕球）；
 - `blue`：触发释放（看屏幕中央蓝爆 + 尘埃炸开）；
@@ -478,12 +430,6 @@ gzip/缓存头不在浏览器回归里，按 §2.6 的 `curl` 菜谱单独验。
   验收主人要求的「黑幕消失、环还在」节拍；
 - `voidlong`：直接 `startVoidCinematic(performance.now(), true)`，把相位冻结在长版换环后的
   黑幕保持段——验证 24 秒长黑幕上白环仍亮、bloom 在慢呼吸；
-- `claspappear`：冻在两球胀出 75%——左右两颗巨球已成型、中间还空着（对照参考帧 8 的构图）；
-- `claspdrift`：冻在靠拢中段（drift 55%）——两球已滑近、即将接触；
-- `claspmerge`：冻在融合 70%——两球交叠、品红界面亮起（可直接目检球面纹理与界面）；
-- `claspflash`：爆发后 60ms——全屏白热闪光帧（在 `flashMs 110` 内）；
-- `claspburst`：爆发后 350ms——紫色火球 + 全屏洗光 + 火花场；爆炸粒子与紫光**同相位冻结**
-  （demo 里 `purpleExplosionUntilMs` 按爆龄回拨，否则每帧重新武装会把两万颗火花白热地堆在屏幕中心）。
 - 截 UI（顶栏/侧栏）时加 `&nobanner=1`：否则左上角的测试横幅会盖住菜单按钮；`&noui=1` 用
   `display:none` 直接藏掉侧栏与菜单按钮（应用里的 clean-mode 已删，别再用那个类）。
 
@@ -502,43 +448,6 @@ gzip/缓存头不在浏览器回归里，按 §2.6 的 `curl` 菜谱单独验。
 
 重扫时建议用临时页 + 视频抽帧 + 相同的 `maxNumHands/modelComplexity/minDetectionConfidence`，
 扫完删掉临时文件；不要把视频帧或扫描页留在仓库。
-
-### 1.8 双手契印的参考视频扫描
-
-临时用同参数 MediaPipe Hands 扫了 `视频/虚式『茈』 2.mp4` 的 13 帧（3~16s，1fps，640 宽）：
-
-- **双手扣合时模型常常只给一只手**：6 帧双手 / 6 帧单手 / 1 帧无手；
-- 双手帧里稳定的是「两只手 indexUp=1、至少一只手 middleUp=1、两只手 thumbGapRatio<0.75」；
-  `wristGap` 0.61~2.68 掌长（有一个 2.68 的离群帧），`indexTipGap` 0.29~1.98（离群 1.98）；
-- 因此早期的判定用「双手 + 张开手型 + 腕距（+腕相对形状差）」，配 400ms 短窗口累积；离群帧被窗口过滤。
-- 主人的三张双手扣合实拍（同参数 MediaPipe）里，最稳的双手帧是 `wristGap` 0.66~0.68、
-  `indexTipGap` 0.05~0.06，而 `middleTipGap` 0.73~1.03（食指压在一起、中指分开）；多数帧模型只给一只手。
-- 最终判据（第二代指纹判定，见 ARCHITECTURE §5.4）：每只手 食指竖起 + 拇指内扣 + 环/小指沿**各自掌心轴**
-  收拢（`ringReach≤0.90` / `pinkyReach≤0.65`）+ 食指高出自己手腕 `indexTall≥1.4`；成对 `wristGap 0.25–1.5`、
-  `indexGap≤0.60`、`indexLevel≤0.50`、`fingerAsym≥0.50`、`shapeDelta≥0.55`、`interlaceContact≤0.32`、
-  `palmRatio≤1.45`、`wristLevel≤0.80`、两食指不得交叉成 X；**handedness 标签刻意不查**（真交织的双手会
-  双双报成 Right/Right，3 帧实拍全如此），同一只手被识别两次由 `minWristGap`/`shapeDelta` 几何否决。
-  `ringReach/pinkyReach` 在掌心坐标系里量，手整体歪 40° 仍成立；早期 rise/lean（图像 y 轴）判据已删，
-  「指尖相压 / 中指分开」也不再是判据本身，只是指纹的实测表现。`interlaceContact` 是「真的交织了」的
-  正面证据：真实姿态 0.02–0.03 掌长，各自蜷在自家掌心的「合掌/蜷拳」够不到（≥0.39，0.32 留 0.07 余量）。
-- 空间阈值的松紧是红队扫描定的：`indexGap/indexLevel` 要留够 ±0.02 单手偏移 + 关键点抖动的余量，
-  精度靠 `interlaceContact`/`palmRatio`/`wristLevel`/antiCross 和每只手的收拢闸门，不靠把间距卡死；
-  噪声设计点 σ≤0.008（实测帧间抖动 0.0024；σ=.008 下单帧通过率 ~61%，放松 palm/contact 后 ~75%）。
-  抖动更大时**不再建议 2 帧 EMA**（评审已否决，见 ARCHITECTURE §13）——低帧率/丢手的救援靠自适应证据窗。
-- **单手帧只保温、永不发动**（`claspSoloInfo`）：扣合时 MediaPipe 常只给一只手；单手张开手让连击不断档、
-  维持释放锁，但只有 **≥3 帧真双手指纹落在密集窗内**（窗 = clamp(5×结果间隔EMA, 250, 600)ms——≥20fps 恒
-  250ms，10fps 时 500ms；且发动帧必须是姿势帧）才能发动，掉手严重时保持久一点即可。
-- **手动兜底（2026-11-29）**：长按右上「茈」开关 0.65 秒或按 C 键 = `tryManualClasp()` 直接咏唱（同一段录音
-  与动画，录音穿过后台静音开关）；必须「茈」开关打开才成立，且照常走释放锁与冷却。
-- 契印必须**双手成对指纹**，無量空処始终**单手**且是领域手型：手数与形状都不同，单手领域手势永远不会
-  发动契印（回归 `one hand void is not clasp` / `duplicate void hand is not clasp`）。
-- 扣合掉成单手时可能和领域手型相似，所以契印候选期间仍强制清空 void 分（防止误开领域）；
-  这只是形状相似，不是一个「双手领域」技法。
-- **现场救援三机制（2026-11-29 实锤）**：① 同标签否决（3 帧实拍 Right/Right 全灭）；② 固定 250ms
-  密度窗在低结果帧率下不可满足（≤11.9fps 恒 0%）；③ σ=.008 抖动下单帧通过率仅 ~61%，palm/wrist/contact
-  余量吃紧。修复：去标签否决、自适应窗 + 3 帧、palmRatio≤1.45、interlaceContact≤0.32、wristLevel≤0.80。
-  现场数字：30fps×45% 占空比 79%→99.7%、15fps×45% 6.9%→76.9%（4s 内 98.6%）、10fps 0%→66%；
-  16 组负例在 56,000 组 σ=.008/.016 抖动保持里 0 误触。
 
 ## 2. 视觉验收（Xvfb + 有头 Firefox）
 
@@ -604,10 +513,6 @@ xvfb-run -a -s "-screen 0 1280x900x24" bash /tmp/ffshot.sh \
   "http://127.0.0.1:8787/logic-test.html?logictest=1&end=voidring&nobanner=1&noui=1" /tmp/shot-voidring.png 36
 xvfb-run -a -s "-screen 0 1280x900x24" bash /tmp/ffshot.sh \
   "http://127.0.0.1:8787/logic-test.html?logictest=1&end=voidclear&nobanner=1&noui=1" /tmp/shot-voidclear.png 36
-for m in claspappear claspdrift claspmerge claspflash claspburst; do
-xvfb-run -a -s "-screen 0 1280x900x24" bash /tmp/ffshot.sh \
-  "http://127.0.0.1:8787/logic-test.html?logictest=1&end=$m&nobanner=1&noui=1" /tmp/shot-$m.png 22
-done
 xvfb-run -a -s "-screen 0 1280x900x24" bash /tmp/ffshot.sh \
   "http://127.0.0.1:8787/logic-test.html?logictest=1&end=voidlong&nobanner=1&noui=1" /tmp/shot-voidlong.png 36
 ```
@@ -729,10 +634,11 @@ curl -sI http://127.0.0.1:8787/assets/tutorial/blue.webp | grep -iE 'content-typ
 ## 3. 交付前验收清单
 
 - [ ] `node --check` 通过
-- [ ] 重建 `logic-test.html`，截图确认 `LOGICTEST PASS`（319 项）
-- [ ] 动过视觉 → 截 `end=charge` / `end=red` / `end=redcast` / `end=redburn` / `end=purplecharge` / `end=purpleburst` / `end=void` / `end=voidform` / `end=voidring` / `end=voidclear` / `end=voidlong` / `end=claspappear` / `end=claspdrift` / `end=claspmerge` / `end=claspflash` / `end=claspburst`（或相应态）确认无穿帮
+- [ ] 重建 `logic-test.html`，截图确认 `LOGICTEST PASS`（269 项）
+- [ ] 动过视觉 → 截 `end=charge` / `end=red` / `end=redcast` / `end=redburn` / `end=purplecharge` / `end=purpleburst` / `end=void` / `end=voidform` / `end=voidring` / `end=voidclear` / `end=voidlong`（或相应态）确认无穿帮
 - [ ] 动过顶栏/侧栏 → 确认：闲置时中央无字、技法名白色居中、菜单按钮开合侧栏、三个小菜单可切换、设置 5 个开关（D/H/V/L/★）可切换、设置底部的**语言行**（中文 / English）可切换且刷新后保持、音频库 9 行可播放/停止、右上提示随「茈」模式变化
-- [ ] 动过「茈」开关按钮 → 短按仍只切换开关；开关打开时长按 ~0.65 秒触发咏唱（有按住的视觉反馈、松手后不额外切换开关）；C 键等效；在蛋 URL 输入框里打字/粘贴不触发任何快捷键
+- [ ] 动过「茈」开关按钮 → 短按只切换开关、按钮外圈冷却环跟爆点起算；蛋 URL 输入框里打字/粘贴不触发任何快捷键
+- [ ] 动过顶栏/右侧栏 → 红色「启动」按钮位于标题右侧靠中；点启动后左右两栏自动收起；相机图标可随时开合右侧栏；摄像头下拉框列出设备名、切换按钮在多摄间循环；快门/定时 3·5·10 秒倒计时后自动下载合成 PNG（含骨架与粒子）；未启动时点快门抖动红色启动按钮
 - [ ] 动过中英双语 → 英文下逐个看欢迎页两张卡片、教程四页、设置、指南、关于、自定义无量空处；确认技法名与字幕仍是繁体中文
 - [ ] 动过性能相关（fieldIdle、粒子数、DPR）→ D 面板看 fps，至少不劣化
 - [ ] 仓库无临时文件（`git status` 干净；`logic-test.html` 保持 untracked）

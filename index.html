@@ -35,12 +35,12 @@
         }
 
         /* Top bar: menu button left · technique name centered · 茈 switch + hint right */
-        #ui { position: fixed; top: 0; left: 0; right: 0; height: 56px; box-sizing: border-box; z-index: 100; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 0 16px; background: var(--bg-acrylic); backdrop-filter: blur(var(--blur)) saturate(150%); -webkit-backdrop-filter: blur(var(--blur)) saturate(150%); border-bottom: 1px solid var(--stroke); box-shadow: var(--shadow-sm); pointer-events: none; }
+        #ui { position: fixed; top: 0; left: 0; right: 0; height: 64px; box-sizing: border-box; z-index: 100; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 14px; padding: 0 18px; background: var(--bg-acrylic); backdrop-filter: blur(var(--blur)) saturate(150%); -webkit-backdrop-filter: blur(var(--blur)) saturate(150%); border-bottom: 1px solid var(--stroke); box-shadow: var(--shadow-sm); pointer-events: none; }
         #ui .ui-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
-        #ui .ui-left { justify-self: start; }
+        #ui .ui-left { justify-self: stretch; }
         #ui .ui-right { justify-self: end; }
-        #ui h1 { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 16px; font-weight: 600; letter-spacing: .02em; color: var(--text-primary); }
-        #ui h1 .sub { font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); }
+        #ui h1 { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 17px; font-weight: 600; letter-spacing: .02em; color: var(--text-primary); }
+        #ui h1 .sub { font-size: 11.5px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); }
         /* Menu button: toggles the left rail (Win11-style acrylic sidebar). */
         #menu-btn {
             width: 38px; height: 38px; padding: 0; display: grid; place-items: center; flex: none;
@@ -52,16 +52,27 @@
         #menu-btn:hover { color: var(--text-primary); background: var(--bg-surface-hover); border-color: var(--stroke-light); }
         #menu-btn.active { color: var(--text-primary); background: rgba(255,255,255,.07); }
         #menu-btn svg { width: 18px; height: 18px; display: block; }
+        /* Camera rail button: toggles the capture sidebar on the right. */
+        #camera-rail-btn {
+            width: 38px; height: 38px; padding: 0; display: grid; place-items: center; flex: none;
+            color: var(--text-secondary); cursor: pointer; pointer-events: auto;
+            background: rgba(20,20,22,.5); border: 1px solid var(--stroke);
+            border-radius: 10px; backdrop-filter: blur(12px) saturate(150%); -webkit-backdrop-filter: blur(12px) saturate(150%);
+            transition: color .18s, background .18s, border-color .18s;
+        }
+        #camera-rail-btn:hover { color: var(--text-primary); background: var(--bg-surface-hover); border-color: var(--stroke-light); }
+        #camera-rail-btn.active { color: var(--accent); background: var(--accent-soft); border-color: rgba(102,204,255,.45); }
+        #camera-rail-btn svg { width: 18px; height: 18px; display: block; }
         /* Technique name: plain white, enlarged, dead center of the bar; empty when idle. */
         #technique-name {
-            justify-self: center; max-width: 46vw; overflow: hidden; text-overflow: ellipsis;
-            font-size: 22px; font-weight: 600; letter-spacing: .05em; line-height: 1.2;
+            justify-self: center; max-width: 40vw; overflow: hidden; text-overflow: ellipsis;
+            font-size: 24px; font-weight: 600; letter-spacing: .05em; line-height: 1.2;
             color: #fff; white-space: nowrap; text-align: center;
             text-shadow: 0 1px 14px rgba(0,0,0,.72), 0 0 32px rgba(0,0,0,.35);
             transition: opacity .22s ease;
         }
         #technique-name.empty { opacity: 0; }
-        #purple-hint { max-width: 200px; font-size: 11px; font-weight: 500; line-height: 1.4; color: var(--text-secondary); text-align: right; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+        #purple-hint { max-width: 220px; font-size: 12px; font-weight: 500; line-height: 1.4; color: var(--text-secondary); text-align: right; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
         /* 虚式「茈」 mode switch: right end of the top bar, deliberately clickable while the rest of #ui is not. */
         #purple-mode-btn {
             position: relative;
@@ -75,11 +86,6 @@
             transition: color .2s, background .2s, border-color .2s, box-shadow .2s;
         }
         #purple-mode-btn:hover { color: #e9d5ff; border-color: rgba(187,0,255,.6); background: rgba(45,24,60,.68); }
-        /* Press-and-hold feedback for the manual incantation fallback. */
-        #purple-mode-btn.holding {
-            color: #f3e8ff; border-color: rgba(187,0,255,.75);
-            box-shadow: 0 0 14px rgba(187,0,255,.3), inset 0 0 10px rgba(187,0,255,.15);
-        }
         #purple-mode-btn.active {
             color: #f3e8ff; background: rgba(88,28,135,.38);
             border-color: rgba(187,0,255,.88);
@@ -103,8 +109,8 @@
 
         /* Left rail: one translucent Win11-style sidebar (menu button toggles it). */
         #left-rail {
-            position: fixed; top: 68px; left: 16px; bottom: 16px; z-index: 90;
-            box-sizing: border-box; width: 320px; padding: 14px 16px 16px;
+            position: fixed; top: 76px; left: 16px; bottom: 16px; z-index: 90;
+            box-sizing: border-box; width: 336px; padding: 14px 16px 16px;
             background: var(--bg-acrylic); backdrop-filter: blur(var(--blur)) saturate(150%); -webkit-backdrop-filter: blur(var(--blur)) saturate(150%);
             border: 1px solid var(--stroke); border-top-color: var(--stroke-light);
             border-radius: var(--radius-lg); box-shadow: var(--shadow-md);
@@ -114,13 +120,92 @@
             transition: transform .28s cubic-bezier(.2,.8,.2,1), opacity .2s ease;
         }
         #left-rail.collapsed { transform: translateX(calc(-100% - 24px)); opacity: 0; pointer-events: none; }
+        /* Right rail: capture & camera. Deliberately narrower than the control rail. */
+        #right-rail {
+            position: fixed; top: 76px; right: 16px; bottom: 16px; z-index: 90;
+            box-sizing: border-box; width: 210px; padding: 14px 14px 16px;
+            display: flex; flex-direction: column; gap: 9px;
+            background: var(--bg-acrylic); backdrop-filter: blur(var(--blur)) saturate(150%); -webkit-backdrop-filter: blur(var(--blur)) saturate(150%);
+            border: 1px solid var(--stroke); border-top-color: var(--stroke-light);
+            border-radius: var(--radius-lg); box-shadow: var(--shadow-md);
+            overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+            scrollbar-width: thin; scrollbar-color: var(--stroke) transparent;
+            pointer-events: auto;
+            transition: transform .28s cubic-bezier(.2,.8,.2,1), opacity .2s ease;
+        }
+        #right-rail.collapsed { transform: translateX(calc(100% + 24px)); opacity: 0; pointer-events: none; }
+        .cam-label { font-size: 11px; font-weight: 500; letter-spacing: .07em; text-transform: uppercase; color: var(--text-tertiary); }
+        .cam-select {
+            width: 100%; height: 34px; padding: 0 8px; box-sizing: border-box;
+            font-family: inherit; font-size: 12.5px; color: var(--text-primary);
+            background: rgba(20,20,22,.5); border: 1px solid var(--stroke); border-radius: var(--radius-md);
+            cursor: pointer; pointer-events: auto;
+        }
+        .cam-select:focus-visible { outline: 1px solid var(--accent); }
+        .cam-switch {
+            width: 100%; height: 34px; padding: 0 8px;
+            font-family: inherit; font-size: 12.5px; font-weight: 500;
+            color: var(--text-secondary); background: var(--bg-surface); border: 1px solid var(--stroke);
+            border-radius: var(--radius-md); cursor: pointer;
+            transition: color .15s, background .15s, border-color .15s;
+        }
+        .cam-switch:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-surface-hover); border-color: var(--stroke-light); }
+        .cam-switch:disabled { opacity: .42; cursor: default; }
+        .shutter { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 8px 0 2px; background: none; border: 0; color: inherit; font-family: inherit; cursor: pointer; pointer-events: auto; }
+        .shutter-ring {
+            width: 68px; height: 68px; box-sizing: border-box; border-radius: 50%;
+            border: 3px solid rgba(255,255,255,.88); display: grid; place-items: center;
+            background: rgba(0,0,0,.16); box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 6px 22px rgba(0,0,0,.35);
+            transition: transform .12s, border-color .12s;
+        }
+        .shutter-dot { width: 52px; height: 52px; border-radius: 50%; background: #fff; transition: transform .12s, background .12s; }
+        .shutter:hover .shutter-ring { border-color: #fff; }
+        .shutter:hover .shutter-dot { background: #f1f6ff; transform: scale(1.03); }
+        .shutter:active .shutter-dot { transform: scale(.9); }
+        .shutter-label { font-size: 12.5px; font-weight: 600; letter-spacing: .08em; color: var(--text-secondary); }
+        .cam-timers { display: flex; gap: 5px; }
+        .cam-timer {
+            flex: 1; min-width: 0; height: 30px; padding: 0;
+            font-family: inherit; font-size: 11.5px; font-weight: 600; letter-spacing: .02em;
+            color: var(--text-secondary); background: var(--bg-surface); border: 1px solid var(--stroke);
+            border-radius: var(--radius-sm); cursor: pointer;
+            transition: color .15s, background .15s, border-color .15s;
+        }
+        .cam-timer:hover { color: var(--text-primary); border-color: var(--stroke-light); }
+        .cam-timer.active { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
+        .cam-note { font-size: 11.5px; line-height: 1.6; color: var(--text-tertiary); }
+        .cam-note.error { color: #ffb4b4; }
+        .cam-note:empty { display: none; }
+        .cam-spacer { flex: 1; }
+        /* Timed capture: full-stage countdown, then a white shutter flash. */
+        #capture-countdown {
+            position: fixed; inset: 0; z-index: 260; display: grid; place-items: center;
+            background: rgba(0,0,0,.28); cursor: pointer; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+        }
+        #capture-countdown[hidden] { display: none !important; }
+        #capture-countdown-num {
+            font-size: clamp(96px, 18vw, 220px); font-weight: 800; line-height: 1; color: #fff;
+            text-shadow: 0 4px 44px rgba(0,0,0,.62);
+            animation: camTick .92s ease;
+        }
+        @keyframes camTick { 0% { opacity: 0; transform: scale(1.3); } 20% { opacity: 1; transform: scale(1); } 100% { opacity: 1; } }
+        #capture-flash { position: fixed; inset: 0; z-index: 270; background: #fff; opacity: 0; pointer-events: none; }
+        #capture-flash.active { animation: camFlash .34s ease-out; }
+        @keyframes camFlash { 0% { opacity: 0; } 12% { opacity: .85; } 100% { opacity: 0; } }
+        .intro-start-hint {
+            display: flex; align-items: center; gap: 10px; margin: 2px 0 16px; padding: 10px 14px;
+            border: 1px solid rgba(255,196,90,.32); border-radius: 10px; background: rgba(255,176,60,.08);
+            font-size: 13px; line-height: 1.6; color: #ffd9a3;
+        }
+        .intro-start-hint svg { flex: none; width: 17px; height: 17px; }
+        .intro-start-hint strong { color: #ffe7bd; }
         .rail-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 12px; }
-        .rail-title { font-size: 15px; font-weight: 600; letter-spacing: .02em; }
-        .rail-sub { font-size: 10px; font-weight: 500; letter-spacing: .09em; text-transform: uppercase; color: var(--text-tertiary); }
+        .rail-title { font-size: 16px; font-weight: 600; letter-spacing: .02em; }
+        .rail-sub { font-size: 11px; font-weight: 500; letter-spacing: .09em; text-transform: uppercase; color: var(--text-tertiary); }
         .rail-tabs { display: flex; gap: 6px; margin: 2px 0 0; padding-bottom: 10px; border-bottom: 1px solid var(--stroke); }
         .rail-tab {
             flex: 1; min-width: 0; padding: 7px 2px;
-            font-size: 11.5px; font-weight: 500; letter-spacing: .02em;
+            font-size: 12.5px; font-weight: 500; letter-spacing: .02em;
             color: var(--text-secondary); background: var(--bg-surface);
             border: 1px solid var(--stroke); border-radius: var(--radius-sm); cursor: pointer;
             transition: color .15s, background .15s, border-color .15s, box-shadow .15s;
@@ -131,16 +216,16 @@
         .rail-panel[hidden] { display: none !important; }
         .panel-title-gap { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--stroke); }
         .rail-foot { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--stroke); font-size: 10.5px; line-height: 1.6; color: var(--text-tertiary); }
-        #debug-panel { position: fixed; top: 68px; right: 16px; z-index: 90; display: none; box-sizing: border-box; width: 300px; max-height: calc(100vh - 84px); padding: 12px 14px; color: var(--text-secondary); font: 12px/1.45 var(--mono); white-space: pre; overflow: hidden; pointer-events: none; background: var(--bg-acrylic); backdrop-filter: blur(var(--blur)) saturate(150%); -webkit-backdrop-filter: blur(var(--blur)) saturate(150%); border: 1px solid var(--stroke); border-top-color: var(--stroke-light); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+        #debug-panel { position: fixed; top: 76px; right: 16px; z-index: 90; display: none; box-sizing: border-box; width: 300px; max-height: calc(100vh - 84px); padding: 12px 14px; color: var(--text-secondary); font: 12px/1.45 var(--mono); white-space: pre; overflow: hidden; pointer-events: none; background: var(--bg-acrylic); backdrop-filter: blur(var(--blur)) saturate(150%); -webkit-backdrop-filter: blur(var(--blur)) saturate(150%); border: 1px solid var(--stroke); border-top-color: var(--stroke-light); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
 
-        .panel-title { font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 8px; }
-        .kb-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 12px; }
+        .panel-title { font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 8px; }
+        .kb-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 13px; }
         .kb-key { font: 500 11px/1 var(--mono); color: var(--text-secondary); background: var(--bg-surface); border: 1px solid var(--stroke); border-radius: var(--radius-sm); padding: 3px 6px; min-width: 14px; text-align: center; }
         .kb-label { flex: 1; color: var(--text-secondary); }
         .kb-value { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--text-tertiary); }
         /* Win11-style settings rows with pill switches. */
         .set-row { display: flex; width: 100%; align-items: center; gap: 8px; padding: 7px 0; background: none; border: 0; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
-        .set-label { flex: 1; font-size: 12.5px; color: var(--text-secondary); transition: color .15s; }
+        .set-label { flex: 1; font-size: 13.5px; color: var(--text-secondary); transition: color .15s; }
         .set-row:hover .set-label { color: var(--text-primary); }
         .set-track { position: relative; flex: none; width: 34px; height: 18px; box-sizing: border-box; border-radius: var(--radius-pill); background: rgba(255,255,255,.10); border: 1px solid var(--stroke); transition: background .18s, border-color .18s; }
         .set-track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.72); transition: transform .18s ease, background .18s; }
@@ -164,7 +249,7 @@
             background: var(--bg-surface); border: 1px solid var(--stroke); border-radius: 50%;
             transition: color .16s, background .16s, border-color .16s, box-shadow .16s;
         }
-        .audio-label { flex: 1; min-width: 0; font-size: 12.5px; color: var(--text-secondary); transition: color .15s; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .audio-label { flex: 1; min-width: 0; font-size: 13.5px; color: var(--text-secondary); transition: color .15s; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .audio-dur { flex: none; font: 500 10.5px/1 var(--mono); color: var(--text-tertiary); }
         .audio-row:hover .audio-label { color: var(--text-primary); }
         .audio-row:hover .audio-play { color: var(--text-primary); background: var(--bg-surface-hover); border-color: var(--stroke-light); }
@@ -172,18 +257,18 @@
         .audio-row.playing .audio-label { color: var(--text-primary); }
         .guide-sep { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); margin: 8px 0 2px; }
         .guide-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 0; }
-        .guide-gesture { flex: 1; min-width: 0; font-size: 12px; color: var(--text-secondary); }
-        .guide-tech { flex: none; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--text-primary); text-align: right; }
+        .guide-gesture { flex: 1; min-width: 0; font-size: 13px; color: var(--text-secondary); }
+        .guide-tech { flex: none; white-space: nowrap; font-size: 13px; font-weight: 500; color: var(--text-primary); text-align: right; }
         .guide-foot { margin-top: 8px; font-size: 11px; line-height: 1.5; color: var(--text-tertiary); }
 
         /* About: credits, links, and what this fork changed. */
         .about-block { display: flex; flex-direction: column; gap: 4px; }
-        .about-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 12px; }
+        .about-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13px; }
         .about-k { flex: none; color: var(--text-tertiary); }
         .about-v { min-width: 0; color: var(--text-secondary); text-align: right; word-break: break-all; text-decoration: none; }
         a.about-v { color: var(--accent); cursor: pointer; pointer-events: auto; }
         a.about-v:hover { color: var(--accent-hover); text-decoration: underline; }
-        .about-note { margin-top: 9px; font-size: 11px; line-height: 1.6; color: var(--text-tertiary); }
+        .about-note { margin-top: 9px; font-size: 12px; line-height: 1.6; color: var(--text-tertiary); }
         .about-note a { color: var(--accent); text-decoration: none; word-break: break-all; }
         .about-note a:hover { color: var(--accent-hover); text-decoration: underline; }
         .about-video { margin-top: 8px; font-size: 11px; line-height: 1.6; color: var(--text-tertiary); }
@@ -243,7 +328,7 @@
         #technique-subtitle.theme-void { --sub-accent: #d9ffff; --sub-glow: rgba(0, 255, 255, .5); }
 
         /* The domain cinematic is pure visuals: no chrome, no hand skeleton. */
-        body.void-cinema #ui, body.void-cinema #left-rail, body.void-cinema #debug-panel, body.void-cinema #technique-subtitle { display: none !important; }
+        body.void-cinema #ui, body.void-cinema #left-rail, body.void-cinema #right-rail, body.void-cinema #debug-panel, body.void-cinema #technique-subtitle { display: none !important; }
         body.void-cinema #output_canvas { visibility: hidden; }
 
         /* --- First-run gate: a large welcome/tutorial dialog over the idle stage --- */
@@ -284,20 +369,20 @@
         .intro-page[hidden] { display: none !important; }
         .intro-page { animation: introIn .24s ease; }
         @keyframes introIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-        .intro-title { margin: 0 0 4px; font-size: 24px; font-weight: 600; letter-spacing: .02em; }
-        .intro-sub { margin: 0 0 14px; font-size: 12.5px; color: var(--text-tertiary); }
+        .intro-title { margin: 0 0 4px; font-size: 26px; font-weight: 600; letter-spacing: .02em; }
+        .intro-sub { margin: 0 0 14px; font-size: 13.5px; color: var(--text-tertiary); }
         .intro-hero { margin-bottom: 14px; }
-        .intro-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 18px; }
+        .intro-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0 0 18px; }
         .intro-card {
             padding: 12px 14px;
             border: 1px solid var(--stroke); border-radius: 10px;
             background: var(--bg-surface);
         }
         .intro-card-title { margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--accent); }
-        .intro-card-list { margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.65; color: var(--text-secondary); }
+        .intro-card-list { margin: 0; padding-left: 16px; font-size: 13px; line-height: 1.65; color: var(--text-secondary); }
         .intro-card-list li + li { margin-top: 2px; }
         .intro-card-list li::marker { color: var(--accent); }
-        .intro-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+        .intro-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-items: start; }
         .intro-facts { display: flex; flex-direction: column; }
         .intro-fact { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; padding: 8px 0; border-bottom: 1px solid var(--stroke); font-size: 13px; }
         .intro-fact:last-child { border-bottom: 0; }
@@ -305,12 +390,12 @@
         .intro-fact-v { color: var(--text-primary); text-align: right; }
         .intro-fact-v a { color: var(--accent); text-decoration: none; }
         .intro-fact-v a:hover { text-decoration: underline; }
-        .intro-notice { padding: 14px 16px; border: 1px solid rgba(102,204,255,.28); border-radius: 10px; background: rgba(102,204,255,.07); font-size: 12.5px; line-height: 1.75; color: var(--text-secondary); }
+        .intro-notice { padding: 14px 16px; border: 1px solid rgba(102,204,255,.28); border-radius: 10px; background: rgba(102,204,255,.07); font-size: 13.5px; line-height: 1.75; color: var(--text-secondary); }
         .intro-notice strong { color: var(--accent); font-weight: 600; }
         .intro-notice p { margin: 0 0 9px; }
         .intro-notice p:last-child { margin-bottom: 0; }
         .intro-notice code { font: 500 11px/1 var(--mono); color: var(--text-primary); background: rgba(255,255,255,.06); padding: 2px 5px; border-radius: 4px; }
-        .intro-asset-note { margin-top: 14px; font-size: 11.5px; line-height: 1.7; color: var(--text-tertiary); text-align: center; }
+        .intro-asset-note { margin-top: 14px; font-size: 12.5px; line-height: 1.7; color: var(--text-tertiary); text-align: center; }
         .intro-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
         .intro-tabs[hidden] { display: none !important; }
         .intro-tab {
@@ -325,20 +410,20 @@
         .intro-tutorial { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr); gap: 26px; align-items: start; }
         .intro-figure { margin: 0; }
         .intro-figure img { display: block; width: 100%; max-height: 52vh; object-fit: contain; border-radius: 12px; border: 1px solid var(--stroke-light); background: #000; box-shadow: var(--shadow-md); }
-        .intro-figure figcaption { margin-top: 8px; font-size: 10.5px; color: var(--text-tertiary); text-align: center; }
-        .intro-tech-title { margin: 0 0 2px; font-size: 22px; font-weight: 600; }
+        .intro-figure figcaption { margin-top: 8px; font-size: 11.5px; color: var(--text-tertiary); text-align: center; }
+        .intro-tech-title { margin: 0 0 2px; font-size: 24px; font-weight: 600; }
         .intro-tech-en { font-size: 11px; letter-spacing: .1em; color: var(--text-tertiary); text-transform: uppercase; }
         .intro-steps { display: flex; flex-direction: column; gap: 9px; margin-top: 16px; }
         .intro-step-item { display: flex; gap: 11px; padding: 10px 12px; border: 1px solid var(--stroke); border-radius: 8px; background: var(--bg-surface); }
         .intro-step-num { flex: none; font: 600 11px/1.6 var(--mono); color: var(--accent); }
-        .intro-step-text { font-size: 12.5px; line-height: 1.65; color: var(--text-secondary); }
+        .intro-step-text { font-size: 13.5px; line-height: 1.65; color: var(--text-secondary); }
         .intro-step-text strong { color: var(--text-primary); font-weight: 600; }
-        .intro-tip { margin-top: 12px; font-size: 11.5px; line-height: 1.7; color: var(--text-tertiary); }
+        .intro-tip { margin-top: 12px; font-size: 12.5px; line-height: 1.7; color: var(--text-tertiary); }
         .intro-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 26px; border-top: 1px solid var(--stroke); background: rgba(0,0,0,.18); }
         .intro-foot-note { min-width: 0; font-size: 11px; line-height: 1.5; color: var(--text-tertiary); }
         .intro-actions { display: flex; flex: none; gap: 8px; }
         .intro-btn {
-            font-family: inherit; font-size: 13px; font-weight: 500; padding: 10px 22px;
+            font-family: inherit; font-size: 14px; font-weight: 500; padding: 10px 22px;
             border-radius: 8px; border: 1px solid var(--stroke-light);
             background: var(--bg-surface); color: var(--text-secondary); cursor: pointer;
             transition: color .15s, background .15s, border-color .15s;
@@ -348,23 +433,44 @@
         .intro-btn.primary:hover { color: #04141d; background: var(--accent-hover); border-color: var(--accent-hover); }
         .intro-btn[hidden] { display: none !important; }
 
-        /* Camera start: top-bar button, the only way to create the camera/model. */
+        /* Camera start: a red, unmissable pill right of the title — the only way to
+           create the camera/model. It sits at the right edge of the left third, so the
+           eye lands on it before the centered technique name. */
         #start-btn {
-            display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 12px; flex: none;
-            font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: .02em; line-height: 1;
-            color: var(--text-secondary); cursor: pointer; pointer-events: auto;
-            background: rgba(20,20,22,.5); border: 1px solid var(--stroke);
-            border-radius: 10px; backdrop-filter: blur(12px) saturate(150%); -webkit-backdrop-filter: blur(12px) saturate(150%);
-            transition: color .18s, background .18s, border-color .18s, box-shadow .18s;
+            display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 19px; flex: none;
+            margin-left: auto;
+            font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .08em; line-height: 1;
+            color: #fff; cursor: pointer; pointer-events: auto;
+            background: linear-gradient(180deg, #f04a54, #cf1f2d);
+            border: 1px solid rgba(255,132,132,.72);
+            border-radius: var(--radius-pill);
+            box-shadow: 0 4px 20px rgba(214,36,48,.42), inset 0 1px 0 rgba(255,255,255,.24);
+            text-shadow: 0 1px 2px rgba(0,0,0,.3);
+            transition: background .18s, border-color .18s, box-shadow .18s, transform .12s;
         }
-        #start-btn:hover { color: var(--text-primary); background: var(--bg-surface-hover); border-color: var(--stroke-light); }
-        #start-btn svg { width: 14px; height: 14px; display: block; flex: none; }
-        #start-btn[aria-pressed="true"] { color: var(--text-primary); border-color: rgba(102,204,255,.55); background: rgba(102,204,255,.12); }
-        #start-btn[data-state="starting"], #start-btn[data-state="waiting"] { color: var(--accent); border-color: rgba(102,204,255,.55); background: rgba(102,204,255,.12); }
-        #start-btn[data-state="tracking"] { color: #b9f5cf; border-color: rgba(110,230,160,.55); background: rgba(60,160,100,.16); box-shadow: 0 0 14px rgba(80,220,140,.12); }
+        #start-btn:hover { background: linear-gradient(180deg, #ff5c66, #e02434); box-shadow: 0 6px 26px rgba(232,50,62,.5), inset 0 1px 0 rgba(255,255,255,.28); }
+        #start-btn:active { transform: translateY(1px); }
+        #start-btn svg { width: 15px; height: 15px; display: block; flex: none; }
+        #start-btn[aria-pressed="true"] { background: linear-gradient(180deg, #c93a44, #a31724); border-color: rgba(255,150,150,.55); }
+        #start-btn[data-state="starting"], #start-btn[data-state="waiting"] { background: linear-gradient(180deg, #d8494f, #ab202c); }
+        #start-btn[data-state="tracking"] {
+            background: linear-gradient(180deg, #e04a54, #b81c29);
+            border-color: rgba(150,255,190,.75);
+            box-shadow: 0 4px 20px rgba(214,36,48,.42), 0 0 18px rgba(80,220,140,.3), inset 0 1px 0 rgba(255,255,255,.24);
+        }
         #start-btn[data-state="tracking"] svg { animation: startPulse 2s ease-in-out infinite; }
-        #start-btn[data-state="stalled"], #start-btn[data-state="error"] { color: #ffb4b4; border-color: rgba(255,110,110,.55); background: rgba(170,50,50,.18); }
+        #start-btn[data-state="stalled"], #start-btn[data-state="error"] {
+            background: linear-gradient(180deg, #7c1c26, #5a101a); border-color: rgba(255,150,150,.45);
+            box-shadow: 0 4px 18px rgba(120,20,30,.4);
+        }
+        #start-btn.nudge { animation: startNudge .55s ease; }
         @keyframes startPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+        @keyframes startNudge {
+            0%, 100% { transform: translateX(0); }
+            22% { transform: translateX(-5px); }
+            48% { transform: translateX(5px); }
+            74% { transform: translateX(-3px); }
+        }
 
         /* 自定义无量空处: version selector, expandable note, custom link box. */
         .egg-panel { padding: 2px 0 4px 46px; }
@@ -433,8 +539,9 @@
             #ui { gap: 10px; padding: 0 10px; }
             #ui h1 .sub { display: none; }
             #purple-hint { display: none; }
-            #technique-name { font-size: 16px; max-width: 40vw; }
-            #left-rail { width: min(320px, 82vw); }
+            #technique-name { font-size: 18px; max-width: 36vw; }
+            #left-rail { width: min(336px, 82vw); }
+            #right-rail { width: min(210px, 60vw); }
             #debug-panel { width: min(300px, 48vw); }
             #intro-modal { padding: 10px; }
             .intro-dialog { width: 100%; max-height: 96vh; border-radius: 12px; }
@@ -453,19 +560,19 @@
         /* Phones: compact bar, full-height rail/dialog, thumb-sized rows. */
         @media (max-width: 600px) {
             #ui {
-                height: 50px; gap: 6px; padding: 0 8px;
+                height: 56px; gap: 6px; padding: 0 8px;
                 padding-left: max(8px, env(safe-area-inset-left));
                 padding-right: max(8px, env(safe-area-inset-right));
             }
-            #menu-btn, #purple-mode-btn { width: 34px; height: 34px; }
+            #menu-btn, #purple-mode-btn, #camera-rail-btn { width: 36px; height: 36px; }
             #menu-btn svg { width: 16px; height: 16px; }
             #purple-mode-btn { font-size: 16px; }
             #ui h1 { display: none; }
-            #start-btn { height: 34px; padding: 0 9px; gap: 5px; font-size: 11px; }
+            #start-btn { height: 36px; padding: 0 12px; gap: 5px; font-size: 12px; }
             #start-btn svg { width: 13px; height: 13px; }
             #technique-name { font-size: 15px; max-width: 42vw; letter-spacing: .02em; }
             #left-rail {
-                top: calc(58px + env(safe-area-inset-top)); left: 8px;
+                top: calc(64px + env(safe-area-inset-top)); left: 8px;
                 bottom: calc(8px + env(safe-area-inset-bottom));
                 width: min(340px, calc(100vw - 16px)); padding: 12px;
             }
@@ -476,10 +583,15 @@
             .egg-custom-input { height: 34px; font-size: 12px; }
             .egg-custom-save { height: 32px; font-size: 12px; }
             #debug-panel {
-                top: calc(58px + env(safe-area-inset-top)); right: 8px;
+                top: calc(64px + env(safe-area-inset-top)); right: 8px;
                 width: calc(100vw - 16px);
                 max-height: calc(100dvh - 74px - env(safe-area-inset-top));
                 font-size: 11px;
+            }
+            #right-rail {
+                top: calc(64px + env(safe-area-inset-top)); right: 8px;
+                bottom: calc(8px + env(safe-area-inset-bottom));
+                width: min(232px, calc(100vw - 16px)); padding: 12px;
             }
             #intro-modal { padding: 0; }
             .intro-dialog {
@@ -504,8 +616,9 @@
 
         /* Landscape phones: the fixed 56px bar + 68px rail offset eat too much height. */
         @media (max-height: 480px) {
-            #ui { height: 44px; }
-            #left-rail { top: calc(52px + env(safe-area-inset-top)); bottom: 6px; }
+            #ui { height: 48px; }
+            #left-rail { top: calc(56px + env(safe-area-inset-top)); bottom: 6px; }
+            #right-rail { top: calc(56px + env(safe-area-inset-top)); bottom: 6px; width: 196px; }
             #debug-panel { top: calc(52px + env(safe-area-inset-top)); max-height: calc(100dvh - 58px); }
             #intro-modal { padding: 4px; }
             .intro-dialog { max-height: 96dvh; }
@@ -533,7 +646,7 @@
     <audio id="void-voice" src="audio/void.mp3" preload="none"></audio>
     <audio id="void-long-voice" src="audio/void-long.mp3" preload="none"></audio>
     <audio id="purple-voice" src="audio/purple-short.mp3" preload="none"></audio>
-    <audio id="purple-clasp-voice" src="audio/purple-clasp.mp3" preload="none"></audio>
+    <audio id="purple-long-voice" src="audio/purple-long.mp3" preload="none"></audio>
     <audio id="fail-voice" src="audio/fail.mp3" preload="none"></audio>
     <audio id="creed-voice" src="audio/creed.mp3" preload="none"></audio>
     <div id="grain"></div>
@@ -583,6 +696,13 @@
                             </ul>
                         </section>
                     </div>
+                    <div class="intro-start-hint">
+                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="10" cy="10" r="3.2"/>
+                            <path d="M10 2.2v2M10 15.8v2M2.2 10h2M15.8 10h2M4.5 4.5l1.4 1.4M14.1 14.1l1.4 1.4M15.5 4.5l-1.4 1.4M5.9 14.1l-1.4 1.4"/>
+                        </svg>
+                        <span data-i18n-html="welcome.startHint">启动后请保持<strong>摄像头清晰、光线充足</strong>；手指离镜头约一臂远，识别会更稳定。</span>
+                    </div>
                     <div class="intro-grid">
                         <div class="intro-facts">
                             <div class="intro-fact"><span class="intro-fact-k" data-i18n="fact.author">原作作者</span><span class="intro-fact-v">芥见下下 / Gege Akutami</span></div>
@@ -629,7 +749,7 @@
                             <div class="intro-steps">
                                 <div class="intro-step-item"><span class="intro-step-num">01</span><span class="intro-step-text" data-i18n-html="tut.red.step1"><strong>结印：</strong>食指向上指、其余三指收拢；或食指+中指并拢、拇指外张的枪形。</span></div>
                                 <div class="intro-step-item"><span class="intro-step-num">02</span><span class="intro-step-text" data-i18n-html="tut.red.step2"><strong>展开：</strong>红色斥力球悬在指尖前方，跟手移动；两种手势可以互换而不断档。</span></div>
-                                <div class="intro-step-item"><span class="intro-step-num">03</span><span class="intro-step-text" data-i18n-html="tut.red.step3"><strong>语音：</strong>任一赫手势保持 1 秒，随机播放一段赫的语音（每次保持一次）。</span></div>
+                                <div class="intro-step-item"><span class="intro-step-num">03</span><span class="intro-step-text" data-i18n-html="tut.red.step3"><strong>语音：</strong>任一赫手势保持 1 秒，随机播放一段赫的语音；不会死板地一、二交替（每次保持一次）。</span></div>
                             </div>
                             <div class="intro-tip" data-i18n-html="tut.red.tip">和无量空处的区别：赫的拇指是<strong>外张</strong>的；拇指内扣则是领域展开。</div>
                         </div>
@@ -646,12 +766,11 @@
                             <h2 class="intro-title intro-tech-title">虚式「茈」</h2>
                             <div class="intro-tech-en" data-i18n="tut.purple.en">Imaginary: Purple · 投射</div>
                             <div class="intro-steps">
-                                <div class="intro-step-item"><span class="intro-step-num">01</span><span class="intro-step-text" data-i18n-html="tut.purple.step1"><strong>开启：</strong>点右上角「茈」进入枪指模式；此时苍和赫暂停，双手契印仍可直接发动。</span></div>
+                                <div class="intro-step-item"><span class="intro-step-num">01</span><span class="intro-step-text" data-i18n-html="tut.purple.step1"><strong>开启：</strong>点右上角「茈」进入枪指模式；此时苍和赫暂停。</span></div>
                                 <div class="intro-step-item"><span class="intro-step-num">02</span><span class="intro-step-text" data-i18n-html="tut.purple.step2"><strong>蓄势：</strong>枪形、捏合，或拇指内扣，掌心会聚起一颗紫色小球。</span></div>
-                                <div class="intro-step-item"><span class="intro-step-num">03</span><span class="intro-step-text" data-i18n-html="tut.purple.step3"><strong>发射：</strong>前推，或拇指内扣后快速向外弹开；小球射向屏幕正中心爆开，松手取消蓄势。</span></div>
-                                <div class="intro-step-item"><span class="intro-step-num">04</span><span class="intro-step-text" data-i18n-html="tut.purple.step4"><strong>双手契印：</strong>双手<strong>十指交叉</strong>、两根食指并拢朝上、拇指内扣、双腕贴近——会播放咒词录音，左右两颗巨球随录音靠拢，喊出「茈」的瞬间爆成全屏紫色核爆（约 15 秒）；单手不会发动。無量空処只用单手，两者不会互相误开。</span></div>
+                                <div class="intro-step-item"><span class="intro-step-num">03</span><span class="intro-step-text" data-i18n-html="tut.purple.step3"><strong>发射：</strong>前推，或拇指内扣后快速向外弹开；小球射向屏幕正中心悬停蓄势，录音喊出「茈」的瞬间爆开，松手取消蓄势。</span></div>
                             </div>
-                            <div class="intro-tip" data-i18n-html="tut.purple.tip">释放后有 2 秒冷却；发射瞬间会播放茈的短语音。</div>
+                            <div class="intro-tip" data-i18n-html="tut.purple.tip">释放后有 2 秒冷却；每次发射从两条茈语音中随机选一条，爆点始终对齐录音里的「茈」。</div>
                         </div>
                     </div>
                 </section>
@@ -702,6 +821,7 @@
                     <path d="M3 5.5h14M3 10h14M3 14.5h14"/>
                 </svg>
             </button>
+            <h1>呪術廻戦 <span class="sub">Domain Expansion</span></h1>
             <button id="start-btn" type="button" aria-pressed="false" data-state="off" title="启动摄像头" data-i18n-attr="title:start.turnOn">
                 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
                     <path d="M10 2.5v7"/>
@@ -709,10 +829,15 @@
                 </svg>
                 <span id="start-btn-label" data-i18n="start.off">启动</span>
             </button>
-            <h1>呪術廻戦 <span class="sub">Domain Expansion</span></h1>
         </div>
         <div id="technique-name" class="empty" aria-live="polite"></div>
         <div class="ui-group ui-right">
+            <button id="camera-rail-btn" type="button" aria-pressed="true" aria-controls="right-rail" aria-label="展开拍摄栏" title="展开拍摄栏" data-i18n-attr="aria-label:cam.railShow,title:cam.railShow">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 6.5h2.2l1.2-1.8h5.2l1.2 1.8H17a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
+                    <circle cx="10" cy="10.8" r="2.6"/>
+                </svg>
+            </button>
             <span id="purple-hint" data-i18n="purple.hintOff">点击开启虚式「茈」枪指模式</span>
             <button id="purple-mode-btn" type="button" aria-pressed="false" title="虚式「茈」">茈</button>
         </div>
@@ -820,6 +945,34 @@
         </section>
         <div class="rail-foot" data-i18n="rail.foot">左上角菜单按钮可收起本栏</div>
     </aside>
+
+    <aside id="right-rail" aria-label="拍摄栏" data-i18n-attr="aria-label:cam.railAria">
+        <div class="rail-head">
+            <div>
+                <div class="rail-title" data-i18n="cam.title">拍摄</div>
+                <div class="rail-sub">CAMERA · CAPTURE</div>
+            </div>
+        </div>
+        <div class="cam-label" id="camera-label" data-i18n="cam.device">摄像头</div>
+        <select id="camera-select" class="cam-select" aria-labelledby="camera-label"></select>
+        <button id="camera-switch" class="cam-switch" type="button" data-i18n="cam.switch">切换摄像头</button>
+        <button id="shutter-btn" class="shutter" type="button" aria-label="拍摄照片" title="拍摄照片" data-i18n-attr="aria-label:cam.shutter,title:cam.shutter">
+            <span class="shutter-ring"><span class="shutter-dot"></span></span>
+            <span class="shutter-label" data-i18n="cam.shutter">拍摄</span>
+        </button>
+        <div class="cam-label" data-i18n="cam.timer">定时拍摄</div>
+        <div class="cam-timers" role="group" aria-label="定时拍摄" data-i18n-attr="aria-label:cam.timer">
+            <button class="cam-timer active" type="button" data-timer="0" aria-pressed="true" data-i18n="cam.now">立即</button>
+            <button class="cam-timer" type="button" data-timer="3" aria-pressed="false">3s</button>
+            <button class="cam-timer" type="button" data-timer="5" aria-pressed="false">5s</button>
+            <button class="cam-timer" type="button" data-timer="10" aria-pressed="false">10s</button>
+        </div>
+        <div id="capture-note" class="cam-note" data-i18n="cam.note">照片含粒子效果，自动下载 PNG。</div>
+        <div class="cam-spacer"></div>
+        <div class="cam-note" data-i18n="cam.hint">点顶部相机图标可随时收起或展开本栏。</div>
+    </aside>
+    <div id="capture-countdown" hidden><span id="capture-countdown-num">3</span></div>
+    <div id="capture-flash"></div>
     <div id="debug-panel"></div>
 
     <script>
@@ -855,12 +1008,32 @@
                 'rail.aria': '控制栏',
                 'rail.tabsAria': '控制栏菜单',
                 'rail.foot': '左上角菜单按钮可收起本栏',
+                'cam.railAria': '拍摄栏',
+                'cam.railShow': '展开拍摄栏',
+                'cam.railHide': '收起拍摄栏',
+                'cam.title': '拍摄',
+                'cam.device': '摄像头',
+                'cam.deviceN': '摄像头 {n}',
+                'cam.none': '未检测到摄像头',
+                'cam.switch': '切换摄像头',
+                'cam.switching': '正在切换摄像头…',
+                'cam.switchFail': '切换失败，已保留当前摄像头',
+                'cam.shutter': '拍摄照片',
+                'cam.timer': '定时拍摄',
+                'cam.now': '立即',
+                'cam.note': '照片含粒子效果，自动下载 PNG。',
+                'cam.hint': '点顶部相机图标可随时收起或展开本栏。',
+                'cam.needCamera': '请先点顶部红色「启动」按钮开启摄像头。',
+                'cam.saved': '已保存照片。',
+                'cam.saving': '正在生成照片…',
+                'cam.fail': '照片生成失败，请重试。',
+                'cam.countdownAria': '倒计时拍摄中，点击取消',
                 'panel.settings': '设置 · Settings',
                 'panel.audio': '音频 · Audio',
                 'panel.guide': '手势指南 · Gesture Guide',
                 'panel.about': '关于 · About',
-                'purple.hintOn': '虚式「茈」已开启 · 枪指 / 双手契印 · 点击关闭',
-                'purple.hintOff': '点击开启虚式「茈」· 枪指 / 双手契印',
+                'purple.hintOn': '虚式「茈」已开启 · 枪指 / 蓄势 · 点击关闭',
+                'purple.hintOff': '点击开启虚式「茈」· 枪指 / 蓄势',
                 'settings.debug': '调试面板 · Debug',
                 'settings.voice': '术式语音 · Voices',
                 'settings.voidlong': '长时间无量空处 · Long Void',
@@ -874,8 +1047,8 @@
                 'audio.he2': '術式反転「赫」· 二',
                 'audio.void': '領域展開「無量空処」· 単人',
                 'audio.voidLong': '領域展開「無量空処」· 長時間',
-                'audio.purple': '虚式「茈」· 短',
-                'audio.purpleClasp': '虚式「茈」· 双手契印',
+                'audio.purple': '虚式「茈」· 一',
+                'audio.purpleLong': '虚式「茈」· 二',
                 'audio.fail': '失败 · 人声',
                 'audio.creed': '校训 · 人声',
                                 'welcome.notice': '<p><strong>本项目不会上传任何内容。</strong>手部识别使用本地 <strong>MediaPipe Hands</strong>，粒子使用 three.js，全部推理都在浏览器内完成，不保存任何画面或识别数据。</p><p>默认不调用摄像头，点顶部栏<strong>「启动」</strong>才请求权限；关闭「自定义无量空处」时不会发起任何外部请求。</p>',
@@ -890,6 +1063,7 @@
                 'welcome.perfTabs': '关闭其他占用显卡的标签页或程序',
                 'welcome.perfLight': '请在光线充足、背景清晰的环境中游玩，手部识别会更稳定',
                 'welcome.perfFps': '低端设备或软件渲染可能只有 1–3 fps，属正常现象；桌面 Chrome / Edge 最佳',
+                'welcome.startHint': '启动后请保持<strong>摄像头清晰、光线充足</strong>；手指离镜头约一臂远，识别会更稳定。',
                 'fact.author': '原作作者',
                 'fact.project': '原版项目',
                 'fact.fork': '改版作者',
@@ -918,16 +1092,15 @@
                 'tut.red.en': 'Reversal: Red · 斥力',
                 'tut.red.step1': '<strong>结印：</strong>食指向上指、其余三指收拢；或食指+中指并拢、拇指外张的枪形。',
                 'tut.red.step2': '<strong>展开：</strong>红色斥力球悬在指尖前方，跟手移动；两种手势可以互换而不断档。',
-                'tut.red.step3': '<strong>语音：</strong>任一赫手势保持 1 秒，随机播放一段赫的语音（每次保持一次）。',
+                'tut.red.step3': '<strong>语音：</strong>任一赫手势保持 1 秒，随机播放一段赫的语音；不会死板地一、二交替（每次保持一次）。',
                 'tut.red.tip': '和无量空处的区别：赫的拇指是<strong>外张</strong>的；拇指内扣则是领域展开。',
                 'tut.purple.alt': '虚式「茈」手势示范',
                 'tut.purple.caption': '虚式「茈」 · 投射 / Imaginary: Purple',
                 'tut.purple.en': 'Imaginary: Purple · 投射',
-                'tut.purple.step1': '<strong>开启：</strong>点右上角「茈」进入枪指模式；此时苍和赫暂停，双手契印仍可直接发动。',
+                'tut.purple.step1': '<strong>开启：</strong>点右上角「茈」进入枪指模式；此时苍和赫暂停。',
                 'tut.purple.step2': '<strong>蓄势：</strong>枪形、捏合，或拇指内扣，掌心会聚起一颗紫色小球。',
-                'tut.purple.step3': '<strong>发射：</strong>前推，或拇指内扣后快速向外弹开；小球射向屏幕正中心爆开，松手取消蓄势。',
-                'tut.purple.step4': '<strong>双手契印：</strong>双手<strong>十指交叉</strong>、两根食指并拢朝上、拇指内扣、双腕贴近——会播放咒词录音，左右两颗巨球随录音靠拢，喊出「茈」的瞬间爆成全屏紫色核爆（约 15 秒）；单手不会发动。無量空処只用单手，两者不会互相误开。',
-                'tut.purple.tip': '释放后有 2 秒冷却；发射瞬间会播放茈的短语音。',
+                'tut.purple.step3': '<strong>发射：</strong>前推，或拇指内扣后快速向外弹开；小球射向屏幕正中心悬停蓄势，录音喊出「茈」的瞬间爆开，松手取消蓄势。',
+                'tut.purple.tip': '释放后有 2 秒冷却；每次发射从两条茈语音中随机选一条，爆点始终对齐录音里的「茈」。',
                 'tut.void.alt': '領域展開「無量空処」手势示范',
                 'tut.void.caption': '領域展開「無量空処」 · Domain Expansion',
                 'tut.void.en': 'Domain Expansion · 领域',
@@ -1000,12 +1173,32 @@
                 'rail.aria': 'Control rail',
                 'rail.tabsAria': 'Control rail menu',
                 'rail.foot': 'Use the menu button at the top left to collapse this rail',
+                'cam.railAria': 'Capture panel',
+                'cam.railShow': 'Open capture panel',
+                'cam.railHide': 'Close capture panel',
+                'cam.title': 'Capture',
+                'cam.device': 'Camera',
+                'cam.deviceN': 'Camera {n}',
+                'cam.none': 'No camera found',
+                'cam.switch': 'Switch camera',
+                'cam.switching': 'Switching camera…',
+                'cam.switchFail': 'Switch failed — kept the current camera',
+                'cam.shutter': 'Take a photo',
+                'cam.timer': 'Self-timer',
+                'cam.now': 'Now',
+                'cam.note': 'Photos include the particles and download as PNG.',
+                'cam.hint': 'Use the top-bar camera icon to open or close this panel.',
+                'cam.needCamera': 'Tap the red Start button in the top bar first.',
+                'cam.saved': 'Photo saved.',
+                'cam.saving': 'Preparing photo…',
+                'cam.fail': 'Could not create the photo — try again.',
+                'cam.countdownAria': 'Self-timer running — tap to cancel',
                 'panel.settings': 'Settings · 设置',
                 'panel.audio': 'Audio · 音频',
                 'panel.guide': 'Gesture Guide',
                 'panel.about': 'About',
-                'purple.hintOn': 'Imaginary Technique: Purple on · gun / two-hand clasp · click to turn off',
-                'purple.hintOff': 'Click to enable Imaginary Technique: Purple · gun / two-hand clasp',
+                'purple.hintOn': 'Imaginary Technique: Purple on · gun / charge · click to turn off',
+                'purple.hintOff': 'Click to enable Imaginary Technique: Purple · gun / charge',
                 'settings.debug': 'Debug panel · 调试',
                 'settings.voice': 'Technique Voices · 术式语音',
                 'settings.voidlong': 'Long Infinite Void · 长时间无量空处',
@@ -1019,8 +1212,8 @@
                 'audio.he2': '術式反転「赫」 · II',
                 'audio.void': '領域展開「無量空処」 · Solo',
                 'audio.voidLong': '領域展開「無量空処」 · Long',
-                'audio.purple': '虚式「茈」 · Short',
-                'audio.purpleClasp': '虚式「茈」 · Two-Hand Clasp',
+                'audio.purple': '虚式「茈」 · I',
+                'audio.purpleLong': '虚式「茈」 · II',
                 'audio.fail': 'Fail · Voice',
                 'audio.creed': 'Creed · Voice',
                                 'welcome.notice': '<p><strong>This project never uploads anything.</strong> Hand tracking runs locally with <strong>MediaPipe Hands</strong> and particles use three.js; all inference happens in your browser, and no video or tracking data is stored.</p><p>The camera is off by default — permission is only requested when you tap <strong>Start</strong> in the top bar. With “Custom Infinite Void” off, the page makes no external requests.</p>',
@@ -1035,6 +1228,7 @@
                 'welcome.perfTabs': 'Close other GPU-heavy tabs or apps',
                 'welcome.perfLight': 'Play in a well-lit room with a clear background for steadier hand tracking',
                 'welcome.perfFps': 'Low-end devices or software rendering may run at only 1–3 fps — that is expected; desktop Chrome / Edge is best',
+                'welcome.startHint': 'After starting, keep the <strong>camera clear and the room well lit</strong>; hold your hand about an arm’s length from the lens for steadier tracking.',
                 'fact.author': 'Original author',
                 'fact.project': 'Original project',
                 'fact.fork': 'Fork author',
@@ -1063,16 +1257,15 @@
                 'tut.red.en': 'Reversal: Red · Repulsion',
                 'tut.red.step1': '<strong>Sign:</strong> Point your index finger up with the other three folded; or make a gun shape with index + middle together and the thumb stretched out.',
                 'tut.red.step2': '<strong>Deploy:</strong> A red repulsion orb hovers ahead of your fingertip and follows your hand; the two gestures can swap without breaking the field.',
-                'tut.red.step3': '<strong>Voice:</strong> Hold either Red gesture for 1 second to play a random Red voice clip (once per hold).',
+                'tut.red.step3': '<strong>Voice:</strong> Hold either Red gesture for 1 second to play a random Red voice clip — it never falls into a rigid I-II-I-II rotation (once per hold).',
                 'tut.red.tip': 'Difference from Infinite Void: Red’s thumb is <strong>stretched out</strong>; a thumb tucked in means Domain Expansion.',
                 'tut.purple.alt': 'Imaginary: Purple hand gesture demo',
                 'tut.purple.caption': '虚式「茈」 · Projection / Imaginary: Purple',
                 'tut.purple.en': 'Imaginary: Purple · Projection',
-                'tut.purple.step1': '<strong>Enable:</strong> Tap 茈 at the top right to enter gun mode; Blue and Red pause, while the two-hand clasp still works.',
+                'tut.purple.step1': '<strong>Enable:</strong> Tap 茈 at the top right to enter gun mode; Blue and Red pause.',
                 'tut.purple.step2': '<strong>Charge:</strong> A gun shape, a pinch, or a tucked thumb gathers a small purple orb in your palm.',
-                'tut.purple.step3': '<strong>Launch:</strong> Push forward, or tuck your thumb and snap it outward; the orb flies to the center of the screen and bursts. Release to cancel the charge.',
-                'tut.purple.step4': '<strong>Two-hand clasp:</strong> Interlace both hands, press the two index fingers together pointing up, tuck the thumbs and keep the wrists close — the incantation recording starts, two giant orbs glide together with the voice, and the moment it shouts 「茈」 they detonate into a full-screen purple blast (~15 s); one hand alone never triggers it. Infinite Void is single-handed only, so the two never trigger each other.',
-                'tut.purple.tip': '2-second cooldown after launch; the Purple short voice plays at the moment of firing.',
+                'tut.purple.step3': '<strong>Launch:</strong> Push forward, or tuck your thumb and snap it outward; the orb flies to the center and hovers, charging until the recording shouts 「茈」 — that is the blast. Release to cancel the charge.',
+                'tut.purple.tip': '2-second cooldown after launch; each shot draws one of the two Purple voice lines at random, and the blast always lands on the recorded 「茈」.',
                 'tut.void.alt': 'Domain Expansion: Infinite Void hand gesture demo',
                 'tut.void.caption': '領域展開「無量空処」 · Domain Expansion',
                 'tut.void.en': 'Domain Expansion · Domain',
@@ -1379,150 +1572,10 @@
     let purpleSpinPhase = 0;
     let purplePrevAngle = null;
 
-    // --- 虚式「茈」 clasp cast: a Red 赫 orb on the LEFT, a Blue 蒼 orb on the RIGHT ---
-    // Two gas-giant plasma spheres (shader meshes, not particle clouds): deep saturated
-    // body, thin hot filaments, a bright limb. They swell in, slide together and fuse
-    // through a hot magenta interface, then hand straight over to the purple blast.
-    const CLASP_ORB_VERT = /* glsl */`
-    varying vec3 vObj;
-    varying vec3 vN;
-    void main() {
-        vObj = position;
-        vN = normalize(normalMatrix * normal);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-`;
-    // Filamentary plasma: billowy turbulence over a domain-warped field, clamped hard so
-    // most of the surface falls to the near-black body tone and only thin ridges stay hot.
-    // Two cheap tricks keep the noise budget down: the warp field doubles as the large-void
-    // mask, and a single high-frequency ridged sample draws the surface filaments.
-    const CLASP_ORB_FRAG = /* glsl */`
-    uniform float uTime;
-    uniform float uMerge;
-    uniform float uSeed;
-    uniform float uSpin;
-    uniform vec3 uDeep;
-    uniform vec3 uMid;
-    uniform vec3 uHot;
-    uniform vec3 uToOther;
-    uniform vec3 uRingN;
-    varying vec3 vObj;
-    varying vec3 vN;
-
-    float hash31(vec3 p) {
-        p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
-        p *= 17.0;
-        return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-    }
-    float vnoise(vec3 x) {
-        vec3 i = floor(x);
-        vec3 f = fract(x);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(
-            mix(mix(hash31(i + vec3(0.0, 0.0, 0.0)), hash31(i + vec3(1.0, 0.0, 0.0)), f.x),
-                mix(hash31(i + vec3(0.0, 1.0, 0.0)), hash31(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
-            mix(mix(hash31(i + vec3(0.0, 0.0, 1.0)), hash31(i + vec3(1.0, 0.0, 1.0)), f.x),
-                mix(hash31(i + vec3(0.0, 1.0, 1.0)), hash31(i + vec3(1.0, 1.0, 1.0)), f.x), f.y),
-            f.z);
-    }
-    float fbm(vec3 p) {
-        float a = 0.5;
-        float s = 0.0;
-        for (int i = 0; i < 4; i++) {
-            s += a * vnoise(p);
-            p = p * 2.07 + vec3(7.1, 3.7, 11.3);
-            a *= 0.5;
-        }
-        return s;
-    }
-    void main() {
-        vec3 p = normalize(vObj);
-        // Differential rotation: latitude shears the pattern so the surface reads as bands.
-        float a = uTime * 0.13 * uSpin + p.y * 2.6;
-        float ca = cos(a);
-        float sa = sin(a);
-        vec3 q = vec3(p.x * ca - p.z * sa, p.y, p.x * sa + p.z * ca);
-        vec3 w = vec3(
-            fbm(q * 2.3 + uSeed),
-            fbm(q * 2.3 + uSeed + 9.2),
-            fbm(q * 2.3 + uSeed + 17.7)
-        );
-        // Billowy turbulence: |noise| summed over octaves => smoky plasma, not smooth blobs.
-        vec3 tp = q * 3.9 + w * 1.6;
-        float tur = 0.0;
-        float amp = 0.5;
-        for (int i = 0; i < 4; i++) {
-            tur += amp * abs(vnoise(tp) - 0.5);
-            tp = tp * 2.03 + vec3(3.1, 9.4, 5.2);
-            amp *= 0.5;
-        }
-        float v = 1.0 - clamp(tur * 3.1, 0.0, 1.0);
-        // Large dark voids from the low-frequency warp field (free).
-        v *= 0.22 + 0.78 * smoothstep(0.28, 0.60, w.y * 0.6 + w.z * 0.4);
-        // Contrast: most of the surface falls to the deep tone, only the ridges stay hot.
-        v = smoothstep(0.10, 0.72, v);
-        float fil = 1.0 - abs(2.0 * vnoise(q * 11.0 + w * 1.2) - 1.0);
-        float body = smoothstep(0.12, 0.62, v);
-        float hotmask = smoothstep(0.66, 0.97, v);
-        vec3 col = mix(uDeep, uMid, body);
-        col = mix(col, uHot, hotmask * 0.95);
-        col += uHot * pow(fil, 3.5) * 0.55 * (0.35 + 0.65 * body);
-        // A broken equatorial ring, like the anime's swirl bands.
-        float ring = smoothstep(0.18, 0.02, abs(dot(p, normalize(uRingN))));
-        col += uHot * ring * (0.15 + 0.55 * v) * 0.45;
-        float ndv = clamp(vN.z, 0.0, 1.0);
-        col *= 0.42 + 0.58 * ndv;
-        // The hot magenta interface: a broad band over the hemisphere facing the other orb.
-        float facing = max(dot(p, normalize(uToOther)), 0.0);
-        vec3 seamCol = vec3(1.0, 0.20, 0.92);
-        float faceBand = smoothstep(0.15, 0.95, facing);
-        col += seamCol * faceBand * uMerge * (0.35 + 0.65 * fil) * 0.75;
-        col += seamCol * pow(facing, 12.0) * uMerge * 0.5;
-        // The contact rim must not stay white-hot: repaint it magenta and dim it hard.
-        float contact = clamp(uMerge * pow(facing, 6.0), 0.0, 1.0);
-        col += mix(uHot, seamCol, contact) * pow(1.0 - ndv, 3.0) * 0.9 * (1.0 - 0.85 * contact);
-        gl_FragColor = vec4(col, 1.0);
-    }
-`;
-    const claspOrbGeometry = new THREE.SphereGeometry(1, 48, 34);
-    function makeClaspOrb(palette, seed, spin, toOther, ringN) {
-        const uniforms = {
-            uTime: { value: 0 },
-            uMerge: { value: 0 },
-            uSeed: { value: seed },
-            uSpin: { value: spin },
-            uDeep: { value: new THREE.Vector3(...palette.deep) },
-            uMid: { value: new THREE.Vector3(...palette.mid) },
-            uHot: { value: new THREE.Vector3(...palette.hot) },
-            uToOther: { value: new THREE.Vector3(...toOther) },
-            uRingN: { value: new THREE.Vector3(...ringN) }
-        };
-        const material = new THREE.ShaderMaterial({
-            vertexShader: CLASP_ORB_VERT,
-            fragmentShader: CLASP_ORB_FRAG,
-            uniforms
-        });
-        const mesh = new THREE.Mesh(claspOrbGeometry, material);
-        mesh.visible = false;
-        mesh.frustumCulled = false;
-        scene.add(mesh);
-        return { mesh, uniforms };
-    }
-    // Red 赫 on the LEFT; its hot seam faces right (+x). Blue 蒼 mirrors it.
-    const claspRedOrb = makeClaspOrb({
-        deep: [0.010, 0.0008, 0.002],
-        mid: [0.22, 0.004, 0.010],
-        hot: [1.0, 0.16, 0.10]
-    }, 3.7, 1, [1, 0, 0], [0.18, 0.94, 0.28]);
-    const claspBlueOrb = makeClaspOrb({
-        deep: [0.0006, 0.003, 0.014],
-        mid: [0.008, 0.09, 0.46],
-        hot: [0.16, 0.55, 0.98]
-    }, 11.3, -1, [-1, 0, 0], [0.12, 0.96, 0.12]);
 
     // Shared point-cloud factory for the 赫 cast FX (lance / flash / cone / ember) and the
     // sustained red ball. Additive, vertex-coloured, no depth writes.
-    function createClaspPoints(count, size) {
+    function createRedFxPoints(count, size) {
         const geometry = new THREE.BufferGeometry();
         const positions = new Float32Array(count * 3);
         const colorArr = new Float32Array(count * 3);
@@ -1543,35 +1596,6 @@
         return { geometry, positions, colorArr, material, points, seeds: [] };
     }
 
-    // Pure layout contract: age -> orb positions/sizes (the regression pins this). Both
-    // spheres swell in together, hover at the screen sides, then drift inward and overlap;
-    // "glow" drives the magenta interface sprites, "seam" repaints the facing hemispheres.
-    function claspOrbLayout(ageMs, halfW) {
-        const finalRadius = halfW * CLASP_CAST.orbRadiusFraction;
-        const side = halfW * CLASP_CAST.sideFraction;
-        const mergeSide = halfW * CLASP_CAST.mergeSideFraction;
-        const appearP = clamp01(ageMs / CLASP_CAST.appearMs);
-        const grow = 1 - Math.pow(1 - appearP, 2.4);
-        const driftP = clamp01((ageMs - CLASP_CAST.driftStartMs) / CLASP_CAST.driftMs);
-        const drift = driftP * driftP * (3 - 2 * driftP);
-        const mergeP = clamp01((ageMs - CLASP_CAST.mergeStartMs) / CLASP_CAST.mergeMs);
-        const merge = mergeP * mergeP * (3 - 2 * mergeP);
-        const x = side + (mergeSide - side) * drift;
-        const swell = 1 + (CLASP_CAST.mergeScale - 1) * merge;
-        const radius = finalRadius * grow * swell;
-        const distance = 2 * x;
-        const overlap = radius > 0 ? clamp01((2 * radius - distance) / (2 * radius)) : 0;
-        const glow = clamp01(overlap / 0.55) * (0.35 + 0.65 * merge);
-        const seam = Math.max(glow, overlap * CLASP_CAST.seamFloor);
-        // A slight opposite vertical offset dissolves as the orbs fuse ("交融").
-        const bob = 2.0 * (1 - 0.75 * merge);
-        const visible = ageMs < CLASP_CAST.explodeAtMs;
-        return {
-            blue: { x, y: bob, radius, visible },
-            red: { x: -x, y: -bob, radius, visible },
-            merge, glow, seam, overlap, swell, visible
-        };
-    }
 
     // --- Ambient dust: the standby particles, and proof of Blue's pull / Red's push ---
     // Idle they drift like dust in the room. While Blue charges they spiral inward and orbit
@@ -2640,7 +2664,7 @@
     }
 
     // Pure layout contract (age in ms -> sprite transforms + bloom/shake impulses). The
-    // regression can pin these numbers the same way it pins claspOrbLayout.
+    // regression can pin these numbers.
     function purpleBlastLayout(ageMs, cfg) {
         const p = clamp01(ageMs / Math.max(1, cfg.durationMs));
         const scale = cfg.scale;
@@ -2726,30 +2750,6 @@
         return { bloom: fx.bloom, shake: fx.shake };
     }
 
-    // Clasp-cast atmosphere: a soft halo per orb (the gas-giant glow), plus the magenta
-    // interface that blooms where the two spheres fuse. Additive sprites riding in front
-    // of the opaque sphere meshes; they hand off directly to the purple blast.
-    const claspHaloTex = makeRadialGlowTexture(256, [
-        [0.0, 'rgba(255,255,255,0.50)'],
-        [0.38, 'rgba(255,255,255,0.26)'],
-        [0.66, 'rgba(255,255,255,0.08)'],
-        [0.88, 'rgba(255,255,255,0.012)'],
-        [1.0, 'rgba(255,255,255,0.0)']
-    ]);
-    const claspMergeTex = makeRadialGlowTexture(256, [
-        [0.0, 'rgba(255,120,240,0.95)'],
-        [0.18, 'rgba(255,56,236,0.85)'],
-        [0.36, 'rgba(215,18,230,0.55)'],
-        [0.56, 'rgba(160,4,196,0.26)'],
-        [0.76, 'rgba(110,0,160,0.07)'],
-        [0.92, 'rgba(70,0,110,0.0)'],
-        [1.0, 'rgba(70,0,110,0.0)']
-    ]);
-    const claspRedHalo = createPurpleBlastSprite(claspHaloTex);
-    const claspBlueHalo = createPurpleBlastSprite(claspHaloTex);
-    const claspMergeWash = createPurpleBlastSprite(claspHaloTex);
-    const claspMergeCore = createPurpleBlastSprite(claspMergeTex);
-    for (const sp of [claspRedHalo, claspBlueHalo, claspMergeWash, claspMergeCore]) sp.renderOrder = 20;
 
     // Soft round sprites for the purple-family clouds (and the shared field): square points
     // plus additive bloom read as hard confetti and streaks; a radial falloff reads as
@@ -2769,7 +2769,7 @@
     const RED_EMBER_COUNT = 340;
 
     function buildRedFxPoints(count, size, tint) {
-        const pts = createClaspPoints(count, size);
+        const pts = createRedFxPoints(count, size);
         pts.material.map = redParticleTex;
         pts.material.alphaTest = 0.005;
         pts.material.needsUpdate = true;
@@ -2887,7 +2887,7 @@
         sparkRadius: 1.75, // outer sparks sit at radius × this (plus jitter/drift)
         alpha: 0.92
     };
-    const redBall = createClaspPoints(RED_BALL.count, 1.15);
+    const redBall = createRedFxPoints(RED_BALL.count, 1.15);
     redBall.material.map = redParticleTex;
     redBall.material.alphaTest = 0.005;
     redBall.material.needsUpdate = true;
@@ -3071,11 +3071,25 @@
         { key: 'void', el: document.getElementById('void-voice'), labelKey: 'audio.void', dur: '0:05' },
         { key: 'void-long', el: document.getElementById('void-long-voice'), labelKey: 'audio.voidLong', dur: '0:31' },
         { key: 'purple', el: document.getElementById('purple-voice'), labelKey: 'audio.purple', dur: '0:02' },
-        { key: 'purple-clasp', el: document.getElementById('purple-clasp-voice'), labelKey: 'audio.purpleClasp', dur: '0:12' },
+        { key: 'purple-long', el: document.getElementById('purple-long-voice'), labelKey: 'audio.purpleLong', dur: '0:03' },
         // Click-only clips: nothing in the gesture pipeline fires these two.
         { key: 'fail', el: document.getElementById('fail-voice'), labelKey: 'audio.fail', dur: '0:01' },
         { key: 'creed', el: document.getElementById('creed-voice'), labelKey: 'audio.creed', dur: '0:03' }
     ].filter((track) => !!track.el);
+    // Two-clip voice families (赫 / 茈) draw at random, but a strict A→B→A→B cadence
+    // reads as broken shuffling rather than surprise: when the draw would complete
+    // A-B-A, take the other clip instead. Repeats (A-A, B-B) stay allowed, and each
+    // family keeps its own memory so 赫's history never biases 茈's.
+    function pickTechniqueVoice(keys, state, r = Math.random()) {
+        const roll = Math.max(0, Math.min(0.999999, r));
+        let pick = keys[Math.floor(roll * keys.length)];
+        if (keys.length > 1 && state.prev !== null && state.prev !== state.prevPrev && pick === state.prevPrev) {
+            pick = keys[(keys.indexOf(pick) + 1) % keys.length];
+        }
+        state.prevPrev = state.prev;
+        state.prev = pick;
+        return pick;
+    }
     // Technique names stay in Traditional Chinese in both languages; only the
     // descriptor after the separator is translated.
     const audioLabel = (track) => t(track.labelKey);
@@ -3083,7 +3097,7 @@
     const audioPlayCounts = Object.fromEntries(AUDIO_TRACKS.map((track) => [track.key, 0]));
     // Long clips stay on the network until they are actually needed: priming them on
     // the first gesture would pull ~0.5 MB for clips most visitors never hear.
-    const LONG_AUDIO_KEYS = ['void-long', 'purple-clasp'];
+    const LONG_AUDIO_KEYS = ['void-long'];
     const primedAudioKeys = new Set();
     const prefetchedAudioKeys = new Set();
     const pendingAudioRetry = new Set();
@@ -3255,12 +3269,12 @@
         void: { prefix: '領域展開', name: '『無量空處』', theme: 'void' },
         'void-long': { prefix: '領域展開', name: '『無量空處』', theme: 'void' },
         purple: { prefix: '虛式', name: '『茈』', theme: 'purple' },
-        'purple-clasp': { prefix: '虛式', name: '『茈』', theme: 'purple' }
+        'purple-long': { prefix: '虛式', name: '『茈』', theme: 'purple' },
     };
     // ffprobe durations as fallbacks; only used if the element's metadata is not ready.
     const SUBTITLE_FALLBACK_MS = {
         blue: 4023, 'he-1': 2560, 'he-2': 4258, void: 4989, 'void-long': 31164,
-        purple: 1985, 'purple-clasp': 11572
+        purple: 1985, 'purple-long': 3251
     };
     const SUBTITLE_THEMES = ['theme-blue', 'theme-red', 'theme-purple', 'theme-void'];
     const subtitleEl = document.getElementById('technique-subtitle');
@@ -3372,6 +3386,8 @@
     // --- 赫: either Red form held for 1 s -> one of the two clips at random, once per hold.
     let redEnteredAtMs = 0;
     let redVoicePlayed = false;
+    const HE_VOICE_KEYS = ['he-1', 'he-2'];
+    const heVoiceState = { prev: null, prevPrev: null }; // anti-ABAB memory for 赫
     // 苍: the per-hand open-palm hold lives in blueHandStates (stage 1 = counting).
     let blueVoicePlayed = false;
     // 無量空処: normal mode plays the single-person clip 1 s into the hold. Long mode
@@ -3392,8 +3408,7 @@
             redVoicePlayed = false;
         } else if (!redVoicePlayed && (nowMs - redEnteredAtMs) >= VOICE_HOLD_MS) {
             redVoicePlayed = true;
-            const heTracks = AUDIO_TRACKS.filter((t) => t.key === 'he-1' || t.key === 'he-2');
-            if (heTracks.length) playAudioClip(heTracks[Math.floor(Math.random() * heTracks.length)].key);
+            playAudioClip(pickTechniqueVoice(HE_VOICE_KEYS, heVoiceState));
         }
         if (currentTech !== 'void') {
             voidVoicePlayed = false;
@@ -3473,19 +3488,26 @@
         pathMs: 260, // recent positions the projectile's tail trails over
         cooldownMs: 2000 // release-to-release cooldown, as requested
     };
-    // 虚式「茈」 blast light: one nuclear-flash rig shared by the projectile impact and the
-    // clasp climax — white-out flash, violet fireball, a wash that covers the whole frame,
-    // then a soft pressure band. The burst must read as light, never as streaks of points.
+    // 茈 has two recorded lines. Timing is measured on the files (20 ms RMS pass): the
+    // shout 「茈」 starts 1.40 s into purple-short.mp3 and 2.22 s into purple-long.mp3.
+    // The launch plays the clip at once; the orb hovers at centre and the nuke lands
+    // exactly on the shout, so a longer line simply means a longer charge.
+    const PURPLE_VOICE_KEYS = ['purple', 'purple-long'];
+    const PURPLE_VOICES = {
+        purple: { shoutMs: 1400, durationMs: 1985 },
+        'purple-long': { shoutMs: 2220, durationMs: 3251 }
+    };
+    const purpleVoiceState = { prev: null, prevPrev: null }; // anti-ABAB memory for 茈
+    // 虚式「茈」 blast light: one nuclear-flash rig for the projectile impact — white-out
+    // flash, violet fireball, a wash that covers the whole frame, then a soft pressure
+    // band. The burst must read as light, never as streaks of points.
     const PURPLE_BLAST = {
         durationMs: 1600, // short state: matches the field explosion and the 2 s cooldown
-        longDurationMs: 2900, // clasp climax: the wash outlives the 1.6 s field pop
-        longScale: 1.45, // the 23 s cinematic earns a bigger light
         flashMs: 110, // full-frame white-hot hit
         coreMs: 620, // fireball expansion / cooling
         washInMs: 150, // how fast the violet wash reaches full strength
         shockMs: 780, // soft, wide pressure band
         peakBloom: 4.8, // bloom spike on top of the technique base
-        longPeakBloom: 6.0,
         shake: 1.05
     };
     let purpleCharge = null;
@@ -3511,124 +3533,6 @@
         pulseMs: 180,
         refractoryMs: 220
     };
-    // 虚式「茈」 clasp cast: both hands clasped with the fingers INTERLACED, the two index
-    // fingers pressed together pointing up, thumbs tucked out of sight. This exact sign is
-    // required — "any two hands near the middle" must never fire it. Interlaced fingers
-    // give MediaPipe one very specific, stable misread to key on: BOTH hands come back as
-    // fully open with the thumb tucked (the threaded middle/ring fingers still read as
-    // pointing up), and the two reported "hands" are chimera hands whose index fingertips
-    // land almost on top of each other while their middle fingertips sit far apart
-    // vertically. Measured on the user's reference stills: index tip gap 0.06–0.10 palm,
-    // index tip height difference 0.06–0.10 palm, middle tip height difference 0.71–0.72
-    // palm, wrist gap 0.64–0.66 palm, shape delta 0.87–0.89. A duplicate detection of one
-    // hand shifted a few % reads level fingertips (Δy ≈ 0), and two plain open palms
-    // pressed together read index tips clearly apart — both fail the fingerprint below.
-    //
-    // The cast is choreographed to the recorded voice (audio/purple-clasp.mp3, the user's
-    // own 「茈」 line): the recording starts with the trigger, the two giant spheres swell
-    // in, glide toward each other through the incantation, and the blast fires on the
-    // recorded 「茈」 — voiceShoutMs into the clip. The pre-blast build therefore stretches
-    // to the clip; only the last 0.65 s merge stays fixed so the slam lands with the word:
-    //   0 s     trigger: the clip starts, red 赫 (LEFT) and blue 蒼 (RIGHT) swell in
-    //   0.65 s  they begin the long approach glide (voice-paced, ≥0.9 s)
-    //   shout    the final 0.65 s merge slams them together -> the purple blast fires
-    //   +2.9 s  the long blast light is spent; the cast tears down shortly after.
-    const CLASP_CAST = {
-        minFrames: 5, // frames of clasp evidence (two hands or the lone open hand)...
-        holdMs: 150, // ...that must also span this long
-        pairFrames: 3, // true two-hand interlace frames that must fall inside the dense window
-        pairWindowMs: 250, // the window's floor: at >=20 fps the shipped 250 ms holds; below that
-        // the window scales with the measured result interval (pairWindowFactor x
-        // claspFrameIntervalEma) — a dense window, not a warm run: scattered glimpses never add up
-        pairWindowFactor: 5, // at most 5 result intervals; >=20 fps stays at the 250 ms floor
-        pairWindowMaxMs: 600, // a stalled or sub-8 fps tracker must not turn the clasp into a slow gesture
-        gapMs: 450, // a longer detection gap restarts the run
-        wristGapMax: 1.5, // cast pose: wrists this close (real photos measure 0.64–0.66); a far pair
-        // cannot thread a lowered fingertip onto the index tip anyway (interlaceContactMax)
-        minWristGap: 0.25, // below this it is one hand reported twice, not two hands
-        indexGapMax: 0.60, // the two index fingertips must nearly touch (real: 0.06–0.10); kept
-        // loose enough that a ±0.02 one-hand offset plus landmark jitter still reads the pair
-        indexLevelMax: 0.50, // ...and sit at the same height (real: 0.06–0.10)
-        interlaceAsymMin: 0.50, // a lower fingertip pair must be split this far (real middle: 0.71)
-        interlaceContactMax: 0.32, // a threaded finger tip must reach the OTHER hand's index tip
-        // (real 0.02–0.03; a pair of separately-curled hands never gets closer than ~0.39, so
-        // 0.32 keeps 0.07 palm of margin — a slightly-off weave still fires, the wall stays)
-        palmRatioMax: 1.45, // the two palms must be the same size (real: 1.07) — one far hand is
-        // not a clasp; 1.45 tolerates depth wobble without making the depth guard vacuous
-        wristLevelMax: 0.80, // ...at the same height (real: 0.27) — stacked hands (1.07) are not a
-        // clasp; 0.80 leaves live wrists room to be a little uneven (the old 0.45 wall killed
-        // whole pose families: one wrist 0.03 higher, a 1.25 depth mismatch, tilts past ~30°)
-        indexTallMin: 1.4, // each index tip this many palm lengths above its own wrist (real: 2.1–2.3)
-        ringReachMax: 0.90, // each ring tip reaches at most this far along its OWN palm axis, measured
-        // from the ring knuckle in palm lengths — folded/locked fingers stay low (real: 0.43–0.62,
-        // a plain open hand: 1.22). Palm-frame, so it survives hand tilt where image-y tests don't.
-        pinkyReachMax: 0.65, // same for the pinky (real: 0.14–0.28, plain open hand: 0.99)
-        minShapeDelta: 0.55, // the two hands' wrist-relative layouts must differ this much
-        appearMs: 650, // both orbs swell in at the screen sides
-        minDriftMs: 900, // shortest approach glide; the voice recording stretches it
-        mergeMs: 650, // ...then swell/fuse until the interface is white-hot
-        fadeMs: 1300, // quiet tail after the blast light has fully faded
-        cooldownMs: 2000, // release-to-release, like every other technique
-        voiceLeadMs: 0, // the recording starts together with the cast
-        voiceShoutMs: 10750, // 「茈」 onset inside audio/purple-clasp.mp3 (measured on the file)
-        orbRadiusFraction: 0.36, // orb radius / view half-width at spawn (≈0.6 of the frame height)
-        sideFraction: 0.60, // orb centre at ±this fraction of the view half-width at spawn
-        mergeSideFraction: 0.14, // ...and at the fused moment (they overlap heavily, not concide)
-        mergeScale: 1.35, // both orbs swell by this factor as they fuse
-        seamFloor: 0.65, // the surface seam lights up from actual overlap alone
-        get driftStartMs() { return this.appearMs; }, // 650
-        get explodeAtMs() {
-            // The blast lands on the recorded 「茈」. Never compress the build below the
-            // classic short-form beat if the clip's shout arrived early.
-            return Math.max(this.voiceLeadMs + this.voiceShoutMs,
-                this.appearMs + this.minDriftMs + this.mergeMs);
-        },
-        get mergeStartMs() { return this.explodeAtMs - this.mergeMs; },
-        get driftMs() { return Math.max(this.minDriftMs, this.mergeStartMs - this.driftStartMs); },
-        get burstEndMs() { return this.explodeAtMs + PURPLE_BLAST.longDurationMs; },
-        get endMs() { return this.burstEndMs + this.fadeMs; }
-    };
-    // Loudness envelope of audio/purple-clasp.mp3 at 20 Hz (RMS per 50 ms, 0–100), baked in
-    // so the cast can answer the incantation without WebAudio. The orbs' halos and bloom
-    // breathe with the voice; the 100s near the end are the 「茈」 itself.
-    const CLASP_VOICE_STEP_MS = 50;
-    const CLASP_VOICE_ENV = [
-        18, 73, 83, 13, 72, 91, 43, 48, 33, 80, 79, 46, 62, 100, 81, 55,
-        16, 34, 26, 13, 15, 8, 10, 10, 10, 10, 9, 13, 8, 17, 25, 78,
-        100, 96, 84, 45, 20, 13, 13, 12, 11, 12, 16, 9, 9, 6, 4, 3,
-        7, 6, 11, 9, 7, 6, 11, 9, 10, 27, 68, 66, 18, 39, 90, 49,
-        48, 11, 64, 79, 23, 16, 67, 75, 42, 17, 8, 24, 15, 6, 3, 1,
-        3, 1, 2, 3, 5, 5, 2, 6, 61, 90, 81, 40, 13, 19, 13, 2,
-        1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
-        0, 0, 0, 0, 0, 0, 1, 2, 2, 1, 0, 1, 0, 0, 0, 1,
-        19, 36, 95, 99, 81, 53, 51, 28, 7, 57, 79, 96, 52, 14, 5, 4,
-        1, 1, 1, 1, 1, 1, 1, 2, 3, 3, 2, 1, 2, 3, 5, 10,
-        3, 4, 3, 2, 3, 5, 7, 6, 5, 6, 5, 2, 1, 1, 1, 1,
-        1, 1, 0, 0, 0, 1, 0, 1, 1, 1, 1, 2, 1, 1, 1, 1,
-        2, 2, 1, 1, 1, 1, 1, 7, 1, 1, 0, 3, 4, 12, 14, 13,
-        8, 6, 2, 1, 1, 3, 2, 29, 93, 100, 92, 87, 100, 100, 39, 28,
-        63, 30, 79, 70, 51, 11, 0
-    ];
-    function claspVoiceLevel(ageMs) {
-        const pos = ageMs - CLASP_CAST.voiceLeadMs;
-        if (pos < 0 || !CLASP_VOICE_ENV.length) return 0;
-        const x = pos / CLASP_VOICE_STEP_MS;
-        const i = Math.floor(x);
-        if (i >= CLASP_VOICE_ENV.length - 1) return CLASP_VOICE_ENV[CLASP_VOICE_ENV.length - 1] / 100;
-        // Linear sample between 50 ms windows; the bake already carries the attack.
-        return (CLASP_VOICE_ENV[i] + (CLASP_VOICE_ENV[i + 1] - CLASP_VOICE_ENV[i]) * (x - i)) / 100;
-    }
-    let claspCast = null; // { startMs, phase, burstStartMs }
-    let claspRunFrames = 0;
-    let claspRunStartMs = 0;
-    let claspLastSeenMs = -Infinity;
-    let claspCooldownUntilMs = 0;
-    let claspPoseReleaseRequired = false;
-    let claspSuppressUntilMs = 0;
-    let claspDebug = null; // last frame's clasp signals, shown in the D panel
-    let claspPairTimes = []; // timestamps of the true interlace frames in the dense window
-    let claspFrameIntervalEma = 33; // measured MediaPipe result interval (ms), seeded at ~30 fps
-    let claspLastResultMs = 0; // last computeFrameScores timestamp, for the cadence gap guard
     const videoElement = document.querySelector('.input_video');
     const canvasElement = document.getElementById('output_canvas');
     const canvasCtx = canvasElement.getContext('2d');
@@ -3686,9 +3590,25 @@
     const railTabButtons = Array.from(document.querySelectorAll('#left-rail .rail-tab'));
     const railPanels = Array.from(document.querySelectorAll('#left-rail .rail-panel'));
     const menuBtn = document.getElementById('menu-btn');
+    const rightRail = document.getElementById('right-rail');
+    const cameraRailBtn = document.getElementById('camera-rail-btn');
+    const cameraSelectEl = document.getElementById('camera-select');
+    const cameraSwitchBtn = document.getElementById('camera-switch');
+    const shutterBtn = document.getElementById('shutter-btn');
+    const captureNote = document.getElementById('capture-note');
+    const captureCountdownEl = document.getElementById('capture-countdown');
+    const captureCountdownNum = document.getElementById('capture-countdown-num');
+    const captureFlashEl = document.getElementById('capture-flash');
     let railOpen = true;
+    let rightRailOpen = true;
+    let captureTimerSec = 0; // 0 = immediate; otherwise 3 / 5 / 10 s
+    let captureCountdownId = 0;
+    let captureBusy = false;
+    let captureNoteToken = 0;
+    const CAPTURE_TIMER_KEY = 'sat0ru.captureTimer';
+    const CAPTURE_DEVICE_KEY = 'sat0ru.cameraDevice';
     let debugEnabled = new URLSearchParams(window.location.search).get('debug') === '1';
-    const KEYBINDS = { debug: 'D', guide: 'H', voice: 'V', auto: 'N', voidlong: 'L', cast: 'C' };
+    const KEYBINDS = { debug: 'D', guide: 'H', voice: 'V', auto: 'N', voidlong: 'L' };
     const gestureGuide = document.getElementById('gesture-guide');
     const idleFlash = document.getElementById('idle-flash');
     let railTab = 'main';
@@ -3783,6 +3703,8 @@
         // Land the user on the start switch instead of leaving them hunting for it.
         setRailTab('main');
         setRailOpen(true);
+        setRightRailOpen(window.innerWidth > 600);
+        refreshCameraDevices();
         // Warm the optional resources only once the gate is gone: the long voices and
         // the MediaPipe scripts are prefetched while idle so the first gesture or
         // 启动 feels instant without costing the first load.
@@ -3880,10 +3802,6 @@
             purplePoseStartMs = 0;
             purplePrevAngle = null;
             purplePath.length = 0;
-            // A warm clasp run never carries across a mode flip.
-            claspRunFrames = 0;
-            claspRunStartMs = 0;
-            claspPairTimes.length = 0;
             if (purpleCharge) cancelPurpleCharge();
             if (purpleShot) purpleShot = null;
             updateState('neutral', true);
@@ -3895,9 +3813,6 @@
             purplePoseStartMs = 0;
             purplePrevAngle = null;
             purplePath.length = 0;
-            claspRunFrames = 0;
-            claspRunStartMs = 0;
-            claspPairTimes.length = 0;
             purpleModeBtn.classList.remove('cooling');
             updateState('neutral', true);
         }
@@ -3905,51 +3820,10 @@
 
     updatePurpleHint();
 
-    // Manual incantation fallback: the gesture stays the primary trigger, but a room where
-    // MediaPipe cannot read the woven hands must not lock the user out of the cast. Holding
-    // the 茈 switch (or pressing C while 茈 is on) plays the same recording + cinematic.
-    const CLASP_MANUAL_HOLD_MS = 650;
-    let purpleHoldTimer = 0;
-    let purpleHoldFired = false;
-
-    function tryManualClasp(nowMs = performance.now()) {
-        if (!introDone || voidCinematic || voidEggOpen) return false;
-        if (!purpleMode) return false;
-        if (nowMs < claspCooldownUntilMs) return false;
-        // startClaspCast already keeps the release lock: a held woven pose still has to be
-        // let go before it can fire a gesture cast after a manual one.
-        return startClaspCast(nowMs, true);
-    }
-
-    function cancelPurpleHold() {
-        if (purpleHoldTimer) {
-            clearTimeout(purpleHoldTimer);
-            purpleHoldTimer = 0;
-        }
-        purpleModeBtn.classList.remove('holding');
-    }
-
-    purpleModeBtn.addEventListener('pointerdown', (event) => {
-        if (!purpleMode || (event.button !== undefined && event.button > 0)) return;
-        purpleHoldFired = false;
-        purpleModeBtn.classList.add('holding');
-        purpleHoldTimer = window.setTimeout(() => {
-            purpleHoldTimer = 0;
-            if (tryManualClasp()) purpleHoldFired = true;
-            purpleModeBtn.classList.remove('holding');
-        }, CLASP_MANUAL_HOLD_MS);
-    });
-    purpleModeBtn.addEventListener('pointerup', cancelPurpleHold);
-    purpleModeBtn.addEventListener('pointercancel', cancelPurpleHold);
-    purpleModeBtn.addEventListener('pointerleave', cancelPurpleHold);
 
     purpleModeBtn.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
-        if (purpleHoldFired) {
-            purpleHoldFired = false; // the long-press already cast; this is its click, not a toggle
-            return;
-        }
         setPurpleMode(!purpleMode);
     });
 
@@ -4385,21 +4259,25 @@
             : handPointToWorld(purpleCharge.x, purpleCharge.y);
         purpleCharge = null;
         purpleVisual.init = false;
+        const voiceKey = pickTechniqueVoice(PURPLE_VOICE_KEYS, purpleVoiceState);
         purpleShot = {
             startX: start.x,
             startY: start.y,
             startMs: nowMs,
-            durationMs: PURPLE_CAST.shotMs
+            flightMs: PURPLE_CAST.shotMs,
+            impactAtMs: nowMs + PURPLE_VOICES[voiceKey].shoutMs,
+            voiceKey
         };
-        purpleCooldownUntilMs = nowMs + PURPLE_CAST.cooldownMs;
-        techCooldownUntilMs = Math.max(techCooldownUntilMs, nowMs + PURPLE_CAST.cooldownMs);
         setTechniqueName('虚式「茈」 · 射出');
-        playAudioClip('purple'); // the short purple line belongs to the button-mode shot
+        playAudioClip(voiceKey); // the recorded line starts now; the nuke waits for its 「茈」
         shakeIntensity = Math.max(shakeIntensity, 0.5);
     }
 
     function impactPurpleShot(nowMs) {
         purpleShot = null;
+        // Cooldown starts at the impact, not the launch, so a long voice cannot eat it.
+        purpleCooldownUntilMs = nowMs + PURPLE_CAST.cooldownMs;
+        techCooldownUntilMs = Math.max(techCooldownUntilMs, nowMs + PURPLE_CAST.cooldownMs);
         forceTechnique('purple', TUNING.purpleExplosionDurationMs, nowMs);
         updateState('purple', true);
         // A projectile hit is a point blast, not the full Purple field shell. Tiny non-zero
@@ -4414,280 +4292,6 @@
         setTechniqueName('虚式「茈」');
     }
 
-    // --- 虚式「茈」 clasp cast (two hands, under the top 「茈」 switch) ---
-    // The pose, as the user performs it (reference photo): fingers interlaced, both index
-    // fingers pressed together pointing up, thumbs tucked. Measured on the user's own
-    // stills, MediaPipe reports the full sign as TWO open hands (all four fingers up,
-    // thumbGapRatio ~0.3) whose index tips almost coincide while their middle tips sit far
-    // apart — the interlace fingerprint claspPoseInfo() keys on.
-    // Broad "reads as an open hand" shape (four fingers up, thumb tucked). Only used to keep
-    // a clasp run alive through dropouts / release bookkeeping — never pose evidence.
-    function claspOpenHandShape(shape) {
-        return !!shape && shape.indexUp === 1 && shape.middleUp === 1
-            && shape.ringUp === 1 && shape.pinkyUp === 1
-            && shape.thumbGapRatio < 0.75;
-    }
-
-    // Palm-relative distances between two hands; null when there is no usable pair.
-    function claspGaps(landmarks) {
-        if (!landmarks || landmarks.length !== 2) return null;
-        const [a, b] = landmarks;
-        const palm = (Math.hypot(a[0].x - a[9].x, a[0].y - a[9].y)
-            + Math.hypot(b[0].x - b[9].x, b[0].y - b[9].y)) / 2;
-        if (palm < 0.001) return null;
-        const rel = (p, q) => Math.hypot(p.x - q.x, p.y - q.y) / palm;
-        return {
-            wristGap: rel(a[0], b[0]),
-            tipGap: rel(a[8], b[8]),
-            middleGap: rel(a[12], b[12]),
-            palm
-        };
-    }
-
-    
-    // How far a finger's tip reaches along its OWN palm's long axis (wrist→middle-MCP),
-// measured in that palm's lengths. Extended fingers reach ~1.2; interlocked/folded
-// fingers stay well under 0.9. Unlike image-y tests this is invariant to hand tilt,
-// rotation and distance, which is what keeps the sign detectable at an angle.
-    function claspPalmReach(hand, tip) {
-        const mcp = tip - 3;
-        const palm = Math.max(0.001, Math.hypot(hand[9].x - hand[0].x, hand[9].y - hand[0].y));
-        const ux = (hand[9].x - hand[0].x) / palm;
-        const uy = (hand[9].y - hand[0].y) / palm;
-        const along = (i) => ((hand[i].x - hand[0].x) * ux + (hand[i].y - hand[0].y) * uy) / palm;
-        return along(tip) - along(mcp);
-    }
-
-    // The interlace fingerprint between the two reported hands, in palm lengths; null when
-    // there is no measurable pair. This is shape geometry, not a hand shape: it compares
-    // where the two "hands" carry their fingertips relative to each other, plus how far
-    // each hand's own ring/pinky tips reach along its palm (the locked-down fingers).
-    function claspInterlaceInfo(landmarks, gaps) {
-        if (!landmarks || landmarks.length !== 2 || !gaps) return null;
-        const [a, b] = landmarks;
-        const palm = gaps.palm;
-        const above = (hand, tip) => (hand[0].y - hand[tip].y) / palm;
-        const palmA = Math.max(0.001, Math.hypot(a[0].x - a[9].x, a[0].y - a[9].y));
-        const palmB = Math.max(0.001, Math.hypot(b[0].x - b[9].x, b[0].y - b[9].y));
-        // Lateral order of the two index columns: knuckles to tips must not cross into
-        // an X (real pose keeps the same order with tips just 0.001–0.02 palm apart).
-        const tipDx = (a[8].x - b[8].x) / palm;
-        const mcpDx = (a[5].x - b[5].x) / palm;
-        const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y) / palm;
-        return {
-            wristGap: gaps.wristGap,
-            indexGap: gaps.tipGap,
-            indexLevel: Math.abs(a[8].y - b[8].y) / palm,
-            // The threaded middle/ring fingertips of an interlace never sit level; plain
-            // open palms (or a duplicate detection) always do.
-            fingerAsym: Math.max(
-                Math.abs(a[12].y - b[12].y),
-                Math.abs(a[16].y - b[16].y),
-                Math.abs(a[20].y - b[20].y)) / palm,
-            indexTallA: above(a, 8),
-            indexTallB: above(b, 8),
-            ringReachA: claspPalmReach(a, 16),
-            ringReachB: claspPalmReach(b, 16),
-            pinkyReachA: claspPalmReach(a, 20),
-            pinkyReachB: claspPalmReach(b, 20),
-            // The interlace contact itself: in the real pose a threaded middle fingertip
-            // lands on the OTHER hand's index tip (measured 0.02–0.03 palm). Two hands
-            // curled into their own palms never carry a tip that far across.
-            interlaceContact: Math.min(...[12, 16, 20].map((t) => Math.min(
-                dist(a[t], b[8]), dist(b[t], a[8])))),
-            palmRatio: Math.max(palmA, palmB) / Math.min(palmA, palmB),
-            wristLevel: Math.abs(a[0].y - b[0].y) / palm,
-            crossed: Math.abs(tipDx) > 0.25 && (tipDx > 0) !== (mcpDx > 0),
-            shapeDelta: claspShapeDelta(landmarks, gaps)
-        };
-    }
-
-    // Per-hand part of the cast pose: an upright index with a tucked thumb. The other
-    // fingers are NOT judged by the four-finger "up" heuristic (image-y, breaks when the
-    // hands tilt); their folded state is measured in each palm's own frame instead —
-    // ringReach/pinkyReach below — which stays valid at an angle.
-    function claspIndexUpShape(shape) {
-        return !!shape && shape.indexUp === 1 && shape.thumbGapRatio < 0.75;
-    }
-
-    // Two-hand pose: each hand reads as an upright index with tucked thumb AND its ring
-    // and pinky tips fold back along its own palm axis (the locked interlaced fingers),
-    // then the pair must carry the interlace fingerprint above. Requiring all of it is
-    // the whole point — two casual open palms, a gasshō press, stacked hands or one hand
-    // reported twice all fail, while the interlaced sign passes with the wide margins
-    // measured on the reference stills.
-    // Handedness labels are deliberately NOT consulted: MediaPipe classifies each hand crop
-    // separately, and a woven two-hand crop can report both hands as "Right"/"Right" (all
-    // 3 real reference frames do). Equal labels are not evidence of a duplicate — a hand
-    // reported twice fails wristGap~0, fingerAsym~0, interlaceContact~0.72 and shapeDelta~0.
-    function claspPoseInfo(landmarks, shapes) {
-        if (!shapes || shapes.length !== 2 || !shapes.every(claspIndexUpShape)) return false;
-        const gaps = claspGaps(landmarks);
-        const info = claspInterlaceInfo(landmarks, gaps);
-        if (!info) return false;
-        return info.wristGap >= CLASP_CAST.minWristGap && info.wristGap < CLASP_CAST.wristGapMax
-            && info.indexGap <= CLASP_CAST.indexGapMax
-            && info.indexLevel <= CLASP_CAST.indexLevelMax
-            && info.fingerAsym >= CLASP_CAST.interlaceAsymMin
-            && info.indexTallA >= CLASP_CAST.indexTallMin
-            && info.indexTallB >= CLASP_CAST.indexTallMin
-            && info.ringReachA <= CLASP_CAST.ringReachMax
-            && info.ringReachB <= CLASP_CAST.ringReachMax
-            && info.pinkyReachA <= CLASP_CAST.pinkyReachMax
-            && info.pinkyReachB <= CLASP_CAST.pinkyReachMax
-            && info.interlaceContact <= CLASP_CAST.interlaceContactMax
-            && info.palmRatio <= CLASP_CAST.palmRatioMax
-            && info.wristLevel <= CLASP_CAST.wristLevelMax
-            && !info.crossed
-            && info.shapeDelta >= CLASP_CAST.minShapeDelta;
-    }
-
-    // One physical hand reported twice sits at a near-fixed offset from itself, so its
-    // wrist-relative landmark layout deltas stay ~0; two real clasped hands never do.
-    // This replaces the old tip-pressed / middle-apart test for the duplicate guard.
-    function claspShapeDelta(landmarks, gaps) {
-        if (!landmarks || landmarks.length !== 2 || !gaps) return 0;
-        const [a, b] = landmarks;
-        const rel = (i) => Math.hypot((a[i].x - a[0].x) - (b[i].x - b[0].x),
-            (a[i].y - a[0].y) - (b[i].y - b[0].y));
-        return Math.max(rel(8), rel(12), rel(16), rel(20)) / gaps.palm;
-    }
-
-    // A single open hand: what MediaPipe reports when it drops one half of the clasp mid-run.
-    // Solo frames keep a run alive through dropouts but are never pose evidence: only
-    // dense true interlace frames can arm the cast, so the lone palm can never fire it.
-    function claspSoloInfo(shapes) {
-        return !!shapes && shapes.length === 1 && claspOpenHandShape(shapes[0]);
-    }
-
-    function startClaspCast(nowMs, manual = false) {
-        if (!purpleMode) return false; // the 茈 switch owns every 茈 form, clasp included
-        if (claspCast) return false; // one cast at a time; the release lock handles recasts
-        if (blueCharge || purpleShot) return false; // an active charge owns the interaction
-        if (nowMs < techCooldownUntilMs || nowMs < gestureLockUntilMs) return false;
-        claspCast = {
-            startMs: nowMs,
-            phase: 'orbs',
-            burstStartMs: 0
-        };
-        claspRunFrames = 0;
-        claspPairTimes.length = 0;
-        claspPoseReleaseRequired = true; // holding the clasp after the blast must not recast
-        if (purpleCharge) cancelPurpleCharge();
-        setTechniqueName('虚式「茈」');
-        // The cast is choreographed to this recording: it starts here and the blast fires
-        // on its 「茈」 (CLASP_CAST.voiceShoutMs). The 语音 switch gates the gesture-driven
-        // cast like every other gesture voice; a manual long-press/keypress is deliberate,
-        // so its audio plays through the switch (manual = true).
-        playAudioClip('purple-clasp', manual);
-        return true;
-    }
-
-    // The dense window keeps the shipped 250 ms at >=20 fps and stretches with the result
-    // interval below that: at most 5 result intervals, capped at 600 ms. True interlace
-    // frames must still cluster inside it, so scattered glimpses never add up.
-    function claspPairWindowMs() {
-        return Math.min(CLASP_CAST.pairWindowMaxMs,
-            Math.max(CLASP_CAST.pairWindowMs, CLASP_CAST.pairWindowFactor * claspFrameIntervalEma));
-    }
-
-    function updateClaspDetection(nowMs, pose, solo = false) {
-        if (MODE !== 'gojo' || !purpleMode) return;
-        const poseLike = pose || solo;
-        if (claspCast) {
-            if (poseLike) claspLastSeenMs = nowMs;
-            return;
-        }
-        if (claspPoseReleaseRequired) {
-            if (!poseLike && (nowMs - claspLastSeenMs) > 400) claspPoseReleaseRequired = false;
-            else return;
-        }
-        if (nowMs < claspCooldownUntilMs) return;
-        if (!poseLike) {
-            if ((nowMs - claspLastSeenMs) > CLASP_CAST.gapMs) claspRunFrames = 0;
-            return;
-        }
-        if (claspRunFrames === 0 || (nowMs - claspLastSeenMs) > CLASP_CAST.gapMs) {
-            claspRunFrames = 1;
-            claspRunStartMs = nowMs;
-            claspPairTimes.length = 0;
-        } else {
-            claspRunFrames += 1;
-        }
-        claspLastSeenMs = nowMs;
-        // The evidence window is DENSE, not warm: true interlace frames must cluster inside
-        // the adaptive window (>=20 fps: 250 ms; slower: <=5 result intervals, capped at
-        // 600 ms), and the cast fires only while the pose is still on screen. Scattered
-        // glimpses (a clap, a wash stroke) can never add up, and a lone palm contributes no
-        // timestamp at all — it can only keep the run alive through dropouts.
-        if (pose) claspPairTimes.push(nowMs);
-        while (claspPairTimes.length && (nowMs - claspPairTimes[0]) > claspPairWindowMs()) {
-            claspPairTimes.shift();
-        }
-        if (pose
-            && claspPairTimes.length >= CLASP_CAST.pairFrames
-            && claspRunFrames >= CLASP_CAST.minFrames
-            && (nowMs - claspRunStartMs) >= CLASP_CAST.holdMs) startClaspCast(nowMs);
-    }
-
-    function impactClaspCast(nowMs) {
-        forceTechnique('purple', TUNING.purpleExplosionDurationMs, nowMs);
-        updateState('purple', true);
-        // Point blast from screen centre, same source convention as the projectile impact.
-        for (let i = 0; i < COUNT; i++) {
-            purpleExplosionSourcePositions[i * 3] = 0.0001;
-            purpleExplosionSourcePositions[i * 3 + 1] = 0.0001;
-            purpleExplosionSourcePositions[i * 3 + 2] = 0.0001;
-            purpleExplosionSourceSizes[i] = targetSizes[i];
-        }
-        triggerPurpleExplosion(nowMs, {
-            durationMs: PURPLE_BLAST.longDurationMs,
-            scale: PURPLE_BLAST.longScale,
-            peakBloom: PURPLE_BLAST.longPeakBloom,
-            shake: 1.35
-        });
-        techCooldownUntilMs = Math.max(techCooldownUntilMs, nowMs + CLASP_CAST.cooldownMs);
-        claspCooldownUntilMs = nowMs + CLASP_CAST.cooldownMs;
-        shakeIntensity = Math.max(shakeIntensity, 1.3);
-    }
-
-    function claspBloomStrength(nowMs) {
-        if (!claspCast) return 1.0;
-        // The blast light owns the burst; the orb phase runs a low violet base (so the
-        // gas-giant surfaces keep their colour instead of clipping to white) that breathes
-        // with the recorded incantation.
-        if (claspCast.phase === 'orbs') {
-            return 1.35 + 0.35 * claspVoiceLevel(Math.max(0, nowMs - claspCast.startMs));
-        }
-        return 2.6;
-    }
-
-    function updateClaspCast(nowMs) {
-        if (!claspCast) return;
-        const age = Math.max(0, nowMs - claspCast.startMs);
-        // The recording (started with the cast) carries the beat; the blast fires at the
-        // measured 「茈」 onset, CLASP_CAST.voiceShoutMs into the clip.
-        let phase;
-        if (age < CLASP_CAST.explodeAtMs) phase = 'orbs';
-        else if (age < CLASP_CAST.burstEndMs) phase = 'burst';
-        else if (age < CLASP_CAST.endMs) phase = 'fade';
-        else phase = 'ended';
-        claspCast.phase = phase;
-        if (phase === 'burst' && !claspCast.burstStartMs) {
-            claspCast.burstStartMs = nowMs;
-            impactClaspCast(nowMs);
-        }
-        if (phase === 'fade' && claspCast.burstStartMs) {
-            // The burst blast has spent itself; stop the rumble so the tail settles.
-            claspCast.burstStartMs = -1;
-            shakeIntensity = 0;
-        }
-        if (phase === 'ended') {
-            claspCast = null;
-            claspSuppressUntilMs = nowMs + 400;
-            updateState('neutral', true);
-        }
-    }
 
     // Runs only while the 茈 switch is ON. It owns the gun/pinch charge; firing triggers are
     // added by the push/flick tasks. No Blue/Red score ever escapes this mode.
@@ -4695,9 +4299,10 @@
         if (!purpleMode) return;
         const keyOf = (i) => keys[i] || `hand_${i}`;
 
-        // The projectile keeps flying during the cooldown it just started.
+        // The projectile owns the mode while it flies and hovers; the impact fires on
+        // the recorded 「茈」 (purpleShot.impactAtMs), also checked from the render loop.
         if (purpleShot) {
-            if ((nowMs - purpleShot.startMs) >= purpleShot.durationMs) impactPurpleShot(nowMs);
+            if (nowMs >= purpleShot.impactAtMs) impactPurpleShot(nowMs);
             return;
         }
 
@@ -4840,16 +4445,6 @@
 
     function computeFrameScores(results, nowMs) {
         lastFrameNowMs = nowMs;
-        // Result-cadence estimate for the clasp's dense window. This runs on every MediaPipe
-        // result, before every early return; updateClaspDetection() cannot own it because it
-        // returns early through casts and cooldowns. Gaps >=1 s (hidden tab, cinematic,
-        // easter egg) are ignored, and one stall sample is clamped to 250 ms so a single
-        // hiccup cannot widen the window for the following frames.
-        const resultGapMs = nowMs - claspLastResultMs;
-        if (claspLastResultMs && resultGapMs > 0 && resultGapMs < 1000) {
-            claspFrameIntervalEma += 0.25 * (Math.min(resultGapMs, 250) - claspFrameIntervalEma);
-        }
-        claspLastResultMs = nowMs;
         const frameScores = Object.fromEntries(GESTURES.map((tech) => [tech, 0]));
         frameScores.neutral = 1;
         // The 無量空処 cinematic owns the screen: no gesture may interrupt it.
@@ -4863,15 +4458,6 @@
         let redFormSeen = false;
         let redFamilySeen = false;
         let clearVoidSeen = false;
-        // The clasp cinematic keeps running even if the hands leave the frame. While it owns
-        // the screen no gesture may compete (the blast must not read as a new technique).
-        updateClaspCast(nowMs);
-        if (claspCast) {
-            if (blueCharge) cancelBlueCharge();
-            if (purpleCharge) cancelPurpleCharge();
-            resetBlueHandStates();
-            return frameScores;
-        }
         if (MODE === 'gojo' && purpleMode) {
             // The 茈 switch owns the interaction; Blue and Red are paused.
             if (blueCharge) cancelBlueCharge();
@@ -4891,9 +4477,6 @@
             }
         }
         if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
-            // With no hands the pose is false; this decays a warming run and can release the
-            // post-cast "let go before recasting" lock.
-            if (MODE === 'gojo' && purpleMode) updateClaspDetection(nowMs, false);
             if (MODE === 'gojo' && purpleMode) {
                 updatePurpleMode([], [], [], nowMs);
                 return frameScores;
@@ -5055,52 +4638,9 @@
         lastHandShapes = handShapes;
         const handKeys = results.multiHandLandmarks.map((_, i) => results.multiHandedness?.[i]?.label ?? `hand_${i}`);
 
-        // 虚式「茈」 clasp: accumulates a short run of frames instead of demanding a continuous
-        // two-hand read (MediaPipe drops one hand for stretches of the clasp). Only the
-        // open top-switch 「茈」 mode owns the clasp; with the switch off these hands are
-        // just open palms and belong to 蒼.
-        const claspPose = MODE === 'gojo' && purpleMode
-            && claspPoseInfo(results.multiHandLandmarks, handShapes);
-        // One tracked hand: through a dropout it keeps the run alive but is never pose
-        // evidence by itself.
-        const claspSolo = MODE === 'gojo' && purpleMode && !claspPose
-            && claspSoloInfo(handShapes);
-        // D panel telemetry: what the clasp test actually sees, so tuning needs no guessing.
-        const claspDbgGaps = claspGaps(results.multiHandLandmarks);
-        const claspDbgInfo = claspInterlaceInfo(results.multiHandLandmarks, claspDbgGaps);
-        claspDebug = {
-            pose: claspPose,
-            solo: claspSolo,
-            wrist: claspDbgGaps ? claspDbgGaps.wristGap : -1,
-            indexGap: claspDbgInfo ? claspDbgInfo.indexGap : -1,
-            indexLevel: claspDbgInfo ? claspDbgInfo.indexLevel : -1,
-            fingerAsym: claspDbgInfo ? claspDbgInfo.fingerAsym : -1,
-            contact: claspDbgInfo ? claspDbgInfo.interlaceContact : -1,
-            indexTall: claspDbgInfo ? Math.min(claspDbgInfo.indexTallA, claspDbgInfo.indexTallB) : -1,
-            ringReach: claspDbgInfo ? Math.max(claspDbgInfo.ringReachA, claspDbgInfo.ringReachB) : -1,
-            pinkyReach: claspDbgInfo ? Math.max(claspDbgInfo.pinkyReachA, claspDbgInfo.pinkyReachB) : -1,
-            delta: claspDbgInfo ? claspDbgInfo.shapeDelta : 0,
-            palmRatio: claspDbgInfo ? claspDbgInfo.palmRatio : -1,
-            wristLevel: claspDbgInfo ? claspDbgInfo.wristLevel : -1,
-            thumbGap: handShapes.length ? Math.max(...handShapes.map((s) => s.thumbGapRatio)) : -1,
-            labels: handKeys.join('/')
-        };
-        if (MODE === 'gojo' && purpleMode) updateClaspDetection(nowMs, claspPose, claspSolo);
-        if (claspCast) {
-            if (blueCharge) cancelBlueCharge();
-            if (purpleCharge) cancelPurpleCharge();
-            resetBlueHandStates();
-            return frameScores;
-        }
 
         if (MODE === 'gojo') {
             if (purpleMode) {
-                // The clasp belongs to the same technique family; never arm the one-hand
-                // purple charge from hands that are currently forming the clasp.
-                if (claspPose || claspSolo || claspRunFrames > 0 || nowMs < claspSuppressUntilMs) {
-                    if (purpleCharge) cancelPurpleCharge();
-                    return frameScores;
-                }
                 frameScores.blue = 0;
                 frameScores.red = 0;
                 updatePurpleMode(results.multiHandLandmarks, handShapes, handKeys, nowMs, purpleFlicks);
@@ -5111,15 +4651,14 @@
             // while the charge runs.
             const gojoLocked = nowMs < gestureLockUntilMs;
             const techCoolingDown = nowMs < techCooldownUntilMs;
-            const othersOwnHands = gojoLocked || techCoolingDown || redFormSeen || currentTech === 'red'
-                || claspPose || claspSolo || claspRunFrames > 0 || nowMs < claspSuppressUntilMs;
+            const othersOwnHands = gojoLocked || techCoolingDown || redFormSeen || currentTech === 'red';
 
             if (blueCharge) {
                 resetBlueHandStates(); // the charge owns the interaction; keep the cycle detector idle
             } else if (othersOwnHands) {
                 // Fling-return swing must not arm the next technique; stages stay wiped.
                 // Red forms also wipe stages: the natural open>curl>open motion of making the
-                // gun sign must never satisfy Blue's chain. Clasp hands stay idle too.
+                // gun sign must never satisfy Blue's chain.
                 resetBlueHandStates();
             } else {
                 const completedKey = updateBlueSequences(handShapes, handKeys, nowMs);
@@ -5148,14 +4687,6 @@
             // lock or another technique's 2s cooldown. An already-active Void is exempt so the
             // domain can be held for as long as the sign is maintained.
             if (currentTech !== 'void' && (blueCharge || gojoLocked || techCoolingDown)) frameScores.void = 0;
-            // A clasping silhouette reads exactly like Void on a single hand. While a clasp is
-            // warming (or has just fired), the clasp owns those hands and no technique may
-            // claim them; the cast itself starts above and returns early.
-            if (claspPose || claspSolo || claspRunFrames > 0 || nowMs < claspSuppressUntilMs) {
-                frameScores.void = 0;
-                frameScores.red = 0;
-                frameScores.blue = 0;
-            }
         }
 
         frameScores.flick = nowMs <= flickPulseUntilMs ? 1 : 0;
@@ -5260,6 +4791,10 @@
         cameraEnabled = next;
         if (cameraEnabled) {
             cameraStatus = 'starting';
+            // Clear the stage on start: both rails step aside the moment the feed is
+            // requested. The top-bar menu / camera buttons bring them back.
+            if (railOpen) setRailOpen(false);
+            if (rightRailOpen) setRightRailOpen(false);
             updateKeybindMenu();
             let startPromise;
             try {
@@ -5279,6 +4814,7 @@
             });
         } else {
             cameraStatus = 'off';
+            cancelCaptureCountdown();
             try { cameraPipeline.stop(); } catch (err) { console.warn('SAT0RU camera stop failed:', err); }
             updateKeybindMenu();
         }
@@ -5310,6 +4846,9 @@
         showIntroPage(introPage);
         updateStartButton();
         setRailOpen(railOpen);
+        setRightRailOpen(rightRailOpen);
+        refreshCameraDevices();
+        setCaptureNote('');
     }
 
     if (introLangEl) {
@@ -5337,6 +4876,194 @@
         }
     }
 
+    function setRightRailOpen(open) {
+        rightRailOpen = !!open;
+        if (rightRail) rightRail.classList.toggle('collapsed', !rightRailOpen);
+        if (cameraRailBtn) {
+            cameraRailBtn.classList.toggle('active', rightRailOpen);
+            cameraRailBtn.setAttribute('aria-pressed', rightRailOpen ? 'true' : 'false');
+            const label = t(rightRailOpen ? 'cam.railHide' : 'cam.railShow');
+            cameraRailBtn.setAttribute('aria-label', label);
+            cameraRailBtn.title = label;
+        }
+    }
+
+    // --- Capture: a photo of the whole composite ------------------------------------
+    // The capture rail is a camera app: pick the webcam, cycle cameras, set a self-timer,
+    // press the shutter. The saved PNG is the mirrored feed + hand skeleton + a freshly
+    // rendered particle frame blended the same way the screen blends it.
+    function setCaptureNote(text, isError = false, autoRestoreMs = 0) {
+        if (!captureNote) return;
+        const token = ++captureNoteToken;
+        captureNote.textContent = text || t('cam.note');
+        captureNote.classList.toggle('error', !!text && !!isError);
+        if (autoRestoreMs > 0) {
+            window.setTimeout(() => {
+                if (token !== captureNoteToken) return;
+                captureNote.textContent = t('cam.note');
+                captureNote.classList.remove('error');
+            }, autoRestoreMs);
+        }
+    }
+
+    function syncCaptureTimerButtons() {
+        document.querySelectorAll('#right-rail .cam-timer').forEach((btn) => {
+            const on = Number(btn.dataset.timer) === captureTimerSec;
+            btn.classList.toggle('active', on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+    }
+
+    function setCaptureTimer(sec, persist = true) {
+        const next = Math.max(0, Math.min(10, Number(sec) || 0));
+        captureTimerSec = [0, 3, 5, 10].includes(next) ? next : 0;
+        if (persist) {
+            try { localStorage.setItem(CAPTURE_TIMER_KEY, String(captureTimerSec)); } catch (err) { /* private mode */ }
+        }
+        syncCaptureTimerButtons();
+    }
+
+    function cancelCaptureCountdown() {
+        if (captureCountdownId) {
+            clearInterval(captureCountdownId);
+            captureCountdownId = 0;
+        }
+        if (captureCountdownEl) captureCountdownEl.hidden = true;
+        captureBusy = false;
+    }
+
+    function showCaptureCountdown(remaining) {
+        if (!captureCountdownEl) return;
+        if (captureCountdownNum) {
+            captureCountdownNum.textContent = String(remaining);
+            // Restart the pop animation on every tick.
+            captureCountdownNum.style.animation = 'none';
+            void captureCountdownNum.offsetWidth;
+            captureCountdownNum.style.animation = '';
+        }
+        captureCountdownEl.hidden = false;
+        captureCountdownEl.setAttribute('aria-label', t('cam.countdownAria'));
+    }
+
+    function requestCapture() {
+        if (captureBusy) return;
+        if (!cameraStarted) {
+            setCaptureNote(t('cam.needCamera'), true, 3400);
+            if (startBtn) {
+                startBtn.classList.remove('nudge');
+                void startBtn.offsetWidth;
+                startBtn.classList.add('nudge');
+                window.setTimeout(() => startBtn.classList.remove('nudge'), 720);
+            }
+            return;
+        }
+        if (!captureTimerSec) {
+            downloadCapture();
+            return;
+        }
+        captureBusy = true;
+        let remaining = captureTimerSec;
+        showCaptureCountdown(remaining);
+        captureCountdownId = window.setInterval(() => {
+            remaining -= 1;
+            if (remaining <= 0) {
+                cancelCaptureCountdown();
+                downloadCapture();
+                return;
+            }
+            showCaptureCountdown(remaining);
+        }, 1000);
+    }
+
+    function composeCaptureCanvas() {
+        const viewW = Math.max(1, window.innerWidth);
+        const viewH = Math.max(1, window.innerHeight);
+        const scale = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+        const out = document.createElement('canvas');
+        out.width = Math.round(viewW * scale);
+        out.height = Math.round(viewH * scale);
+        const ctx = out.getContext('2d');
+        ctx.fillStyle = '#141416';
+        ctx.fillRect(0, 0, out.width, out.height);
+        // Both the feed and the skeleton canvas are shown object-fit: cover + mirrored;
+        // reproduce exactly that, then screen-blend the particle canvas on top.
+        const drawCover = (source, sw, sh, mirror, blend) => {
+            if (!source || !sw || !sh) return;
+            const dstAspect = out.width / out.height;
+            const srcAspect = sw / sh;
+            let cropW = sw;
+            let cropH = sh;
+            let sx = 0;
+            let sy = 0;
+            if (srcAspect > dstAspect) {
+                cropW = sh * dstAspect;
+                sx = (sw - cropW) / 2;
+            } else {
+                cropH = sw / dstAspect;
+                sy = (sh - cropH) / 2;
+            }
+            ctx.save();
+            ctx.globalCompositeOperation = blend || 'source-over';
+            if (mirror) {
+                ctx.translate(out.width, 0);
+                ctx.scale(-1, 1);
+            }
+            ctx.drawImage(source, sx, sy, cropW, cropH, 0, 0, out.width, out.height);
+            ctx.restore();
+        };
+        drawCover(videoElement, videoElement.videoWidth, videoElement.videoHeight, true, 'source-over');
+        drawCover(canvasElement, canvasElement.width, canvasElement.height, true, 'source-over');
+        // One fresh particle frame at the shutter, not the previous animation tick.
+        try {
+            composer.render();
+            drawCover(renderer.domElement, renderer.domElement.width, renderer.domElement.height, false, 'screen');
+        } catch (err) {
+            console.warn('SAT0RU capture particle frame failed:', err);
+        }
+        return out;
+    }
+
+    function downloadCapture() {
+        if (captureBusy && !captureCountdownId && captureTimerSec > 0) {
+            // Completed countdowns clear the flag before calling us; a manual shutter
+            // during a running countdown is already blocked by requestCapture().
+            captureBusy = false;
+        }
+        let url = '';
+        try {
+            url = composeCaptureCanvas().toDataURL('image/png');
+        } catch (err) {
+            console.warn('SAT0RU capture failed:', err);
+            setCaptureNote(t('cam.fail'), true, 4000);
+            captureBusy = false;
+            return;
+        }
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `SAT0RU-${stamp}.png`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        if (captureFlashEl) {
+            captureFlashEl.classList.remove('active');
+            void captureFlashEl.offsetWidth;
+            captureFlashEl.classList.add('active');
+        }
+        setCaptureNote(t('cam.saved'), false, 2600);
+        captureBusy = false;
+    }
+
+    try {
+        const savedTimer = Number(localStorage.getItem(CAPTURE_TIMER_KEY));
+        captureTimerSec = [0, 3, 5, 10].includes(savedTimer) ? savedTimer : 0;
+    } catch (err) {
+        captureTimerSec = 0;
+    }
+    syncCaptureTimerButtons();
+
     // Long Void switch: the next Void hold uses the long timeline + the 31 s voice.
     function setVoidLongMode(on) {
         voidLongMode = !!on;
@@ -5352,6 +5079,39 @@
     if (startBtn) {
         startBtn.addEventListener('click', () => setCameraEnabled(!cameraEnabled));
     }
+    if (cameraRailBtn) {
+        cameraRailBtn.addEventListener('click', () => setRightRailOpen(!rightRailOpen));
+    }
+    if (cameraSelectEl) {
+        cameraSelectEl.addEventListener('change', () => switchCameraDevice(cameraSelectEl.value));
+    }
+    if (cameraSwitchBtn) {
+        cameraSwitchBtn.addEventListener('click', () => {
+            const values = cameraSelectEl
+                ? Array.from(cameraSelectEl.options).filter((opt) => !opt.disabled).map((opt) => opt.value)
+                : [];
+            if (values.length < 2) return;
+            const index = values.indexOf(cameraDeviceId);
+            const next = values[(index + 1) % values.length];
+            if (cameraSelectEl) cameraSelectEl.value = next;
+            switchCameraDevice(next);
+        });
+    }
+    if (shutterBtn) {
+        shutterBtn.addEventListener('click', requestCapture);
+    }
+    document.querySelectorAll('#right-rail .cam-timer').forEach((btn) => {
+        btn.addEventListener('click', () => setCaptureTimer(Number(btn.dataset.timer)));
+    });
+    if (captureCountdownEl) {
+        captureCountdownEl.addEventListener('click', cancelCaptureCountdown);
+    }
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && captureCountdownId) {
+            event.preventDefault();
+            cancelCaptureCountdown();
+        }
+    });
     if (settingsList) {
         settingsList.addEventListener('click', (event) => {
             const row = event.target.closest('.set-row');
@@ -5409,18 +5169,12 @@
         { foot: '斥力：红球出现时，周围的待机粒子被排开，绕出一圈净空' },
         { foot: '红点悬在手指所指方向外约 5~10cm，跟手移动；两种手势可互换不断档' },
         { foot: '进入瞬间是「激发」：枪口闪光 + 沿手指方向射出红色枪矛（向前打出去、不炸开），红场回弹后坐；收手原地燃尽、余烬下落' },
-        { foot: '任一赫手势保持 1 秒，会随机播放一段赫的语音（每次保持播一次）' },
+        { foot: '任一赫手势保持 1 秒，会随机播放一段赫的语音，不会死板地一、二交替（每次保持播一次）' },
         { sep: '虚式「茈」 · Imaginary: Purple' },
         { gesture: '点右上「茈」→ 枪形 / 捏合 / 拇指内扣蓄势', tech: '构筑' },
         { foot: '点击右上角「茈」开启枪指模式：苍/赫暂停；枪形、捏合或拇指内扣改为构筑紫色小球' },
         { gesture: '前推，或拇指内扣后快速向外弹开', tech: '发射' },
-        { foot: '小球射向屏幕正中心并爆开；发射瞬间播放茈的短语音；松手取消蓄势；释放后 2 秒冷却' },
-        { sep: '虚式「茈」 · 双手契印' },
-        { gesture: '双手十指交叉，两根食指并拢朝上、拇指内扣，双腕贴近并保持约 0.25 秒', tech: '咏唱发动' },
-        { foot: '发动即播放咒词录音（约 11.6 秒）：左右两侧胀出红色赫球与蓝色蒼球，各约半个屏幕高，表面的等离子纹路像气态巨行星一样翻滚' },
-        { foot: '两球随录音缓慢靠拢，喊出「茈」的瞬间（约 10.75 秒）熄灭并爆成全屏紫色核爆光，约 2.9 秒余晖后收尾' },
-        { foot: '契印只在「茈」开关打开、双手十指交叉的指纹成立时发动；单手（哪怕一直保持）永远不会发动' },
-        { foot: '现场手势不灵时的兜底：长按右上「茈」开关约 0.65 秒，或按 C 键，直接咏唱（动画与录音完全相同）' },
+        { foot: '小球射向屏幕正中心悬停蓄势，录音喊出「茈」的瞬间爆开；发射时随机播放两条茈语音之一；松手取消蓄势；释放后 2 秒冷却' },
         { foot: '待机时画面保留一层漂浮尘埃粒子（被苍吸 / 被赫斥的就是它们）；任何术式触发后 2 秒冷却' }
     ];
 
@@ -5445,18 +5199,12 @@
         { foot: 'Repulsion: when the red orb appears, nearby idle dust is pushed away, clearing a ring around it' },
         { foot: 'The red point hovers about 5–10 cm ahead of the pointing finger and follows the hand; the two gestures can swap without breaking' },
         { foot: 'Entry is the “cast”: muzzle flash + a red lance fired along the finger (forward, not exploding), and the field recoils; releasing burns out in place with falling embers' },
-        { foot: 'Holding either Red gesture for 1 second plays a random Red voice clip (once per hold)' },
+        { foot: 'Holding either Red gesture for 1 second plays a random Red voice clip — never a rigid I-II-I-II rotation (once per hold)' },
         { sep: '虚式「茈」 · Imaginary: Purple' },
         { gesture: 'Tap 茈 at the top right → gun shape / pinch / tucked thumb to charge', tech: 'Construct' },
         { foot: 'Tap 茈 at the top right to enable gun mode: Blue/Red pause; a gun shape, pinch, or tucked thumb now builds a small purple orb' },
         { gesture: 'Push forward, or tuck the thumb and snap it outward', tech: 'Launch' },
-        { foot: 'The orb flies to the center of the screen and bursts; the Purple short voice plays at launch; release cancels the charge; 2-second cooldown after firing' },
-        { sep: '虚式「茈」 · 双手契印' },
-        { gesture: 'Interlace both hands, index fingers together pointing up, thumbs tucked, wrists close; hold ~0.25 s', tech: 'Incantation' },
-        { foot: 'The cast starts the incantation recording (~11.6 s): a red 赫 orb and a blue 蒼 orb swell in from the sides, each about half the frame tall, plasma surfaces churning like gas giants' },
-        { foot: 'The spheres glide together with the voice; at 「茈」 (~10.75 s) they snuff out into the full-screen purple nuclear blast, with a ~2.9 s afterglow tail' },
-        { foot: 'The clasp only fires while the 茈 switch is on and the interlaced two-hand fingerprint is present; a single hand never fires it, no matter how long it is held' },
-        { foot: 'If the gesture will not read on camera: hold the 茈 switch ~0.65 s, or press C, to play the incantation (identical animation and voice)' },
+        { foot: 'The orb flies to the center and hovers while the line plays; the blast lands on the recorded 「茈」; one of the two Purple voices is drawn at random; release cancels the charge; 2-second cooldown after firing' },
         { foot: 'Idle scenes keep a layer of drifting dust (the particles Blue pulls in / Red pushes away); every technique has a 2-second cooldown' }
     ];
 
@@ -5522,7 +5270,7 @@
     });
 
     // The 语音 switch is the technique-voice gate: with it off, gesture-triggered clips
-    // (蒼 / 赫 / 無量空処 / 茈 / 契印) stay silent. The left-rail audio library still plays
+    // (蒼 / 赫 / 無量空処 / 茈) stay silent. The left-rail audio library still plays
     // any clip on a manual click; the two click-only clips are unaffected either way.
     function setVoiceEnabled(enabled) {
         voiceEnabled = !!enabled;
@@ -5550,23 +5298,6 @@
             `cooldown: ${Math.max(0, techCooldownUntilMs - nowMs).toFixed(0)}ms`,
             `charge: ${blueCharge ? `ON gro:${(blueCharge.lastGrowth || 0).toFixed(2)}/s streak:${blueCharge.growSamples}/${CHARGE.pushMinSamples} +${((blueCharge.size / Math.max(blueCharge.growStartSize, 0.001) - 1) * 100).toFixed(0)}%` : 'off'}`,
             `hands: ${lastHandShapes.map((s) => (s.isOpen ? 'open' : s.isFist ? 'fist' : '?')).join(' ') || '-'}`,
-            `clasp: ${claspCast ? claspCast.phase : '-'} run:${claspRunFrames} pair:${claspPairTimes.length} win:${claspPairWindowMs().toFixed(0)}ms rate:${(1000 / Math.max(1, claspFrameIntervalEma)).toFixed(1)}fps cd:${Math.max(0, claspCooldownUntilMs - nowMs).toFixed(0)}ms`,
-            `claspSig: ${claspDebug
-                ? `pose:${claspDebug.pose ? 1 : 0} solo:${claspDebug.solo ? 1 : 0}`
-                    + ` wrist:${claspDebug.wrist.toFixed(2)}/${CLASP_CAST.wristGapMax}`
-                    + ` idx:${claspDebug.indexGap.toFixed(2)}/${CLASP_CAST.indexGapMax}`
-                    + ` lvl:${claspDebug.indexLevel.toFixed(2)}/${CLASP_CAST.indexLevelMax}`
-                    + ` tall:${claspDebug.indexTall.toFixed(2)}/${CLASP_CAST.indexTallMin}`
-                    + ` ring:${claspDebug.ringReach.toFixed(2)}/${CLASP_CAST.ringReachMax}`
-                    + ` pink:${claspDebug.pinkyReach.toFixed(2)}/${CLASP_CAST.pinkyReachMax}`
-                    + ` asym:${claspDebug.fingerAsym.toFixed(2)}/${CLASP_CAST.interlaceAsymMin}`
-                    + ` cont:${claspDebug.contact.toFixed(2)}/${CLASP_CAST.interlaceContactMax}`
-                    + ` delta:${claspDebug.delta.toFixed(2)}/${CLASP_CAST.minShapeDelta}`
-                    + ` palm:${claspDebug.palmRatio.toFixed(2)}/${CLASP_CAST.palmRatioMax}`
-                    + ` wlvl:${claspDebug.wristLevel.toFixed(2)}/${CLASP_CAST.wristLevelMax}`
-                    + ` thumb:${claspDebug.thumbGap.toFixed(2)}/0.75`
-                    + ` [${claspDebug.labels}]`
-                : '-'}`,
             `purpleFlickEligible: ${purpleFlickEligibleLeftMs.toFixed(0)}ms`,
             `purpleExplosion: ${explosionLeftMs.toFixed(0)}ms`,
             '',
@@ -5610,11 +5341,6 @@
     }
 
     function pickGestureFromScores(nowMs) {
-        // During the clasp cinematic the screen is neutral; the cinematic (not a gesture)
-        // owns it. The burst itself is forced to Purple by impactClaspCast().
-        if (claspCast) {
-            return currentTech === 'neutral' ? 'neutral' : commitTransition('neutral', nowMs);
-        }
         if (currentTech === 'flick' && nowMs < flickLockUntilMs) {
             return 'flick';
         }
@@ -5731,10 +5457,6 @@
             setVoidLongMode(!voidLongMode);
             return;
         }
-        if (key === KEYBINDS.cast.toLowerCase()) {
-            tryManualClasp();
-            return;
-        }
         if (key === KEYBINDS.auto.toLowerCase()) {
             forcedTech = null;
             forcedUntilMs = 0;
@@ -5745,10 +5467,15 @@
     });
 
     // The MediaPipe graph is created lazily by startCameraPipeline(), *only* after the user
-// turns on the start switch. Until then `hands` and `cameraUtils` stay null and no model
+// turns on the start switch. Until then `hands` stays null and no model
 // is loaded, no frame is inferred, and no camera permission is requested.
     let hands = null;
-    let cameraUtils = null;
+    // The vendored MediaPipe Camera util only forwards facingMode, so it cannot switch
+    // between a phone's several cameras. We own getUserMedia and the frame pump instead:
+    // one serialized rAF loop, invalidated by a session token on every start/stop/switch.
+    let cameraSession = 0;
+    let cameraDeviceId = '';
+    try { cameraDeviceId = localStorage.getItem(CAPTURE_DEVICE_KEY) || ''; } catch (err) { cameraDeviceId = ''; }
     const cameraPipeline = {
         start: () => startCameraPipeline(),
         stop: () => stopCameraPipeline()
@@ -5802,7 +5529,6 @@
     // injected on the first 启动 (and prefetched while idle after the intro), so a
     // visitor who never enables the camera never downloads them.
     const MEDIA_PIPE_SCRIPTS = [
-        'vendor/mediapipe/camera_utils/camera_utils.js',
         'vendor/mediapipe/hands/hands.js',
         'vendor/mediapipe/drawing_utils/drawing_utils.js'
     ];
@@ -5837,6 +5563,129 @@
         }
     }
 
+    function saveCameraDevice(id) {
+        try { if (id) localStorage.setItem(CAPTURE_DEVICE_KEY, id); } catch (err) { /* private mode */ }
+    }
+
+    // Device labels are empty until permission is granted; after the first stream the
+    // same call fills them in ("FaceTime HD Camera", "Back Camera", …).
+    async function refreshCameraDevices() {
+        if (!cameraSelectEl) return;
+        let devices = [];
+        try {
+            if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+                const all = await navigator.mediaDevices.enumerateDevices();
+                devices = all.filter((device) => device.kind === 'videoinput');
+            }
+        } catch (err) {
+            console.warn('SAT0RU enumerateDevices failed:', err);
+        }
+        cameraSelectEl.innerHTML = '';
+        if (!devices.length) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = t('cam.none');
+            opt.disabled = true;
+            cameraSelectEl.appendChild(opt);
+        } else {
+            devices.forEach((device, index) => {
+                const opt = document.createElement('option');
+                opt.value = device.deviceId;
+                opt.textContent = device.label || t('cam.deviceN', { n: index + 1 });
+                if (device.deviceId === cameraDeviceId) opt.selected = true;
+                cameraSelectEl.appendChild(opt);
+            });
+            if (!devices.some((device) => device.deviceId === cameraDeviceId)) {
+                cameraDeviceId = devices[0].deviceId;
+                saveCameraDevice(cameraDeviceId);
+                cameraSelectEl.value = cameraDeviceId;
+            }
+        }
+        if (cameraSwitchBtn) cameraSwitchBtn.disabled = devices.length < 2;
+    }
+
+    // Opens the requested camera; if that exact device is gone (unplugged, phone flipped
+    // to another lens), fall back to the default front camera rather than failing.
+    async function openCameraStream(deviceId) {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('getUserMedia unavailable');
+        }
+        const size = { width: { ideal: 640 }, height: { ideal: 480 } };
+        const attempts = [];
+        if (deviceId) attempts.push({ audio: false, video: { ...size, deviceId: { exact: deviceId } } });
+        attempts.push({ audio: false, video: { ...size, facingMode: 'user' } });
+        let lastErr = null;
+        for (const constraints of attempts) {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                const previous = videoElement.srcObject;
+                videoElement.srcObject = stream;
+                if (previous && previous.getTracks) previous.getTracks().forEach((track) => track.stop());
+                // iOS Safari only autoplays inline when the video is muted; play() may
+                // still reject on a strict autoplay policy — the pump simply waits.
+                try { await videoElement.play(); } catch (err) { console.warn('SAT0RU video play was blocked:', err); }
+                const track = stream.getVideoTracks()[0];
+                const settings = track && track.getSettings ? track.getSettings() : null;
+                if (settings && settings.deviceId) {
+                    cameraDeviceId = settings.deviceId;
+                    saveCameraDevice(cameraDeviceId);
+                }
+                return stream;
+            } catch (err) {
+                lastErr = err;
+            }
+        }
+        throw lastErr || new Error('camera unavailable');
+    }
+
+    // One serialized frame pump. MediaPipe's Camera util could die forever on a single
+    // rejected frame; here the loop always reschedules, and the session token lets a
+    // switch or stop retire an old loop without racing the new one.
+    function startCameraPump() {
+        if (!hands) return;
+        const session = ++cameraSession;
+        const pump = async () => {
+            if (session !== cameraSession || !cameraStarted) return;
+            const vw = videoElement.videoWidth;
+            const vh = videoElement.videoHeight;
+            if (vw && vh) {
+                if (canvasElement.width !== vw) canvasElement.width = vw;
+                if (canvasElement.height !== vh) canvasElement.height = vh;
+                try {
+                    await hands.send({ image: videoElement });
+                    trackLastError = '';
+                } catch (err) {
+                    const msg = (err && (err.message || String(err))) || 'unknown';
+                    if (msg !== trackLastError) console.warn('SAT0RU tracking frame failed:', err);
+                    trackLastError = msg;
+                }
+            }
+            if (session === cameraSession && cameraStarted) requestAnimationFrame(pump);
+        };
+        requestAnimationFrame(pump);
+    }
+
+    async function switchCameraDevice(deviceId) {
+        if (!deviceId) return;
+        cameraDeviceId = deviceId;
+        saveCameraDevice(deviceId);
+        if (!cameraStarted) return; // remembered for the next 启动
+        setCaptureNote(t('cam.switching'));
+        cameraSession += 1; // retire the old pump while the stream swaps
+        try {
+            await openCameraStream(deviceId);
+            if (!cameraStarted) return;
+            startCameraPump();
+            refreshCameraDevices();
+            setCaptureNote('', false, 1400); // restore the default note
+        } catch (err) {
+            console.warn('SAT0RU camera switch failed:', err);
+            if (cameraStarted) startCameraPump(); // the previous stream survived
+            refreshCameraDevices();
+            setCaptureNote(t('cam.switchFail'), true, 3400);
+        }
+    }
+
     async function startCameraPipeline() {
         if (cameraStarted || cameraStarting) return;
         cameraStarting = true;
@@ -5853,49 +5702,23 @@
                 hands.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.7 });
                 hands.onResults(handleHandResults);
             }
-            if (!cameraUtils) {
-                cameraUtils = new Camera(videoElement, {
-                    onFrame: async () => {
-                        // MediaPipe's Camera stops its requestAnimationFrame loop forever
-                        // if onFrame rejects once. On a phone an early frame can fail while
-                        // metadata catches up, which then looks exactly like "camera opens,
-                        // no tracking". Skip until the video has real dimensions, and never
-                        // let a frame rejection kill the loop.
-                        const vw = videoElement.videoWidth;
-                        const vh = videoElement.videoHeight;
-                        if (!vw || !vh) return;
-                        if (canvasElement.width !== vw) canvasElement.width = vw;
-                        if (canvasElement.height !== vh) canvasElement.height = vh;
-                        try {
-                            await hands.send({image: videoElement});
-                            trackLastError = '';
-                        } catch (err) {
-                            const msg = (err && (err.message || String(err))) || 'unknown';
-                            if (msg !== trackLastError) console.warn('SAT0RU tracking frame failed:', err);
-                            trackLastError = msg;
-                        }
-                    }, width: 640, height: 480
-                });
-            }
-            await cameraUtils.start();
+            await openCameraStream(cameraDeviceId);
             // The switch may have been turned off while getUserMedia was pending.
             if (!cameraEnabled) {
-                try { cameraUtils.stop(); } catch (e) { /* ignore */ }
+                cameraSession += 1;
                 releaseCameraTracks();
                 return;
             }
             cameraStarted = true;
             trackFrames = 0;
             trackLastResultMs = 0;
-            claspFrameIntervalEma = 33; // a restart must not feed the stop gap into the EMA
-            claspLastResultMs = 0;
             trackLastError = '';
             cameraStartedAtMs = performance.now();
-            // The MediaPipe Camera util calls play() without handling its rejection.
-            try { await videoElement.play(); } catch (err) { console.warn('SAT0RU video play was blocked:', err); }
-            // On a phone the rail covers most of the camera: get out of the way once
-            // the feed is live. The menu button brings it back.
-            if (window.innerWidth <= 600 && railOpen) setRailOpen(false);
+            startCameraPump();
+            refreshCameraDevices();
+            // Both rails step aside once the feed is live; the top-bar buttons bring them back.
+            if (railOpen) setRailOpen(false);
+            if (rightRailOpen) setRightRailOpen(false);
         } finally {
             cameraStarting = false;
         }
@@ -5909,12 +5732,17 @@
     }
 
     function stopCameraPipeline() {
-        if (cameraUtils) {
-            try { cameraUtils.stop(); } catch (e) { /* already stopped */ }
-        }
         cameraStarted = false;
+        cameraSession += 1; // retire the active frame pump
         releaseCameraTracks();
         canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+    }
+
+    // Phones can hot-plug a camera (or expose lenses late); keep the picker honest.
+    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+        navigator.mediaDevices.addEventListener('devicechange', () => {
+            refreshCameraDevices();
+        });
     }
 
     // "Running" from getUserMedia alone is not proof of tracking. If the model never
@@ -5949,14 +5777,6 @@
     });
 
     function updateState(tech, force = false) {
-        if (claspCast) {
-            // The clasp cinematic outranks the underlying (neutral) gesture state.
-            glowColor = '#bb00ff';
-            setTechniqueName('虚式「茈」');
-            baseBloomStrength = claspBloomStrength(performance.now());
-            bloomPass.strength = baseBloomStrength;
-            if (!force && currentTech === tech) return;
-        }
         if(!force && currentTech === tech) return;
         const prevTech = currentTech;
         const nowMs = performance.now();
@@ -6021,13 +5841,6 @@
         else if(tech === 'blue') { glowColor = '#4d7dff'; setTechniqueName('術式順転「蒼」'); baseBloomStrength = 3.0; }
         else if(tech === 'flick') { glowColor = '#bb88ff'; setTechniqueName('虚式「茈」· 放出'); baseBloomStrength = 1.4; }
         else { glowColor = purpleMode ? '#bb00ff' : '#00ffff'; setTechniqueName(''); baseBloomStrength = purpleMode ? 0.35 : 1.0; }
-        if (claspCast) {
-            // Re-assert after the per-technique chain (the burst enters as 'purple').
-            glowColor = '#bb00ff';
-            setTechniqueName('虚式「茈」');
-            baseBloomStrength = claspBloomStrength(performance.now());
-            bloomPass.strength = baseBloomStrength;
-        }
         bloomPass.strength = baseBloomStrength;
 
         if (tech === 'flick') {
@@ -6085,12 +5898,6 @@
         camera.position.z += (INITIAL_CAMERA_Z - camera.position.z) * 0.05;
 
         const nowMs = performance.now();
-        // Clasp-cast timeline: kept on the render clock so the whole long cast completes
-        // even when the camera loses both hands.
-        updateClaspCast(nowMs);
-        // Bloom follows the cast phase and pumps on each collision beat (the field blast
-        // still re-applies its own kick below).
-        if (claspCast) baseBloomStrength = claspBloomStrength(nowMs);
         // 無量空処 cinematic timeline: same deal — it finishes on its own clock.
         updateVoidCinematic(nowMs);
         // FPS meter for the debug panel.
@@ -6104,13 +5911,10 @@
         // 240KB attribute upload. This keeps the charge swarm smooth even on weak GPUs.
         // 赫 is the same deal: its sustained field is the dedicated redBall mesh below, so
         // the 20k swarm stays dark (and silent) for the whole hold.
-        const claspHidesField = !!claspCast
-            && claspCast.phase !== 'burst' && claspCast.phase !== 'fade';
         // During the streak phase of the 無量空処 cinematic the big field must stay dark
         // behind the black stage; the final beat fades it back in as the centre ring.
         const cinemaHidingField = !!voidCinematic && voidCinematic.hideField;
-        const fieldIdle = claspHidesField
-            || currentTech === 'red'
+        const fieldIdle = currentTech === 'red'
             || (currentTech === 'neutral'
                 && nowMs > neutralSettledAtMs
                 && purpleExplosionUntilMs <= nowMs)
@@ -6163,9 +5967,12 @@
             chargeOrb.visible = false;
             orbPathHistory.length = 0;
         }
+        // The impact also runs on the render clock: a dropped hand or a stalled
+        // MediaPipe result must not leave the projectile hovering forever.
+        if (purpleShot && nowMs >= purpleShot.impactAtMs) impactPurpleShot(nowMs);
         // 茈's charge ball / projectile. Charging: a small violet ball breathing at the
-        // fingertips. Firing: a comet that accelerates from the hand to world center, then
-        // hands off to the point explosion at (0,0,0).
+        // fingertips. Firing: a comet that accelerates from the hand to world center,
+        // then hovers there, pulsing until the recorded 「茈」 lands the blast.
         if (purpleMode && purpleCharge && purpleVisual.init) {
             const ageMs = Math.max(0, nowMs - purpleCharge.startedMs);
             const grow = Math.min(1, ageMs / 700);
@@ -6178,85 +5985,31 @@
             purpleOrbMaterial.opacity = 0.95;
             fillPurpleOrbPositions(nowMs / 1000, radius, purplePath, purpleVisual.x, purpleVisual.y);
         } else if (purpleShot) {
-            const t = clamp01((nowMs - purpleShot.startMs) / purpleShot.durationMs);
-            const p = t * t; // accelerate out of the hand, arriving fast at center
-            const x = purpleShot.startX * (1 - p);
-            const y = purpleShot.startY * (1 - p);
+            const flight = clamp01((nowMs - purpleShot.startMs) / PURPLE_CAST.shotMs);
+            const ease = flight * flight; // accelerate out of the hand, arriving fast at center
+            let x = purpleShot.startX * (1 - ease);
+            let y = purpleShot.startY * (1 - ease);
+            let radius = 1.0 * (1 - 0.4 * flight);
+            if (flight >= 1) {
+                // At centre the orb hovers and pulses while the line plays, swelling a
+                // little as the recorded 「茈」 approaches. It stays put: the hit is aimed.
+                const hoverMs = Math.max(0, nowMs - (purpleShot.startMs + PURPLE_CAST.shotMs));
+                const chargeMs = Math.max(1, purpleShot.impactAtMs - purpleShot.startMs - PURPLE_CAST.shotMs);
+                const charge = clamp01(hoverMs / chargeMs);
+                const pulse = 1 + 0.10 * Math.sin(hoverMs * 0.012);
+                x = 0;
+                y = 0;
+                radius = (0.60 + 0.22 * charge) * pulse;
+            }
             purplePath.push({ x, y, t: nowMs });
             while (purplePath.length > 1 && (nowMs - purplePath[0].t) > PURPLE_CAST.pathMs) purplePath.shift();
             purpleOrb.position.set(x, y, 0);
             purpleOrb.visible = true;
             purpleOrbMaterial.opacity = 0.95;
-            fillPurpleOrbPositions(nowMs / 1000, 1.0 * (1 - 0.4 * t), purplePath, x, y);
+            fillPurpleOrbPositions(nowMs / 1000, radius, purplePath, x, y);
         } else {
             purpleOrb.visible = false;
             purplePath.length = 0;
-        }
-        // 虚式「茈」 clasp cast: red 赫 on the LEFT and blue 蒼 on the RIGHT swell into
-        // gas-giant plasma spheres, slide together and fuse through a magenta interface;
-        // the fused core fires the full-screen purple blast at CLASP_CAST.explodeAtMs.
-        const halfH3 = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z;
-        const halfW3 = halfH3 * camera.aspect;
-        if (claspCast) {
-            const age = Math.max(0, nowMs - claspCast.startMs);
-            const layout = claspOrbLayout(age, halfW3);
-            const tSec = nowMs / 1000;
-            const showOrbs = layout.visible;
-            // The baked voice envelope: the spheres answer the incantation line by line.
-            const voice = claspVoiceLevel(age);
-            claspRedOrb.mesh.visible = showOrbs;
-            claspBlueOrb.mesh.visible = showOrbs;
-            claspRedHalo.visible = showOrbs;
-            claspBlueHalo.visible = showOrbs;
-            if (showOrbs) {
-                const rr = Math.max(0.001, layout.red.radius);
-                claspRedOrb.mesh.position.set(layout.red.x, layout.red.y, 0);
-                claspRedOrb.mesh.scale.setScalar(rr);
-                const seamNow = Math.min(1, layout.seam + 0.15 * voice);
-                claspRedOrb.uniforms.uTime.value = tSec;
-                claspRedOrb.uniforms.uMerge.value = seamNow;
-                const br = Math.max(0.001, layout.blue.radius);
-                claspBlueOrb.mesh.position.set(layout.blue.x, layout.blue.y, 0);
-                claspBlueOrb.mesh.scale.setScalar(br);
-                claspBlueOrb.uniforms.uTime.value = tSec;
-                claspBlueOrb.uniforms.uMerge.value = seamNow;
-                claspRedHalo.position.copy(claspRedOrb.mesh.position);
-                claspBlueHalo.position.copy(claspBlueOrb.mesh.position);
-                claspRedHalo.scale.setScalar(rr * 2.4 * (1 + 0.06 * voice));
-                claspBlueHalo.scale.setScalar(br * 2.4 * (1 + 0.06 * voice));
-                claspRedHalo.material.opacity = 0.18 + 0.20 * voice;
-                claspBlueHalo.material.opacity = 0.18 + 0.20 * voice;
-                claspRedHalo.material.color.setRGB(1.0, 0.20, 0.26);
-                claspBlueHalo.material.color.setRGB(0.20, 0.60, 1.0);
-            }
-            // The magenta interface: a broad wash plus a hotter core, both growing with the
-            // overlap so the spheres read as fusing from the first touch. The interface holds
-            // for a beat into the blast so the flash grows over it instead of over a hole.
-            const mergeOn = age < CLASP_CAST.explodeAtMs + 250 && layout.glow > 0.02;
-            claspMergeWash.visible = mergeOn;
-            claspMergeCore.visible = mergeOn;
-            if (mergeOn) {
-                const midX = (layout.red.x + layout.blue.x) / 2;
-                const rr = Math.max(0.001, layout.red.radius);
-                claspMergeWash.position.set(midX, 0, 4);
-                claspMergeWash.scale.set(rr * 2.5, rr * 3.6, 1);
-                claspMergeWash.material.opacity = 0.42 * layout.glow;
-                claspMergeWash.material.color.setRGB(0.95, 0.25, 1.0);
-                claspMergeCore.position.set(midX, 0, 5);
-                claspMergeCore.scale.set(rr * (0.55 + 0.50 * layout.glow),
-                    rr * (1.0 + 0.9 * layout.glow), 1);
-                // Hot magenta interface, not a white column: the colour multiplies the white
-                // texture core so the seam stays pink even where it clips (anime frame 9).
-                claspMergeCore.material.color.setRGB(1.0, 0.55, 1.0);
-                claspMergeCore.material.opacity = 0.72 * Math.pow(layout.glow, 1.1);
-            }
-        } else {
-            claspRedOrb.mesh.visible = false;
-            claspBlueOrb.mesh.visible = false;
-            claspRedHalo.visible = false;
-            claspBlueHalo.visible = false;
-            claspMergeWash.visible = false;
-            claspMergeCore.visible = false;
         }
         // Ambient dust: the standby particles. Idle = slow drift; Blue = they are *pulled*
         // in to orbit the blue ball and travel with the hand; Red = they are *pushed* into a
@@ -6311,8 +6064,7 @@
         // 赫's two transitions: the cast meshes (muzzle/lance/cone) and the release ash.
         // Runs even while the big field is dark so the burn-out can finish during neutral.
         const redFx = updateRedCastFx(nowMs);
-        // The 茈 light rig runs on its own clock: it starts with the field blast and, for the
-        // clasp climax, outlives the 1.6 s particle pop by another second.
+        // The 茈 light rig runs on its own clock: it starts with the field blast.
         const blastFx = updatePurpleBlast(nowMs);
         const explosionTimeLeftMs = fieldIdle ? 0 : purpleExplosionUntilMs - nowMs;
         if (explosionTimeLeftMs > 0) {

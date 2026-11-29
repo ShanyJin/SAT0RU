@@ -88,14 +88,6 @@
             return pts;
         };
         const thumbUnder1 = (x, lift = 0, y = 0.75) => [mkHand(x, y, thumbUnderPts(lift))];
-        // An open palm with the thumb tucked across it: the shape MediaPipe reports on the
-        // open half of the clasp. Near-miss poses (gasshō press, stacked hands) are built
-        // from it so they fail the interlace fingerprint, not the hand-shape test.
-        const openThumbUnderPts = (() => {
-            const pts = OPEN_PTS.map((p) => p.slice());
-            pts[4] = [pts[5][0] + 0.005, pts[5][1] + 0.015];
-            return pts;
-        })();
         // Thumb snap: keep the two fingers still and swing only the thumb from under the
         // palm (f=0) out to the flared gun position (f=1). This is the gesture the user
         // actually makes to fire 茈; it does not move the index fingertip much.
@@ -113,100 +105,6 @@
         // 無量空処: the reference video's crossed two-finger sign. MediaPipe does not resolve
         // the crossing reliably, but the tucked thumb (thumbGapRatio < 0.75) is stable.
         const void1 = (x, y = 0.75) => [mkHand(x, y, thumbUnderPts(0))];
-        // 虚式「茈」 clasp cast — real landmarks captured from the user's own photos by
-        // the local MediaPipe build (three consecutive 2-hand frames of the same pose).
-        // MediaPipe reports both hands as almost fully open on this pose, so the fixtures
-        // are what the app really sees; hand-tuned synthetic fingers would hide that.
-        const REAL_CLASP = [
-            [[[0.5518,0.2725],[0.5513,0.2355],[0.5513,0.1989],[0.5538,0.1717],[0.5575,0.1493],[0.5510,0.1742],[0.5458,0.1287],[0.5436,0.1032],[0.5417,0.0813],[0.5548,0.1860],[0.5489,0.1385],[0.5454,0.1118],[0.5419,0.0886],[0.5586,0.2086],[0.5526,0.1845],[0.5519,0.1710],[0.5522,0.1550],[0.5624,0.2387],[0.5550,0.2346],[0.5508,0.2311],[0.5478,0.2262]],
-             [[0.4981,0.2970],[0.5056,0.2546],[0.5200,0.2154],[0.5346,0.1913],[0.5448,0.1730],[0.5193,0.1923],[0.5341,0.1494],[0.5402,0.1163],[0.5418,0.0869],[0.5215,0.2072],[0.5458,0.1839],[0.5541,0.1745],[0.5578,0.1520],[0.5297,0.2231],[0.5474,0.2081],[0.5522,0.1991],[0.5551,0.1881],[0.5372,0.2391],[0.5474,0.2312],[0.5514,0.2242],[0.5532,0.2169]]],
-            [[[0.5518,0.2725],[0.5513,0.2355],[0.5513,0.1989],[0.5538,0.1717],[0.5575,0.1493],[0.5510,0.1742],[0.5458,0.1287],[0.5436,0.1032],[0.5417,0.0813],[0.5548,0.1860],[0.5489,0.1385],[0.5454,0.1118],[0.5419,0.0886],[0.5586,0.2086],[0.5526,0.1845],[0.5519,0.1710],[0.5522,0.1550],[0.5624,0.2387],[0.5550,0.2346],[0.5508,0.2311],[0.5478,0.2262]],
-             [[0.4994,0.2963],[0.5070,0.2551],[0.5212,0.2170],[0.5351,0.1931],[0.5454,0.1751],[0.5204,0.1932],[0.5344,0.1509],[0.5394,0.1180],[0.5404,0.0893],[0.5222,0.2076],[0.5460,0.1842],[0.5536,0.1746],[0.5568,0.1522],[0.5303,0.2235],[0.5472,0.2084],[0.5514,0.1994],[0.5540,0.1884],[0.5377,0.2395],[0.5473,0.2313],[0.5510,0.2243],[0.5528,0.2170]]],
-            [[[0.5518,0.2725],[0.5513,0.2355],[0.5513,0.1989],[0.5538,0.1717],[0.5575,0.1493],[0.5510,0.1742],[0.5458,0.1287],[0.5436,0.1032],[0.5417,0.0813],[0.5548,0.1860],[0.5489,0.1385],[0.5454,0.1118],[0.5419,0.0886],[0.5586,0.2086],[0.5526,0.1845],[0.5519,0.1710],[0.5522,0.1550],[0.5624,0.2387],[0.5550,0.2346],[0.5508,0.2311],[0.5478,0.2262]],
-             [[0.5002,0.2956],[0.5078,0.2553],[0.5218,0.2178],[0.5354,0.1942],[0.5458,0.1760],[0.5210,0.1938],[0.5346,0.1516],[0.5390,0.1190],[0.5398,0.0903],[0.5225,0.2079],[0.5459,0.1844],[0.5531,0.1747],[0.5561,0.1524],[0.5306,0.2237],[0.5471,0.2086],[0.5510,0.1996],[0.5535,0.1886],[0.5379,0.2397],[0.5472,0.2314],[0.5507,0.2244],[0.5525,0.2171]]]
-        ];
-        const realHand = (hand) => hand.map(([x, y]) => ({ x, y }));
-        const shiftHand = (hand, dx) => hand.map((p) => ({ x: p.x + dx, y: p.y }));
-        // One physical hand reported twice: same landmarks, shifted a little, same label.
-        const claspWrapHand = () => realHand(REAL_CLASP[0][1]);
-        const claspGhost = () => [claspWrapHand(), shiftHand(claspWrapHand(), 0.04)];
-        const clasp2 = () => REAL_CLASP[0].map(realHand);
-        // Two hands with the clasp family geometry but held well apart: no clasp either.
-        const claspFar2 = () => [mkHand(0.30, 0.65, RED_PTS), mkHand(0.70, 0.65, FIST_PTS)];
-        // Near-miss poses: both hands satisfy the open-hand shape (four up, thumb tucked)
-        // and the wrists meet, so only the interlace fingerprint can tell them apart.
-        // Gasshō: palms pressed together, index tips clearly apart, all fingertips level.
-        const gassho2 = () => [mkHand(0.44, 0.75, openThumbUnderPts), mkHand(0.56, 0.75, openThumbUnderPts)];
-        // Stacked hands: one open palm above the other, tips level in x but far apart in y.
-        const stacked2 = () => [mkHand(0.50, 0.82, openThumbUnderPts), mkHand(0.50, 0.68, openThumbUnderPts)];
-        // The near-miss that sank the graded-score design: two plain open palms, one
-        // rotated ~30° with its index tip lined up against the other's. Every pairwise
-        // gate can be satisfied; only the per-hand palm-frame fold gates see that the
-        // ring/pinky are still extended.
-        const rotatedPalmsAligned = () => {
-            const a = mkHand(0.44, 0.75, openThumbUnderPts);
-            const b0 = mkHand(0.56, 0.75, openThumbUnderPts);
-            const r = 30 * Math.PI / 180, co = Math.cos(r), si = Math.sin(r);
-            const w = b0[0];
-            const rotB = b0.map((p) => ({
-                x: w.x + (p.x - w.x) * co - (p.y - w.y) * si,
-                y: w.y + (p.x - w.x) * si + (p.y - w.y) * co
-            }));
-            const dx = a[8].x - rotB[8].x + 0.02;
-            const dy = a[8].y - rotB[8].y;
-            return [a, rotB.map((p) => ({ x: p.x + dx, y: p.y + dy }))];
-        };
-        // A non-interlaced cup: each hand curls its own middle/ring/pinky into ITS palm and the
-        // index tips are brought together; one hand is more flexed than the other, so the
-        // curl-asymmetry gates pass. Only the interlace-contact gate (a threaded tip
-        // reaching the OTHER hand's index tip) can see that nothing actually crosses over.
-        const tuckThumb = (pts) => {
-            const p = pts.map((q) => q.slice());
-            p[4] = [p[5][0] + 0.005, p[5][1] + 0.015];
-            return p;
-        };
-        const tiltHand = (hand, deg) => {
-            const w = hand[0];
-            const r = deg * Math.PI / 180, co = Math.cos(r), si = Math.sin(r);
-            return hand.map((p) => ({
-                x: w.x + (p.x - w.x) * co - (p.y - w.y) * si,
-                y: w.y + (p.x - w.x) * si + (p.y - w.y) * co
-            }));
-        };
-        const cuppedAsym2 = () => {
-            const a0 = mkHand(0.42, 0.75, tuckThumb(buildPose(['middle', 'ring', 'pinky'], false)));
-            const lowerBent = OPEN.map((p) => p.slice());
-            for (const name of ['middle', 'ring', 'pinky']) bendFinger(lowerBent, FINGER_MCP[name], 55);
-            const b0 = mkHand(0.56, 0.75, tuckThumb(lowerBent));
-            return [tiltHand(a0, 15), tiltHand(b0, -15)];
-        };
-        // Rotate a landmark pair rigidly about its own centroid: tilting both hands
-        // together, the field condition where image-y tests lose the pose but palm-frame
-        // reach tests do not.
-        const rotPair = (pair, deg) => {
-            const xy = (p) => (Array.isArray(p) ? { x: p[0], y: p[1] } : p);
-            const all = pair.flat().map(xy);
-            const cx = all.reduce((s, p) => s + p.x, 0) / all.length;
-            const cy = all.reduce((s, p) => s + p.y, 0) / all.length;
-            const r = deg * Math.PI / 180, co = Math.cos(r), si = Math.sin(r);
-            return pair.map((hand) => hand.map((p) => {
-                const q = xy(p);
-                return {
-                    x: cx + (q.x - cx) * co - (q.y - cy) * si,
-                    y: cy + (q.x - cx) * si + (q.y - cy) * co
-                };
-            }));
-        };
-        // Fast-forward a running clasp cast on the synthetic clock (used by the assertions).
-        const finishClasp = () => {
-            if (!claspCast) return;
-            claspCast.startMs = t - CLASP_CAST.explodeAtMs;
-            updateClaspCast(t);
-            if (claspCast) {
-                claspCast.startMs = t - CLASP_CAST.endMs - 1;
-                updateClaspCast(t);
-            }
-        };
 
         let t = 1000;
         // Visual-check hook: the module scope is closed, so expose the 赫 cast/burn state
@@ -258,31 +156,6 @@
                     cw: renderer.domElement.width, ch: renderer.domElement.height,
                     fov: camera.fov, aspect: camera.aspect, camZ: camera.position.z
                 }
-            };
-        };
-        window.__claspState = () => {
-            const project = (obj) => {
-                const v = obj.position.clone().project(camera);
-                return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight };
-            };
-            return {
-                cast: !!claspCast,
-                phase: claspCast ? claspCast.phase : null,
-                run: claspRunFrames,
-                releaseRequired: claspPoseReleaseRequired,
-                cooldownLeftMs: Math.max(0, claspCooldownUntilMs - performance.now()),
-                blueVisible: claspBlueOrb.mesh.visible,
-                redVisible: claspRedOrb.mesh.visible,
-                mergeVisible: claspMergeCore.visible || claspMergeWash.visible,
-                blueScale: claspBlueOrb.mesh.scale.x,
-                redScale: claspRedOrb.mesh.scale.x,
-                blueSeam: claspBlueOrb.uniforms.uMerge.value,
-                redSeam: claspRedOrb.uniforms.uMerge.value,
-                blueScreen: project(claspBlueOrb.mesh),
-                redScreen: project(claspRedOrb.mesh),
-                name: document.getElementById('technique-name')?.innerText,
-                viewport: { w: window.innerWidth, h: window.innerHeight },
-                now: performance.now()
             };
         };
         window.__purpleState = () => ({
@@ -346,12 +219,6 @@
             for (let i = 0; i < n; i++) { runFrame(hands, t, labels); t += 33; }
             return currentTech;
         };
-        // Fixed-dt stepping for cadence-dependent tests: the clasp's dense window scales with
-        // the measured MediaPipe result interval, so a low-rate test must advance t by dt.
-        const stepAt = (hands, n, dt, labels) => {
-            for (let i = 0; i < n; i++) { runFrame(hands, t, labels); t += dt; }
-            return currentTech;
-        };
         // Moves a single open hand horizontally `n` frames from `x0` at `dx` per frame.
         const drift = (x0, dx, n) => {
             let x = x0;
@@ -388,13 +255,6 @@
             flickLockUntilMs = 0;
             flickPulseUntilMs = 0;
             techCooldownUntilMs = 0;
-            claspCast = null;
-            claspRunFrames = 0;
-            claspLastSeenMs = -Infinity;
-            claspCooldownUntilMs = 0;
-            claspPoseReleaseRequired = false;
-            claspSuppressUntilMs = 0;
-            claspPairTimes.length = 0;
             redCast = null;
             redBurn = null;
             redFollow.x = 0;
@@ -863,6 +723,14 @@
             // --- 茈 firing is gated by arm time, then by the strict forward push ---
             setPurpleMode(true);
             const pv0 = audioPlayCounts.purple;
+            const pl0 = audioPlayCounts['purple-long'];
+            // The picker itself is tested separately; pin the draw so the timing checks
+            // below hit a known voice line.
+            const forceVoice = (roll, fn) => {
+                const original = Math.random;
+                Math.random = () => roll;
+                try { return fn(); } finally { Math.random = original; }
+            };
             // The orb cannot fire while it is still being formed: an instant thumb snap
             // right after the ball appears is ignored (it is part of making the pose).
             step(gun1(0.5), 10);
@@ -872,10 +740,18 @@
                 (typeof purpleShot !== 'undefined' && purpleShot) ? 'shot' : (purpleCharge ? 'charge' : 'idle'));
             // ...while the same snap fires once the orb has existed for armMs.
             step(thumbUnder1(0.5), 2);
-            step(gun1(0.5), 4);
+            forceVoice(0, () => { step(gun1(0.5), 4); });
             markState('purple snap fires once armed', 'shot',
                 (typeof purpleShot !== 'undefined' && purpleShot) ? 'shot' : (purpleCharge ? 'charge' : 'idle'));
-            step(gun1(0.5), 15);
+            markState('purple short shot picks the short line', 'purple',
+                purpleShot ? purpleShot.voiceKey : 'missing');
+            markState('purple short shot waits for its recorded shout', '1400',
+                purpleShot ? String(purpleShot.impactAtMs - purpleShot.startMs) : '-1');
+            // The orb hovers at centre: no blast before the recorded 「茈」.
+            step(gun1(0.5), 30); // ~1.0 s: still charging
+            markState('purple shot still hovers before the shout', 'shot',
+                purpleShot ? 'shot' : 'impacted');
+            step(gun1(0.5), 14); // crosses 1.4 s
             mark('purple snap shot impacts', 'purple');
             step(gun1(0.5), 20);
             markState('purple snap cooldown blocks recharge', 'idle', purpleCharge ? 'charge' : 'idle');
@@ -890,31 +766,50 @@
             markState('purple slow drift does not fire', 'charge',
                 (typeof purpleShot !== 'undefined' && purpleShot) ? 'shot' : (purpleCharge ? 'charge' : 'idle'));
             step([], 15); // drop this charge
-            // The real forward push: fire, impact at center, 2s cooldown.
+            // The real forward push: fire, hover, then the blast on the shout.
             step(scaledGun1(0.5, 0.75, 1.0), 10);
-            for (let f = 1.0; f <= 1.5; f += 0.07) {
-                runFrame(scaledGun1(0.5, 0.75, f), t);
-                t += 33;
-            }
+            forceVoice(0, () => {
+                for (let f = 1.0; f <= 1.5; f += 0.07) {
+                    runFrame(scaledGun1(0.5, 0.75, f), t);
+                    t += 33;
+                }
+            });
             markState('purple forward push fires', 'shot',
                 (typeof purpleShot !== 'undefined' && purpleShot) ? 'shot' : (purpleCharge ? 'charge' : 'idle'));
             markState('purple shot plays the short clip', 'played',
                 (audioPlayCounts.purple === pv0 + 2 && lastAudioKey === 'purple') ? 'played' : 'silent');
-            step(gun1(0.5), 15);
+            step(gun1(0.5), 44); // ~1.45 s: the short line's 「茈」
             mark('purple shot impacts', 'purple');
             step(gun1(0.5), 20);
             markState('purple 2s cooldown blocks recharge', 'idle', purpleCharge ? 'charge' : 'idle');
             step(gun1(0.5), 45);
             markState('purple cooldown recovers', 'charge', purpleCharge ? 'charge' : 'idle');
+            step(gun1(0.5), 12); // let the recovered charge pass armMs before the flick
 
-            // Thumb-under outward flick: the charge is already armed; tuck the thumb and snap
-            // the two fingertips outward over two frames.
+            // Thumb-under outward flick, pinned to the long line: the orb simply hovers
+            // longer — 2.22 s — until that recording shouts 「茈」.
             step(thumbUnder1(0.5), 1);
-            runFrame(thumbUnder1(0.5, 0.06), t); t += 33;
-            runFrame(thumbUnder1(0.5, 0.12), t); t += 33;
+            forceVoice(0.999, () => {
+                runFrame(thumbUnder1(0.5, 0.06), t); t += 33;
+                runFrame(thumbUnder1(0.5, 0.12), t); t += 33;
+            });
             markState('purple thumb-under flick fires', 'shot',
                 (typeof purpleShot !== 'undefined' && purpleShot) ? 'shot' : (purpleCharge ? 'charge' : 'idle'));
-            step(gun1(0.5), 15);
+            markState('purple long shot picks the long line', 'purple-long',
+                purpleShot ? purpleShot.voiceKey : 'missing');
+            markState('purple long shot waits for its later shout', '2220',
+                purpleShot ? String(purpleShot.impactAtMs - purpleShot.startMs) : '-1');
+            markState('purple long shot plays the long clip', 'played',
+                (audioPlayCounts['purple-long'] === pl0 + 1 && lastAudioKey === 'purple-long') ? 'played' : 'silent');
+            step(gun1(0.5), 50); // ~1.65 s: not yet
+            markState('purple long shot still hovers at 1.65 s', 'shot',
+                purpleShot ? 'shot' : 'impacted');
+            step(gun1(0.5), 20); // ~2.31 s: the shout has passed
+            mark('purple long shot impacts on its shout', 'purple');
+            step(gun1(0.5), 20);
+            markState('purple long cooldown blocks recharge', 'idle', purpleCharge ? 'charge' : 'idle');
+            step(gun1(0.5), 50);
+            markState('purple long cooldown recovers', 'charge', purpleCharge ? 'charge' : 'idle');
             setPurpleMode(false);
             step([], 10);
             setPurpleMode(true);
@@ -948,291 +843,19 @@
             setPurpleMode(false);
             step([], 10);
 
-            // --- 虚式「茈」 clasp cast: two hands, under the top 「茈」 switch ---
-            step([], 220); // drain cooldowns
-            // The switch now owns every 茈 form: with it OFF two clasped open hands are
-            // just open palms and must never fire the cinematic.
-            step(clasp2(), 40);
-            markState('clasp needs the purple switch', 'no-cast', claspCast ? 'cast' : 'no-cast');
-            step([], 40);
-            cancelBlueCharge();
-            resetBlueHandStates();
+            // Voice families: a draw that would complete A-B-A is rerolled to the other
+            // clip, so 赫 (and 茈) never sound like a rigid two-line rotation; repeats
+            // (A-A, B-B) are still allowed.
+            const voicePickState = { prev: null, prevPrev: null };
+            const voicePickSeq = [0, 0.9, 0, 0].map((r) => pickTechniqueVoice(['he-1', 'he-2'], voicePickState, r));
+            markState('voice picker never locks into A-B-A-B', 'he-1,he-2,he-2,he-1', voicePickSeq.join(','));
+            markState('voice picker still allows repeats', 'repeat', voicePickSeq[1] === voicePickSeq[2] ? 'repeat' : 'strict');
+            markState('purple voices keep their recorded shout onsets', '1400|2220',
+                PURPLE_VOICES.purple.shoutMs + '|' + PURPLE_VOICES['purple-long'].shoutMs);
+            markState('purple long call-out uses its own clip length', '3251',
+                String(SUBTITLE_FALLBACK_MS['purple-long']));
 
-            setPurpleMode(true);
-            // One hand in the two-finger Void pose is still the Void domain, never the clasp.
-            step(void1(0.5), 20);
-            markState('one hand void is not clasp', 'no-cast', claspCast ? 'cast' : 'no-cast');
-            step([], 120); // drain the Void entry cooldown and any purple charge
-            // Two flared open palms are 蒼-like hands, not the clasp.
-            step(OPEN2, 40);
-            markState('two open palms are not clasp', 'no-cast', claspCast ? 'cast' : 'no-cast');
-            step([], 40);
-            // MediaPipe can report the single Void hand twice, and while the sign is held the
-            // other hand often sits in frame. 無量空処 is one-handed: neither case may turn
-            // it into the two-hand clasp.
-            step([mkHand(0.50, 0.65, thumbUnderPts(0)), mkHand(0.50, 0.65, thumbUnderPts(0))], 30);
-            markState('duplicate void hand is not clasp', 'no-cast', claspCast ? 'cast' : 'no-cast');
-            if (claspCast) finishClasp();
-            step([], 120);
-            step([mkHand(0.44, 0.65, OPEN_PTS), mkHand(0.50, 0.65, thumbUnderPts(0))], 30);
-            markState('void next to a flared open palm is not clasp', 'no-cast',
-                claspCast ? 'cast' : 'no-cast');
-            step([], 120);
-            // The real pose (user's own photos): the open hand — all four fingers up, thumb
-            // tucked — clasped with the other hand, wrists together.
-            step(clasp2(), 30);
-            markState('clasp fires after the near misses', 'cast', claspCast ? 'cast' : 'idle');
-            if (claspCast) finishClasp();
-            step([], 400); // drain the cast's 2s cooldown and the release lock
-
-            // MediaPipe sometimes reports the same physical hand twice on the clasp. The
-            // duplicate carries the same label, or — with two labels — sits at a fixed,
-            // near-zero wrist-relative offset from itself; neither may fire the cast.
-            const realOpen0 = realHand(REAL_CLASP[0][0]);
-            const realOpen1 = realHand(REAL_CLASP[0][1]);
-            const soloOpen = () => [realHand(REAL_CLASP[0][0])];
-            const claspApart2 = () => [realOpen0, shiftHand(realOpen1, 0.35)];
-            step([realHand(REAL_CLASP[0][1]), realHand(REAL_CLASP[0][1])], 30);
-            markState('duplicate clasp hand is not a cast', 'no-cast', claspCast ? 'cast' : 'no-cast');
-            step([], 100);
-            step(claspGhost(), 30, ['Right', 'Right']);
-            markState('same-label duplicate hand is not a cast', 'no-cast',
-                claspCast ? 'cast' : 'no-cast');
-            step([], 100);
-            step(claspGhost(), 30, ['Left', 'Right']);
-            markState('offset duplicate clasp hand is not a cast', 'no-cast',
-                claspCast ? 'cast' : 'no-cast');
-            step([], 100);
-            // MediaPipe classifies each hand crop separately: on the woven pose both crops can
-            // read Right/Right (all 3 real reference frames do). Equal labels must not veto a
-            // genuine pair; duplicates stay rejected by geometry (the ghost assertions above).
-            markState('clasp window stays 250ms at the regression cadence', '250',
-                claspPairWindowMs().toFixed(0));
-            step(clasp2(), 10, ['Right', 'Right']);
-            markState('same-label real clasp casts', 'cast', claspCast ? 'cast' : 'idle');
-            if (claspCast) finishClasp();
-            step([], 70); // drain the 2 s cast cooldown
-            // The dense window scales with the measured result interval: a 10 fps result
-            // stream cannot fit 4 frames in 250 ms, but 3 true frames inside 500 ms can.
-            stepAt(clasp2(), 12, 100);
-            markState('clasp casts at a 10 fps result rate', 'cast', claspCast ? 'cast' : 'idle');
-            if (claspCast) finishClasp();
-            claspFrameIntervalEma = 33; // restore the 33 ms cadence for the rest of the suite
-            claspLastResultMs = 0;
-            step([], 70);
-            // Manual fallback: the long-press / C key path must start the same cast with NO
-            // hands on screen (that is its whole point), and only while the 茈 switch is on.
-            const introWasDone = introDone;
-            introDone = true; // the real gate is the tutorial, which this suite tests later
-            markState('manual incantation starts the cast', 'cast',
-                tryManualClasp(t) && claspCast ? 'cast' : 'no-cast');
-            if (claspCast) finishClasp();
-            step([], 70);
-            setPurpleMode(false);
-            markState('manual incantation needs the 茈 switch', 'off',
-                tryManualClasp(t) ? 'on' : 'off');
-            setPurpleMode(true);
-            introDone = introWasDone;
-            step([], 70);
-            // The same open hands held apart are not clasped: wrists must meet.
-            step(claspApart2(), 30);
-            markState('open hands held apart are not a cast', 'no-cast', claspCast ? 'cast' : 'no-cast');
-            step([], 120);
-            // Two plain open palms pressed together (gasshō) pass every loose "two hands
-            // near each other" test — the interlace fingerprint must reject them.
-            step(gassho2(), 40);
-            markState('open palms pressed together are not a cast', 'no-cast',
-                claspCast ? 'cast' : 'no-cast');
-            step([], 120);
-            // One open palm stacked over the other: same shape, wrists meet, but the index
-            // tips are nowhere near level.
-            step(stacked2(), 40);
-            markState('stacked open hands are not a cast', 'no-cast', claspCast ? 'cast' : 'no-cast');
-            step([], 120);
-            // The wrist-level wall is what keeps stacked hands out; keep it below their 1.07.
-            const stackedInfo = claspInterlaceInfo(stacked2(), claspGaps(stacked2()));
-            markState('wrist-level wall keeps stacked hands out', 'guarded',
-                CLASP_CAST.wristLevelMax < stackedInfo.wristLevel ? 'guarded' : 'leaky');
-            // Hands are never perfectly upright in the field. Tilted ~25° together, the
-            // palm-frame fold gates (ring/pinky reach along each hand's own palm axis)
-            // still read the interlace — the drift the old image-y rise/lean tests missed.
-            step(rotPair(clasp2(), 25), 30);
-            markState('tilted clasp still fires', 'cast', claspCast ? 'cast' : 'no-cast');
-            if (claspCast) finishClasp();
-            step([], 400);
-            // The tilt sign matters: rotating the pair the other way lifts the wrist-height
-            // difference to ~0.50 palm — past the old 0.45 wall, inside the shipped 0.80 wall.
-            // Whole live pose families (uneven wrists, depth wobble) sat in that band.
-            step(rotPair(clasp2(), -25), 30);
-            markState('negative tilt clasp still fires', 'cast', claspCast ? 'cast' : 'no-cast');
-            if (claspCast) finishClasp();
-            step([], 400);
-            // ...and a tilted pair of plain open palms still does not.
-            step(rotPair(gassho2(), 25), 40);
-            markState('tilted open palms still do not cast', 'no-cast',
-                claspCast ? 'cast' : 'no-cast');
-            step([], 120);
-            // Two open palms, one rotated 35°, index tips lined up: pairwise gates pass,
-            // the per-hand fold gates reject it. The graded-score design fired here.
-            const alignedPalms = rotatedPalmsAligned();
-            const alignedGap = claspGaps(alignedPalms);
-            markState('aligned open palms pass the wrist gate', 'in-range',
-                alignedGap && alignedGap.wristGap >= CLASP_CAST.minWristGap
-                    && alignedGap.wristGap < CLASP_CAST.wristGapMax ? 'in-range' : 'outside');
-            step(alignedPalms, 40);
-            markState('rotated aligned open palms are not a cast', 'no-cast',
-                claspCast ? 'cast' : 'no-cast');
-            step([], 120);
-            // The interlace-contact metric itself: the real pose threads a lower fingertip
-            // onto the other hand's index tip; separately curled hands never get close.
-            const realContact = claspInterlaceInfo(clasp2(), claspGaps(clasp2()));
-            markState('real clasp touches the interlace point', 'close',
-                realContact && realContact.interlaceContact <= CLASP_CAST.interlaceContactMax
-                    ? 'close' : 'far');
-            const cuppedPair = cuppedAsym2();
-            const cuppedContact = claspInterlaceInfo(cuppedPair, claspGaps(cuppedPair));
-            markState('cupped fists miss the interlace point', 'far',
-                cuppedContact && cuppedContact.interlaceContact > CLASP_CAST.interlaceContactMax
-                    ? 'far' : 'close');
-            step(cuppedPair, 40);
-            markState('separately curled hands are not a cast', 'no-cast',
-                claspCast ? 'cast' : 'no-cast');
-            step([], 120);
-            // MediaPipe often tracks only ONE of the clasped hands. The lone open hand keeps
-            // a run warm but is never pose evidence: no solo hold, however long, may cast.
-            step(soloOpen(), 4);
-            markState('solo open hand flash does not cast', 'no-cast', claspCast ? 'cast' : 'no-cast');
-            step(soloOpen(), 30);
-            markState('solo open hand never casts alone', 'no-cast', claspCast ? 'cast' : 'no-cast');
-            step([], 400);
-            // Two true interlace frames sit below the evidence bar: even when a lone palm
-            // keeps the run warm afterwards, the cast must not fire.
-            step(clasp2(), 2);
-            step(soloOpen(), 30);
-            markState('two clasp frames plus a palm do not cast', 'no-cast',
-                claspCast ? 'cast' : 'no-cast');
-            step([], 400);
-            // A flared open palm (蒼's shape) is NOT the clasp pose even held long.
-            step(open1(0.5), 40);
-            markState('flared open palm never casts the clasp', 'no-cast',
-                claspCast ? 'cast' : 'no-cast');
-            step([], 120);
-
-            // The short form: two giant spheres appear, fuse, and the blast follows.
-            // The cast is choreographed to the recorded voice: the blast lands exactly on the
-            // clip's 「茈」, and the approach glide stretches to fill the incantation.
-            markState('clasp blast lands on the voice shout', 'yes',
-                CLASP_CAST.explodeAtMs === CLASP_CAST.voiceLeadMs + CLASP_CAST.voiceShoutMs
-                    ? 'yes' : 'no');
-            markState('clasp glide spans the voice lead', 'spans',
-                CLASP_CAST.mergeStartMs - CLASP_CAST.driftStartMs >= CLASP_CAST.minDriftMs
-                    ? 'spans' : 'short');
-            // The baked loudness envelope lines up with the clip: quiet right before the
-            // shout, peaking on it, and empty once the recording is over.
-            markState('clasp voice is silent before the shout', 'silent',
-                claspVoiceLevel(CLASP_CAST.voiceShoutMs - 300) < 0.1 ? 'silent' : 'noisy');
-            markState('clasp voice peaks on the shout', 'peak',
-                claspVoiceLevel(CLASP_CAST.voiceShoutMs + 100) > 0.8 ? 'peak' : 'soft');
-            markState('clasp voice ends with the clip', 'done',
-                claspVoiceLevel(CLASP_CAST.voiceShoutMs + 2000) === 0 ? 'done' : 'ringing');
-            markState('clasp blasts right after the merge', 'yes',
-                CLASP_CAST.explodeAtMs === CLASP_CAST.mergeStartMs + CLASP_CAST.mergeMs ? 'yes' : 'no');
-            markState('clasp burst runs the full blast light', 'yes',
-                CLASP_CAST.burstEndMs - CLASP_CAST.explodeAtMs === PURPLE_BLAST.longDurationMs ? 'yes' : 'no');
-            gestureLockUntilMs = 0;
-            const claspVoice0 = audioPlayCounts['purple-clasp'];
-            step(clasp2(), 10); // ~0.3 s: both orbs are swelling in
-            markState('clasp cast starts', 'cast', claspCast ? 'cast' : 'idle');
-            markState('clasp pose does not become void', 'neutral', currentTech);
-            markState('clasp starts in the orbs phase', 'orbs', claspCast ? claspCast.phase : 'ended');
-            markState('clasp orbs grow in from nothing', 'zero', (() => {
-                const l = claspOrbLayout(0, 75);
-                return (l.red.radius < 0.001 && l.blue.radius < 0.001) ? 'zero' : 'grown';
-            })());
-            markState('clasp orbs appear on both sides', 'sides', (() => {
-                const l = claspOrbLayout(CLASP_CAST.appearMs, 75);
-                return (l.red.visible && l.blue.visible && l.red.x < 0 && l.blue.x > 0) ? 'sides' : 'wrong';
-            })());
-            markState('clasp blue orb is huge', 'big', (() => {
-                const halfW = 75;
-                const l = claspOrbLayout(CLASP_CAST.appearMs, halfW);
-                return (l.blue.radius * 2 >= halfW * 0.65) ? 'big' : 'small';
-            })());
-            markState('clasp seam is dark before contact', 'dark', (() => {
-                const l = claspOrbLayout(CLASP_CAST.appearMs, 75);
-                return l.seam < 0.05 ? 'dark' : 'lit';
-            })());
-            markState('clasp orbs drift together', 'closer', (() => {
-                const a = claspOrbLayout(CLASP_CAST.driftStartMs + 100, 75);
-                const b = claspOrbLayout(CLASP_CAST.mergeStartMs, 75);
-                return (Math.abs(b.blue.x) < Math.abs(a.blue.x) - 1) ? 'closer' : 'stuck';
-            })());
-            markState('clasp orbs swell as they fuse', 'swell', (() => {
-                const a = claspOrbLayout(CLASP_CAST.mergeStartMs, 75);
-                const b = claspOrbLayout(CLASP_CAST.explodeAtMs - 1, 75);
-                return (b.blue.radius > a.blue.radius * 1.1) ? 'swell' : 'flat';
-            })());
-            markState('clasp orbs are fused before the blast', 'fused', (() => {
-                const l = claspOrbLayout(CLASP_CAST.explodeAtMs - 1, 75);
-                return (l.overlap > 0.4 && l.merge > 0.99) ? 'fused' : 'apart';
-            })());
-            markState('clasp interface lights with the overlap', 'lit', (() => {
-                const l = claspOrbLayout(CLASP_CAST.mergeStartMs, 75);
-                return l.seam > 0.3 ? 'lit' : 'dark';
-            })());
-            markState('clasp centres keep a gap for the interface', 'gap', (() => {
-                const l = claspOrbLayout(CLASP_CAST.explodeAtMs - 1, 75);
-                return Math.abs(l.blue.x) > 1 ? 'gap' : 'coincide';
-            })());
-            markState('clasp orbs hide when the blast fires', 'hidden',
-                claspOrbLayout(CLASP_CAST.explodeAtMs, 75).visible ? 'visible' : 'hidden');
-            markState('clasp cast plays its voice', 'played',
-                audioPlayCounts['purple-clasp'] === claspVoice0 + 1 ? 'played' : 'wrong');
-            step(clasp2(), 15);
-            markState('clasp voice does not replay while held', 'once',
-                audioPlayCounts['purple-clasp'] === claspVoice0 + 1 ? 'once' : 'again');
-            // Jump the state machine to the burst on the synthetic clock.
-            claspCast.startMs = t - CLASP_CAST.explodeAtMs;
-            updateClaspCast(t);
-            markState('clasp bursts into the purple blast', 'burst', claspCast ? claspCast.phase : 'ended');
-            markState('clasp blast is active', 'yes', purpleExplosionUntilMs > t ? 'yes' : 'no');
-            markState('clasp keeps one voice through the blast', 'once',
-                audioPlayCounts['purple-clasp'] === claspVoice0 + 1 ? 'once' : 'again');
-            claspCast.startMs = t - CLASP_CAST.endMs - 1;
-            updateClaspCast(t);
-            markState('clasp cast ends after the blast tail', 'ended', claspCast ? 'active' : 'ended');
-            // A held clasp cannot immediately recast (pose must be released).
-            step(clasp2(), 10);
-            markState('clasp cooldown blocks recast', 'idle', claspCast ? 'cast' : 'idle');
-            step([], 30); // release the pose so the clasp can re-arm
-            step(clasp2(), 70); // hold through the 2s cooldown; it should fire once it expires
-            markState('clasp recast after cooldown', 'cast', claspCast ? 'cast' : 'idle');
-            finishClasp();
-            step([], 70); // drain the recast's 2s cooldown
-            // Open clasp hands held far apart stay neutral (Red is paused in 茈 mode).
-            step(claspFar2(), 20);
-            markState('far clasp-family pose is not clasp', 'no-cast', claspCast ? 'cast' : 'no-cast');
-            markState('far clasp-family pose stays neutral', 'neutral', currentTech);
-            step([], 100);
-
-            // MediaPipe often drops one hand mid-clasp. Solo frames keep a warm run
-            // alive but contribute no evidence: they can never finish the cast alone.
-            step(clasp2(), 3);
-            markState('clasp warming before a hand drops', 'warming',
-                claspCast ? 'cast' : (claspRunFrames > 0 ? 'warming' : 'idle'));
-            step(soloOpen(), 20);
-            markState('dropped warm-up hand never casts the clasp', 'no-cast',
-                claspCast ? 'cast' : 'no-cast');
-            step([], 400); // let the warm run lapse
-            // The cast fires while both hands are tracked; a dropout afterwards neither
-            // misfires Red nor ends the cast.
-            step(clasp2(), 10);
-            markState('dropped-hand clasp still casts', 'cast', claspCast ? 'cast' : 'idle');
-            step(soloOpen(), 20);
-            markState('dropped-hand clasp does not fire red', 'ok',
-                currentTech === 'red' ? 'red' : 'ok');
-            finishClasp();
-            step([], 220); // drain the cast cooldown
+            step([], 60); // drain the long shot's cooldown before the red checks
             // Back to normal mode for the red checks below.
             setPurpleMode(false);
             step([], 20);
@@ -1333,13 +956,13 @@
             // --- Audio block: one row per local clip; clicking plays it ---
             const audioRows = document.querySelectorAll('#audio-list .audio-row');
             markState('audio block lists every clip', '9', String(audioRows.length));
-            markState('audio block includes the clasp track', 'yes',
-                document.querySelector('#audio-list [data-audio="purple-clasp"]') ? 'yes' : 'no');
-            const pc0 = audioPlayCounts['purple-clasp'];
-            const claspRow = document.querySelector('#audio-list [data-audio="purple-clasp"]');
-            if (claspRow) claspRow.click();
+            markState('audio block includes the second Purple voice', 'yes',
+                document.querySelector('#audio-list [data-audio="purple-long"]') ? 'yes' : 'no');
+            const pc0 = audioPlayCounts['purple-long'];
+            const purpleLongRow = document.querySelector('#audio-list [data-audio="purple-long"]');
+            if (purpleLongRow) purpleLongRow.click();
             markState('audio row click plays the clip', 'played',
-                (audioPlayCounts['purple-clasp'] === pc0 + 1 && lastAudioKey === 'purple-clasp')
+                (audioPlayCounts['purple-long'] === pc0 + 1 && lastAudioKey === 'purple-long')
                     ? 'played' : 'silent');
             // The two new clips are click-only: no gesture may ever fire them.
             markState('audio block includes the failure clip', 'yes',
@@ -1360,7 +983,9 @@
                     ? 'played' : 'silent');
             const audioListText = document.getElementById('audio-list')?.textContent || '';
             markState('audio labels drop the old year', 'clean',
-                (!audioListText.includes('2026') && audioListText.includes('虚式「茈」· 短'))
+                (!audioListText.includes('2026')
+                    && audioListText.includes('虚式「茈」· 一')
+                    && audioListText.includes('虚式「茈」· 二'))
                     ? 'clean' : 'stale');
             markState('purple voice uses the renamed clip', 'purple-short',
                 (document.getElementById('purple-voice')?.getAttribute('src') || '').includes('purple-short')
@@ -1543,7 +1168,7 @@
                 introImgs.filter((img) => (img.getAttribute('src') || '').endsWith('.webp')).length + '/4');
             const purpleIntroText = document.querySelector('#intro-modal [data-intro-page="purple"]')?.textContent || '';
             markState('purple tutorial text drops the old year', 'clean',
-                (!purpleIntroText.includes('2026') && purpleIntroText.includes('茈的短语音'))
+                (!purpleIntroText.includes('2026') && purpleIntroText.includes('爆点始终对齐录音里的「茈」'))
                     ? 'clean' : 'stale');
             if (introNext) introNext.click();
             markState('finishing the tutorial closes the modal', 'closed',
@@ -1765,16 +1390,14 @@
             purpleBlast = null;
             updatePurpleBlast(performance.now());
 
-            // Optional visual demos for screenshots: ?logictest=1&end=charge|blue|red|redcast|redburn|purplecharge|purpleburst|void|voidform|voidring|claspappear|claspdrift|claspmerge|claspflash|claspburst
+            // Optional visual demos for screenshots: ?logictest=1&end=charge|blue|red|redcast|redburn|purplecharge|purpleburst|void|voidform|voidring
             const endMode = new URLSearchParams(location.search).get('end');
             const isRedFxDemo = endMode === 'redcast' || endMode === 'redburn';
             const isPurpleDemo = endMode === 'purplecharge' || endMode === 'purpleburst';
-            const isClaspDemo = endMode === 'claspappear' || endMode === 'claspdrift'
-                || endMode === 'claspmerge' || endMode === 'claspflash' || endMode === 'claspburst';
             const isVoidCinemaDemo = endMode === 'voidform' || endMode === 'voidring' || endMode === 'voidclear' || endMode === 'voidlong';
             const isEggDemo = endMode === 'voidegg';
             const isSubtitleDemo = endMode === 'sub';
-            if (endMode === 'charge' || endMode === 'blue' || endMode === 'red' || isRedFxDemo || endMode === 'void' || isPurpleDemo || isClaspDemo || isVoidCinemaDemo || isEggDemo || isSubtitleDemo) {
+            if (endMode === 'charge' || endMode === 'blue' || endMode === 'red' || isRedFxDemo || endMode === 'void' || isPurpleDemo || isVoidCinemaDemo || isEggDemo || isSubtitleDemo) {
                 step([], 200);
                 resetRealClockFx();
                 // Screenshot helper for the test artifact only (never the app): hide the rails.
@@ -1786,41 +1409,7 @@
                     const menuBtn = document.getElementById('menu-btn');
                     if (menuBtn) menuBtn.style.display = 'none';
                 }
-                if (isClaspDemo) {
-                    // 虚式「茈」 two-hand clasp: trigger on synthetic hands, then freeze the
-                    // short cast at one age so animate() draws the requested beat. The
-                    // wrapper is demo-only (this file is not the app).
-                    setPurpleMode(true); // the clasp only forms while the 茈 switch is on
-                    step(clasp2(), 10);
-                    if (claspCast) {
-                        const now = performance.now();
-                        const demoAge = {
-                            claspappear: CLASP_CAST.appearMs * 0.75,
-                            claspdrift: CLASP_CAST.driftStartMs + CLASP_CAST.driftMs * 0.55,
-                            claspmerge: CLASP_CAST.mergeStartMs + CLASP_CAST.mergeMs * 0.7,
-                            claspflash: CLASP_CAST.explodeAtMs + 60,
-                            claspburst: CLASP_CAST.explodeAtMs + 350
-                        }[endMode];
-                        claspCast.startMs = now - demoAge;
-                        updateClaspCast(now); // set the phase for this beat
-                        const demoBlastAge = demoAge - CLASP_CAST.explodeAtMs;
-                        updateClaspCast = (ms) => {
-                            if (!claspCast) return;
-                            claspCast.startMs = ms - demoAge; // hold the visual age at any fps
-                            if (claspCast.phase === 'burst') {
-                                // Keep the blast light mid-progress for the screenshot. The spark
-                                // field is pinned to the same age too — re-arming it every frame
-                                // would stack all 20k sparks white-hot at screen centre.
-                                if (purpleBlast) purpleBlast.startMs = ms - demoBlastAge;
-                                purpleExplosionUntilMs = ms - demoBlastAge + TUNING.purpleExplosionDurationMs;
-                                claspCooldownUntilMs = ms + CLASP_CAST.cooldownMs;
-                                forcedTech = 'purple';
-                                forcedUntilMs = ms + 400;
-                            }
-                        };
-                        document.title = 'CLASP DEMO · ' + endMode.toUpperCase();
-                    }
-                } else if (isSubtitleDemo) {
+                if (isSubtitleDemo) {
                     // Call-out screenshot: &end=sub&call=blue|red|purple|void pins a line
                     // (no audio) so a slow software-GL capture still lands on it.
                     const callKey = ['blue', 'he-1', 'purple', 'void'].includes(
@@ -2113,9 +1702,9 @@
                 String(document.querySelectorAll('script[src*="vendor/mediapipe/"]').length));
             markState('MediaPipe lazy loader exists', 'function', typeof loadMediaPipeScripts);
             await loadMediaPipeScripts();
-            markState('MediaPipe header scripts load on demand', '3',
+            markState('MediaPipe header scripts load on demand', '2',
                 String(document.querySelectorAll('script[data-mediapipe]').length));
-            markState('MediaPipe lazy loading is idempotent', '3',
+            markState('MediaPipe lazy loading is idempotent', '2',
                 (await loadMediaPipeScripts(),
                     String(document.querySelectorAll('script[data-mediapipe]').length)));
         }

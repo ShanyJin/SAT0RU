@@ -1,13 +1,13 @@
 # 技术架构 · 五条悟术式模拟（SAT0RU）
 
-单文件 Three.js 应用（`index.html`，6186 行）+ MediaPipe Hands 手部识别。
-本文覆盖：数据流、识别管线、苍/赫状态机、茈投射模式与双手契印、無量空処（含长时间版）、本地语音与音频库、环境尘埃、渲染性能、中英双语、加载与缓存、参数速查、已知限制。
+单文件 Three.js 应用（`index.html`，约 6200 行）+ MediaPipe Hands 手部识别。
+本文覆盖：数据流、识别管线、苍/赫状态机、茈投射模式（双语音）、無量空処（含长时间版）、本地语音与音频库、摄像头切换与拍摄、环境尘埃、渲染性能、中英双语、加载与缓存、参数速查、已知限制。
 改代码前先看 §去哪改，别凭感觉动阈值。
 
 ## 1. 数据流总览
 
 ```
-摄像头 640×480 (MediaPipe Camera utils, onFrame ~30fps)
+摄像头 640×480 (自有 getUserMedia + 串行 rAF 拉流, onFrame ~30fps)
  └→ MediaPipe Hands (legacy Solutions, maxNumHands=2, complexity=1, minDet=0.7)
      └→ multiHandLandmarks（每手 21 点，归一化坐标）
          ├→ handShape(lm)          21 点 → 几何特征（伸指/张开/捏合/拇指外张…）
@@ -27,10 +27,10 @@
 
 | 参数 | 作用 |
 |---|---|
-| 无 | `MODE` 固定 `'gojo'`：只保留本作的苍 / 赫 / 無量空処（+ 茈按钮模式与双手契印、flick 尾巴） |
+| 无 | `MODE` 固定 `'gojo'`：只保留本作的苍 / 赫 / 無量空処（+ 茈按钮模式、flick 尾巴） |
 | `?tech=<id>` | 锁定单技法演出、跳过识别（录制素材用）。可用 id：`neutral void purple red blue flick` |
 | `?logictest=1` | 加载无摄像头回归驱动（仅 `logic-test.html` 有） |
-| `?logictest=1&end=charge\|blue\|red\|redcast\|redburn\|purplecharge\|purpleburst\|void\|voidform\|voidring\|voidclear\|voidlong\|claspappear\|claspdrift\|claspmerge\|claspflash\|claspburst` | 视觉演示：构筑态 / 释放蓝场 / 赫红场 / 赫激发射出（可加 `&age=<ms>` 冻结相位，默认 170）/ 赫原地燃尽（同 `&age=`，默认 200）/ 茈蓄势 / 茈爆炸 / 無量空処 / 开场成型中 / 换环中 / 黑幕淡出后（只剩环）/ 长版换环中 / 契印两球出场 / 靠拢 / 融合界面 / 白热闪光帧 / 紫爆（`&noui=1` 隐藏侧栏） |
+| `?logictest=1&end=charge\|blue\|red\|redcast\|redburn\|purplecharge\|purpleburst\|void\|voidform\|voidring\|voidclear\|voidlong` | 视觉演示：构筑态 / 释放蓝场 / 赫红场 / 赫激发射出（可加 `&age=<ms>` 冻结相位，默认 170）/ 赫原地燃尽（同 `&age=`，默认 200）/ 茈蓄势 / 茈爆炸 / 無量空処 / 开场成型中 / 换环中 / 黑幕淡出后（只剩环）/ 长版换环中（`&noui=1` 隐藏侧栏） |
 
 按键：`D` 调试面板、`H` 指南分区、`V` 语音、`L` 长时间无量空处、`N` 回识别模式（音乐 / 按键表 / 纯净模式 / 技法轮换 / 独立开场页已删）。
 `N` 手动预览不触发冷却；冷却只在真实手势触发的 `commitTransition()` 里起算。
@@ -76,9 +76,6 @@ MediaPipe 归一化坐标 → three.js 世界坐标（z=0 平面）：
     仍补 1 分（丢手桥接）；无手帧早退前也有同样桥接。`blueCharge` 存在时 `resetBlueHandStates()`。
   - 反向：非 red 状态下 `blueCharge || gojoLocked || techCoolingDown` 时赫分强制 0；非 void 状态下同样的
     条件把 void 分强制 0（蓄势/释放锁/2s 冷却期间不能新开领域，但已展开的领域可继续持有）。
-  - **双手契印互斥**：`claspPoseInfo()` 命中（成对十指交叉指纹：双食指竖起 + 拇指内扣 + 各自环/小指沿掌心轴收拢 +
-    食指尖距/等高/中无名小指错位/腕距/腕相对布局差都在阈值内，两食指不得交叉）时，void/red/blue 分清零、
-    苍时序清零；契印启动后整段动画旁路所有手势（见 §5.4）。
 
 ### 3.4 平滑与裁决（`TUNING`）
 
@@ -185,133 +182,36 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
   拇指外弹不依赖食指指尖位移：从拇指内扣帧记录 `thumbUnderAtMs/thumbUnderRatio`，500ms 内
   `thumbGapRatio` 跳升 ≥0.15（`snapJump`）且回到外张枪形就发射，丢帧后重现也算；
   旧的指尖上挑 FLICK（`FLICK.triggerScore`）仍保留为第二条路径；
-- 飞行 380ms 到世界 `(0,0,0)`（屏幕正中心），命中后从中心点爆开；
-- 释放后 **2 秒**冷却；按钮外圈 conic-gradient 显示剩余冷却（`updatePurpleButton`）；
-  开/关切换会取消当前蓄势与飞行。
+- 发射即播语音：`PURPLE_VOICE_KEYS = ['purple', 'purple-long']` 每次随机一条（`pickTechniqueVoice`，
+  **不会死板 A-B-A-B 交替**，允许连续同一条）；两条录音的「茈」喊声起点不同——
+  `PURPLE_VOICES.purple.shoutMs = 1400` / `purple-long.shoutMs = 2220`，文件时长 1.985s / 3.251s；
+- 小球飞行 380ms 到世界 `(0,0,0)`（屏幕正中心）后**悬停脉动蓄势**，等到录音喊出「茈」的瞬间
+  （`purpleShot.impactAtMs = fireMs + shoutMs`）才从中心点爆开——爆点始终对齐人声；
+- **冷却从爆点起算 2 秒**（长语音不会把冷却吃掉）；按钮外圈 conic-gradient 显示剩余冷却
+  （`updatePurpleButton`）；开/关切换会取消当前蓄势与飞行。
 
 ### 5.2 状态与关键代码
 
 - `purpleMode`、`setPurpleMode()`：模式开关、`aria-pressed`、按钮 `active/cooling`。
 - `purpleCharge`：`{ key, x, y, size, startedMs, lastSeenMs, poseSeenMs, prevSize, growSamples,
   thumbUnderAtMs, thumbUnderRatio, ... }`；`createPurpleCharge` / `cancelPurpleCharge` / `updatePurpleMode`。
-- `purpleShot`：`{ startX, startY, startMs, durationMs }`；`firePurpleCharge` 记录起点并设 2s 冷却，
-  `impactPurpleShot` 在 `(0,0,0)` 触发 `forceTechnique('purple', 1600ms)` 与点爆炸。
+- `purpleShot`：`{ startX, startY, startMs, flightMs, impactAtMs, voiceKey }`；`firePurpleCharge` 记录起点、
+  选语音并开播，`impactPurpleShot` 在 `(0,0,0)` 触发 `forceTechnique('purple', 1600ms)` 与点爆炸，
+  并在此刻写 2s 冷却。爆点判定同时挂在 `updatePurpleMode` 与 `animate()`（渲染时钟不依赖手势帧）。
 - 蓄势锚点 `purpleWorldAnchor()`：捏合点或双指尖中点，沿腕→指尖方向外推 2.0 / 3.5 世界单位。
 - 视觉：独立 `THREE.Points` `purpleOrb`（`PURPLE_ORB_COUNT = 700`，8% 核 / 58% 环 / 34% 雾）。
   蓄势半径 `(0.5 + 0.7*grow)*breathe`（700ms 展开 + 双频呼吸）；飞行时从起点加速到中心并缩到 60%；
+  到场后悬停脉动：`radius = (0.60 + 0.22*charge) * (1 + 0.10*sin(hoverMs*0.012))`；
   只有雾层沿 `purplePath`（260ms）拖尾。紫色爆炸复用主粒子场，源位置写 `0.0001` 以避免目标形状回退，
   从中心点向四周炸开；尘埃层在爆炸期间同步径向炸开。
 - 茈模式待机时 `baseBloomStrength = 0.35`；命中后 `updateState('purple')` 把 base 提到 4.0，爆炸结束回 neutral。
 
 ### 5.3 与既有技法的边界
 
-- 茈模式开启时：`bluePulse`、苍蓄势、赫枪形/红场/评分全部旁路；**双手契印也只在这个开关下成立**；关闭后恢复普通管线。
-- 2s 冷却同时写 `purpleCooldownUntilMs` 与 `techCooldownUntilMs`，所以茈之后也不能立刻苍/赫。
+- 茈模式开启时：`bluePulse`、苍蓄势、赫枪形/红场/评分全部旁路；关闭后恢复普通管线。
+- 爆点的 2s 冷却同时写 `purpleCooldownUntilMs` 与 `techCooldownUntilMs`，所以茈之后也不能立刻苍/赫。
 - 拇指外弹只在**已有蓄势**且最近一次姿势是拇指内扣时算发射；拇指一直外张的枪形不会被当成弹指。
-- 無量空処的手势同样是「两指 + 拇指内扣」，但契印需要**双手成对指纹**（领域始终是单手），手数与形状都不同，不会互相误开。
-
-### 5.4 双手契印（在「茈」开关下）
-
-主人重定的姿势（参考高清照片）：**十指交叉、两根食指并拢朝上、拇指内扣**，其余手指锁在掌中。
-这是本作**唯一的双手技法**；無量空処始终是**单手**。与单手茈同属「茈」开关：**开关关闭时契印完全不成立**
-（张开的手只按普通管线评分，可能落进苍的张开手掌判定）。不分左右手，也不规定哪只手扣哪只手。
-
-**MediaPipe 读到的形状**（同参数 MediaPipe，用户照片 3 帧，见 TESTING §1.8）：十指交叉被解成**两只「张开手」**
-——四指全 up、`thumbGapRatio 0.30/0.34`（拇指压在掌上），两食指尖几乎重合，中指指尖一高一低错开。
-所以判据不是「两手靠近」，而是这组指纹本身：
-
-- **每只手**：食指 `indexUp=1` + 拇指内扣（`thumbGapRatio<0.75`）；环指沿**自己的掌心轴**
-  （wrist→middle-MCP）收拢 `ringReach≤0.90`（实测 0.43–0.62，普通张开手 1.22）、
-  小指 `pinkyReach≤0.65`（实测 0.14–0.28，张开手 0.99）、食指指尖高出自己手腕
-  `indexTall≥1.4`（实测 2.1–2.3）。`ringReach/pinkyReach` 在掌心坐标系里量，**手整体歪 40° 仍成立**；
-  早期用图像 y 轴的 rise/lean 判据在 ±20–40° 就失效，已被替换，**也不再要求四指全 up**
-  （那是图像 y 轴判据，歪手会把收拢的手指误读成 up）。
-- **成对指纹**（长度都除以平均掌长）：`wristGap 0.25–1.5`（实测 0.64–0.66）、两食指尖距
-  `indexGap≤0.60`（实测 0.06–0.10；这个余地是给 ±0.02 的单手偏移和关键点抖动留的）、
-  食指等高 `indexLevel≤0.50`（实测 0.06–0.10）、中/无名/小指至少一对竖直错开 `fingerAsym≥0.50`
-  （中指实测 0.71–0.72）、两手腕相对布局差 `shapeDelta≥0.55`（实测 0.87–0.89）；
-- **交织接触**（`interlaceContact`）：中指/无名/小指的某个指尖到**另一只手**食指指尖的最小距离
-  ≤0.32 掌长（实测 0.02–0.03）。这是「十指真的交织了」的正面证据：各自蜷在**自己掌心**里的
-  「合掌/蜷拳」永远够不到（实测 ≥0.39，0.32 仍留 0.07 掌长余量），double-point、交叉 X 也都落在这道闸门外；
-- **两食指不得交叉成 X**（antiCross）：食指尖横向间距 >0.25 掌长且与食指根节的左右次序相反 → 否决
-  （实测指尖横向差 0.001–0.02，这条永远不触发）；
-- **深度/尺度一致性**：两掌大小比 `palmRatio≤1.45`（实测 1.07）、腕高差 `wristLevel≤0.80` 掌长
-  （实测 0.27）——一远一近、上下叠手（1.07）都过不了。旧的 `wristLevel 0.45` 会**整族误杀真手**：
-  一只手高 0.03、深度差 1.25、负向倾斜 30°+ 时腕高差落在 0.45–0.76 之间，现场上限只有 ±0.02；
-- **同一只手不算一对**：`wristGap<0.25` 直接否决；带偏移的重复检测靠 `shapeDelta` 否决——同一只手
-  两次的 8/12/16/20 号点相对手腕的位移几乎相同（差≈0）；**handedness 标签刻意不查**：MediaPipe 对每个
-  手部裁剪独立分类，真交织的双手会双双报成 Right/Right（3 帧实拍全部如此），同标签≠重复；
-- **单手帧（`claspSoloInfo`）只保温，永远不能单独发动**：MediaPipe 在扣合姿势下经常掉一只手的追踪，
-  剩下的张开手让连击不断档、并维持释放锁，但**不计入真指纹帧**；
-- **连击**：`updateClaspDetection()` 要求 **≥3 帧真双手指纹落在密集窗口内**（时间戳窗口，散落的瞥见
-  永远攒不起来）+ 整段 ≥5 帧、≥150ms，且**只在姿势仍在画面上的帧发动**；发动后必须**松开姿势 ≥400ms**
-  （`claspPoseReleaseRequired`）才能重发。窗口 (`claspPairWindowMs()`) 随实测 MediaPipe 结果帧率自适应：
-  `clamp(pairWindowFactor 5 × claspFrameIntervalEma, pairWindowMs 250, pairWindowMaxMs 600)`——
-  ≥20fps 时恒等于原来的 250ms（33ms 回归节奏下 5×33=165，被 250 下限截住，既有断言完全不变），
-  10fps 时 500ms。帧间隔 EMA（α=0.25、种子 33ms）在 `computeFrameScores()` 顶部按每个结果更新
-  （跳过 ≥1s 的空档、单次卡顿截到 250ms），`startCameraPipeline` 时复位。
-  **为什么是 3 帧而不是把窗拉长**：低帧率下 250ms 内物理上装不下 4 帧（≤11.9fps 时该规则 0% 可满足；
-  20fps×45% 姿势占空比只有 41% 触发率），3 帧 + 5 个结果间隔的组合在 30fps/45% 占空比下把
-  ≤1.5s 触发率从 79% 拉到 99.7%（中位 333ms），同时 1-in-4 及更稀的散布帧在任何帧率下都攒不够；
-- **与無量空処解耦**：领域是**单手两指**（ring/pinky 收拢），契印需要成对指纹，形状与手数都不同。
-
-**状态机**：`claspCast = { startMs, phase, burstStartMs }`，时长轴全部由 `CLASP_CAST` 的 getter 派生，
-**跟着录音走**（`audio/purple-clasp.mp3` 在发动那一帧开播；`voiceShoutMs 10750` 是录音里「茈」的起点）：
-
-- orbs（0 → `explodeAtMs = max(voiceLeadMs+voiceShoutMs, appearMs+minDriftMs+mergeMs)` = 10750ms）：
-  - appear（0→650ms）：左右两颗**气体巨星**从 0 胀到终径（`orbRadiusFraction 0.36` × 视口半宽，
-    直径 ≈ 画面高的 0.6），红球在**左**、蓝球在**右**，中心在 ±`sideFraction 0.60` × 半宽
-    ——构图对照参考帧 8（两球几乎顶到左右边缘、中间留缝）；
-  - drift（650→`mergeStartMs`=10100ms）：两球沿 smoothstep **缓慢靠拢**到 ±`mergeSideFraction 0.14` × 半宽，
-    `driftMs` getter 把滑行拉长到整个咒词（≥`minDriftMs 900`），途中接触、重叠加深，界面随重叠渐亮；
-  - merge（最后 `mergeMs 650`）：两球再胀 `mergeScale 1.35`，`seamFloor 0.65` 保证纯重叠的界面也亮；
-- burst（10750→`burstEndMs`=13650ms）：**`impactClaspCast()` 落在录音「茈」的那一帧**——`forceTechnique('purple')`
-  + 中心点爆炸（与茈命中同源）+ `startPurpleBlast`（长版核爆光组：`longDurationMs 2900 / longScale 1.45 /
-  longPeakBloom 6.0`）；两球在该帧同时熄灭，品红界面再保持 250ms，让白热闪光从界面上长出来；
-- fade（13650→`endMs`=14950ms）：紫光已尽，`updateState('neutral', true)`；之后 2s 冷却 + 释放锁才能重发。
-
-**响度驱动**：`CLASP_VOICE_ENV` 是从录音烘焙的响度包络（50ms 一格、0–100、231 格），
-`claspVoiceLevel(ageMs)` 线性采样，驱动球面光晕（透明度 `0.18+0.20×v`、尺寸 `×(1+0.06v)`）、
-`uMerge` 品红界面（`+0.15v`）与 `claspBloomStrength`（orbs 段 `1.35+0.35v`，burst 2.6）——
-咒词期间两球随人声呼吸，「茈」喊出时 bloom 先鼓一下，再交给核爆闪光。
-
-**视觉**：两球是**不透明 GLSL 气体巨星球壳**（`SphereGeometry(1,48,34)` + `CLASP_ORB_VERT/FRAG`），
-不是点云：hash31 值噪声 → 4 阶 fbm 域扭曲出湍流带纹，暗体 + 细丝状热纹 + 断续赤道环 + 边缘暗化，
-差分自转让噪声沿纬度错切；面向另一球的半球由 `uMerge` 叠上品红面纱与白热接触缝（球面自己发光，
-界面不是贴上去的一层光）。每球挂一张 2.4r 柔光 halo；融合段另有 `claspMergeWash`（品红晕，2.5r × 3.6r）
-与 `claspMergeCore`（品红白热核心——材质色 `(1,0.55,1)` 压在贴图上，clip 也是粉的）。
-球壳在 `claspCast` 存续期间每帧 set position/scale/uniforms；orbs 期间 `fieldIdle` 强制隐藏
-20k 主场，burst 起主粒子场回归（紫爆火星）。
-bloom：`claspBloomStrength` 在 orbs 段 `1.35+0.35×响度`（保住球面颜色不烧白、随咒词呼吸）、
-burst 2.6，紫爆自身的 `peakBloom` 再叠上去。
-
-**边界**：
-
-- **只在「茈」开关打开时成立**：关闭时连检测都不跑（回归 `clasp needs the purple switch`）；
-- 食指竖起但**拇指外张**的张开手掌不算（`thumbGapRatio` 必须 <0.75，天然避开赫枪形）；
-- 双手分得很开（阈值外）不算契印，各自按普通单手评分；双掌合十、上下叠手、一只张开另一只转 35° 对齐指尖
-  都过不了成对指纹或每只手的收拢判据（回归有专项负例）；
-- 同一只手被识别成两只：`minWristGap` + `shapeDelta` 双重否决（handedness 标签不作数，见上）；
-- 契印候选/动画期间 void/red/blue 全压制；单手张开手也先按契印上下文处理，不会掉进苍的蓄势；
-- **掉手不误触赫**：扣合时常只剩一只手；`claspSoloInfo` 只保温、**不累计发动**，
-  紫模式下红分本就归零，不会掉进赫，也不会凭一只张开手放出整套契印；
-- 与单手茈共存：契印开始时取消当前单手蓄势，动画期间旁路 `updatePurpleMode`。
-
-**现场救援（2026-11-29，三机制实锤）**：现场「结印不上」不是单一原因，三个机制同时存在——
-(1) **同标签否决**：3 帧实拍在 Right/Right 标签下 100% 被 `handsAreDistinct` 误杀（fixture 全用不同标签，
-回归从未见过）；
-(2) **固定密度窗不可满足**：250ms 内 ≥4 帧在低结果帧率下物理不可能（≤11.9fps 恒 0%）；
-(3) **抖动吃掉单帧通过率**：σ=0.008 时真姿势单帧通过率只有 ~61%，绑定闸依次是 palmRatio/wristLevel/contact。
-修复后的现场数字（5000 次/格蒙特卡洛、σ=0.008）：30fps×45% 姿势占空比 79%→99.7%（中位 333ms）、
-15fps×45% 6.9%→76.9%（4s 内 98.6%）、10fps 0%→66%（4s 内 96.7%）；16 组负例 0 误触（11.6 万次抖动保持）。
-`claspSig` 行新增 `palm/wlvl/thumb` 遥测、`clasp` 行新增 `win/rate`——现场诊断顺序：先看 rate
-（<12fps 即低帧率问题）、再看两条手轨迹是否同标签（已不影响触发，但要确认不是同一只手被拆成两只）、
-再看 palm/cont/wlvl/thumb 谁在卡。**现场包络**：双腕高差 ≤~0.02 归一化（480p 下约 10px）、
-食指指尖相触且等高、手在画面里尽量大（姿势缩到一半时的等效噪声 σ≈0.016，触发率掉到 ~62%）、
-倾角约 −25°~+42°（正负不对称来自图像 y 轴的 `indexTall/asym` 残余）。
-**手势外的兜底**：`tryManualClasp()`——长按「茈」开关 `CLASP_MANUAL_HOLD_MS 650ms` 或按 C 键，
-直接 `startClaspCast(now, true)`；手动触发的录音穿过后台静音开关（手动=用户的明确动作），
-释放锁照常设置（按住真契印时手动咏唱后仍需先松手才能再用手势发动）。
+- 無量空処的手势同样是「两指 + 拇指内扣」，但领域始终是**单手**、且不要求茈的枪形外张拇指，两者靠拇指内扣/外张区分。
 
 ## 6. 「赫」排斥 · 小红球场
 
@@ -452,16 +352,15 @@ burst 2.6，紫爆自身的 `peakBloom` 再叠上去。
   方向取预生成的 `purpleExplosionDirections`（均匀随机球面）——早期按
   `i` / `i*13 mod COUNT` 的确定性公式生成方向，20k 点被排成相关螺旋，画面上就是成串的点状「线条」。
   粒子颜色为暗紫 + 爆初白热（`dim` / `heat` 两级差异，`heat = 0.42·life²`），size 紫爆时 0.30→0.46：它们只是光里的火星。
-- **茈核爆光组** `PURPLE_BLAST`（短版投射命中与长版契印大爆炸共用）：四张加法 sprite
+- **茈核爆光组** `PURPLE_BLAST`（投射命中时触发）：四张加法 sprite
   `purpleBlastFlash/Core/Wash/Shock`，由纯函数 `purpleBlastLayout(ageMs, cfg)` 输出尺寸/透明度 +
   bloom/震动冲量——110ms 白热闪光（铺满全屏）→ 620ms 紫火球（白→紫冷却）→ 覆盖全帧的紫色洗光
   （`cover=2·半高·max(1,aspect)`，0.85 次幂慢衰减）→ 780ms 宽软冲击光带（带宽约为半径的 10%，
-  刻意不是细线）。bloom 峰值 `peakBloom 4.8`（长版 `longPeakBloom 6.0`）叠在技法基础 bloom 上；
-  长版 `longDurationMs 2900`，粒子场 1.6 s 结束后仍留约 1.3 s 紫色余晖。震动取
-  `max(shakeIntensity, blast.shake)`，长版尺寸 ×1.45。
+  刻意不是细线）。bloom 峰值 `peakBloom 4.8` 叠在技法基础 bloom 上；震动取
+  `max(shakeIntensity, blast.shake)`。
 - 茈的投射命中是**点爆炸**：`impactPurpleShot` 把 `purpleExplosionSourcePositions` 全写 `0.0001`（避免爆炸代码回退到目标形状），从世界 `(0,0,0)` 向外炸开。
 - 紫色系点云（主粒子场、茈蓄势球）统一贴 `redParticleTex`
-  柔光圆点：方点 + additive + bloom 会读成硬方块/碎线。契印的两颗球不是点云，是不透明着色器球壳（见 §5.4）。
+  柔光圆点：方点 + additive + bloom 会读成硬方块/碎线。
 - 爆炸结束后 `postExplosionNeutralMs 400` 强制 neutral；茈的爆炸时长 `purpleExplosionDurationMs = 1600ms`，1600 + 400 = 2s 冷却。
 
 ## 9. 环境尘埃（待机粒子 + 引/斥力）
@@ -489,7 +388,7 @@ burst 2.6，紫爆自身的 `peakBloom` 再叠上去。
 - 渲染器：`setPixelRatio(min(devicePixelRatio, 1.5))`，`EffectComposer` + `RenderPass` +
   `UnrealBloomPass(res, strength=1.5 基础, radius=0.4, threshold=0.85)`；每技法有 `baseBloomStrength`
   （blue 3.0、red 2.5、purple 4.0、void 2.0、flick 1.4），爆炸期间临时加；茈模式待机时 base 降到 0.35，让蓄势小球保持小而紧的紫光。
-- **`fieldIdle`**：`（契印尚未进入 burst/fade） || currentTech==='red' || （currentTech==='neutral' && now > neutralSettledAtMs && 无紫爆炸）`，
+- **`fieldIdle`**：`currentTech==='red' || （currentTech==='neutral' && now > neutralSettledAtMs && 无紫爆炸）`，
   或「無量空処 cinematic 的星星阶段（`hideField`）」→ 主粒子场 `particles.visible=false`，
   且跳过 20k 的 lerp/上传/旋转/爆炸计算。
   `neutralSettledAtMs = now + 700`（进入 neutral 后留 700ms 淡出时间）。**这是最大的性能闸门**。
@@ -499,14 +398,14 @@ burst 2.6，紫爆自身的 `peakBloom` 再叠上去。
 ## 11. 界面层
 
 - Win11 石墨 Acrylic（规范见 navi `skills/web-design.md`）：毛玻璃顶栏/侧栏、青蓝 `#66CCFF` 强调、噪点纹理。
-- 顶栏三段式（`grid-template-columns: 1fr auto 1fr`）：左上 `#menu-btn` 开合左侧栏 + `#start-btn`
-  摄像头启动按钮（见下方「启动门禁」）；正中央
-  `#technique-name` 用 22px 纯白字显示当前技法**原版名**（`updateState` → `setTechniqueName()`）：
+- 顶栏加高到 64px、三段式（`grid-template-columns: 1fr auto 1fr`）：左上 `#menu-btn` 开合左侧栏，
+  **红色「启动」胶囊按钮 `#start-btn` 靠中**（标题 `#ui h1` 右侧、左三分栏的右缘，见下方「启动门禁」）；
+  正中央 `#technique-name` 用 22px 纯白字显示当前技法**原版名**（`updateState` → `setTechniqueName()`）：
   術式順転「蒼」/ 術式反転「赫」/ 虚式「茈」/ 領域展開「無量空処」。`neutral` 时清空文字并加
   `.empty`（opacity 0），不再显示「通常状態」；蓄势中可带「· 構築中 / 射出 / 構え」后缀。
-- 右上 `#purple-hint` 一行提示（「点击开启虚式「茈」枪指模式」）+ `#purple-mode-btn` 模式开关（§5）。
-  开启时按钮外圈显示 2s 冷却进度、提示改为「已开启 · 点击关闭」；普通模式（含無量空処）时按钮静默。
-  双手契印不经按钮，状态名在 orbs/burst 期间都显示「虚式「茈」」，结束后清空。
+- 右上 `#camera-rail-btn`（相机图标，开合右侧拍摄栏）+ `#purple-hint` 一行提示（「点击开启虚式「茈」枪指模式」）
+  + `#purple-mode-btn` 模式开关（§5）。开启时按钮外圈显示 2s 冷却进度、提示改为「已开启 · 点击关闭」；
+  普通模式（含無量空処）时按钮静默。
 - 左侧栏 `#left-rail` 是一整块亚克力面板（`collapsed` 类做 translateX/opacity 过渡），顶部是三枚
   **小菜单标签** `.rail-tab`（`data-tab = main | guide | about`），下面三个 `.rail-panel` 互斥显示
   （`[hidden]` + `display:none!important`）：
@@ -520,19 +419,32 @@ burst 2.6，紫爆自身的 `peakBloom` 再叠上去。
   `setRailTab(name)` 校验名字后设 `railTab`、切 `.active`/`aria-selected`、隐藏其它面板；栏收起时点击标签
   会先展开。H 键走 `toggleGuideTab()`（指南 ⇄ 主菜单）。音乐、按键表、纯净模式、技法轮换、
   独立开场页入口、黒閃均已按主人要求删除。
+- **右侧栏（拍摄）** `#right-rail`：桌面 210px 窄栏，从上到下是摄像头下拉框 `.cam-select`
+  （`enumerateDevices`，权限拿到后才有设备名）、**切换摄像头**按钮 `.cam-switch`（`switchCameraDevice` 在
+  多个 deviceId 间循环，手机前/后/多摄都走这里）、大圆快门 `.shutter`、定时拍摄 0/3/5/10 秒 `.cam-timer`
+  （持久化 `sat0ru.captureTimer`）、提示 `.cam-note`。快门经 `requestCapture()`：倒计时 → 白色闪光
+  `#capture-flash` → `composeCaptureCanvas()` 合成**整屏 PNG**（cover 裁剪的镜像视频 + `output_canvas`
+  骨架 + 同步 `composer.render()` 后的 `renderer.domElement` 以 `screen` 混合），自动下载
+  `SAT0RU-<时间戳>.png`。摄像头未启动时点快门会抖动红色「启动」按钮提示。**点「启动」时左右两栏
+  自动收起**（`setCameraEnabled`），顶栏菜单/相机图标随时展开；点相机图标也能在未启动时收起本栏。
 - **启动门禁**：`cameraEnabled` 默认 `false`，`startCameraPipeline()` 只在顶部栏 `#start-btn` 按下时调用；
-  关掉走 `stopCameraPipeline()`（停 MediaPipe/摄像头、清追踪）。`updateStartButton()` 按 `cameraStatus`
-  更新标签与 `data-state`：「启动 / 启动中 / 等待追踪 / 追踪中 / 追踪异常 / 启动失败」，颜色从青蓝到
-  绿（追踪中）再到红（异常）；按钮是 `#ui` 里少数 `pointer-events:auto` 的元素。窄屏只留图标+短标签，
-  `#ui h1` 隐藏。
-- **移动端追踪加固**：`<video playsinline muted autoplay>`（iOS Safari 不静音内联就不自动播放，
-  视频停住 → MediaPipe 收不到帧）；`onFrame` 等 `videoWidth/Height` 就绪再发帧，逐帧 `try/catch`
-  且**永不 reject**（MediaPipe `Camera` 的 rAF 循环一旦 reject 一次就永久停）；启动后显式 `play()`，
+  关掉走 `stopCameraPipeline()`（停 MediaPipe/摄像头、清追踪、作废 `cameraSession`）。`updateStartButton()`
+  按 `cameraStatus` 更新标签与 `data-state`：「启动 / 启动中 / 等待追踪 / 追踪中 / 追踪异常 / 启动失败」，
+  红色胶囊底色 + 追踪中变绿 / 异常变暗红；按钮是 `#ui` 里少数 `pointer-events:auto` 的元素。
+  窄屏隐藏标题、保留图标+短标签。
+- **自有摄像头管线（取代 MediaPipe Camera util）**：`openCameraStream(deviceId)` 先用
+  `deviceId:{exact}`、失败再 `facingMode:'user'` 兜底；`startCameraPump()` 以串行 rAF 从
+  `<video>` 抽帧喂 `hands.send()`，`cameraSession` 令牌在换设备/停止时作废旧循环（MediaPipe Camera 的
+  rAF 循环一旦 reject 一次就永久停，且只支持 facingMode，无法列设备）。`cameraDeviceId` /
+  `sat0ru.cameraDevice` 记住上次摄像头；`refreshCameraDevices()` 在权限后与 `devicechange` 时刷新下拉框。
+  `<video playsinline muted autoplay>`（iOS Safari 不静音内联就不自动播放），启动后显式 `play()`，
   `visibilitychange` 回前台恢复播放。`trackFrames/trackLastResultMs/trackLastError` 供启动行与
   D 面板显示；看门狗 `TRACK_STALL_MS 20s` 无结果就报「追踪无输出」。
 - **首次进入教程**：`INTRO_PAGES = welcome, blue, red, purple, void`；`showIntroPage()` 切页、
-  `finishIntro()` 关闭并令 `introDone=true`（渲染循环在 `introDone` 前直接 return）。欢迎页含原作作者、
-  原项目、改版作者、隐私（本地推理、不上传）与素材来源/联系邮箱声明；四页教程图在 `assets/tutorial/`（本地）。
+  `finishIntro()` 关闭并令 `introDone=true`（渲染循环在 `introDone` 前直接 return）。
+  **欢迎页是上下堆叠的单列排版**（标题/说明 → 推荐环境 → 性能提醒 → 启动提示卡 → 作者与隐私），
+  四式教程页仍保持图左文右两栏。含原作作者、原项目、改版作者、隐私（本地推理、不上传）与素材来源/
+  联系邮箱声明，以及「启动后请保持摄像头清晰、光线充足」提示卡；四页教程图在 `assets/tutorial/`（本地）。
 - **自定义无量空处**：`voidEggEnabled`（默认关）+ `voidEggVersion`（1/2/3）；短版 `VOID_CINEMA` 播到
   `ringAtMs`（白环出现前）且 `hasVoidEggVideo()` 为真时 `openVoidEgg()`，全屏 `#void-egg` iframe
   自动播放所选 B 站视频。版本 1/2 的 URL 由 `buildVoidEggUrl()` 拼 bvid/cid；版本 3 用
@@ -541,7 +453,7 @@ burst 2.6，紫爆自身的 `peakBloom` 再叠上去。
   `b23.tv` 短链需要联网解析，直接拒绝并提示先展开链接；版本 3 没有链接时不切断动画。
   Esc/关闭按钮退出并清空 iframe；长版动画不受影响。这是页面唯一可能的外部请求，未开启时零外网。
 - `D` 面板显示 raw/smoothed 分数、`fps`、`camera`（状态 + frames + last + err）、`charge`、`blueStages`、
-  `bluePulse`、`gestureLock`、`cooldown`、`claspSig`（`pose/solo/wrist/delta`）。
+  `bluePulse`、`gestureLock`、`cooldown`。
 - 术式语音（V）：`voiceEnabled` 是**手势触发语音的总闸**（默认开）。关掉后 `playAudioClip(key)`
   对手势路径直接返回；左侧栏音频库的手动点击传 `manual=true`，不受影响（见 §11.1）。
 
@@ -556,8 +468,8 @@ burst 2.6，紫爆自身的 `peakBloom` 再叠上去。
 | `he-1` / `he-2` | `audio/he-1.mp3` / `he-2.mp3` | 任一赫手势进入满 1 秒随机播一条（`redEnteredAtMs` 由 `updateState` 写入，每次保持一次） |
 | `void` | `audio/void.mp3` | 普通無量空処保持满 1 秒播单人版；长版模式跳过 |
 | `void-long` | `audio/void-long.mp3` | 长版手势满 1 秒（领域展开）时播放（31.164s）；8 秒等待期间继续播，cinematic 启动不重播 |
-| `purple` | `audio/purple-short.mp3` | 茈按钮模式 `firePurpleCharge` 发射瞬间 |
-| `purple-clasp` | `audio/purple-clasp.mp3` | **契印发动即播**（11.572s 咒词：術式順転「蒼」→術式反転「赫」→虚式——「茈」；`voiceShoutMs 10750` 落在「茈」上）；同时留在音频库一行、在长音频预取列表里 |
+| `purple` | `audio/purple-short.mp3` | 茈按钮模式 `firePurpleCharge` 发射瞬间；1.985s，喊声起点 1.400s；与 `purple-long` 随机二选一 |
+| `purple-long` | `audio/purple-long.mp3` | 茈按钮模式发射瞬间（与 `purple` 随机二选一，`pickTechniqueVoice` 防死板交替）；3.251s，喊声起点 2.220s |
 | `fail` | `audio/fail.mp3` | **只在音频库手动点击**，不接任何手势（1.46s 源素材转 160k MP3） |
 | `creed` | `audio/creed.mp3` | 同上（3.46s 源素材） |
 
@@ -572,9 +484,13 @@ burst 2.6，紫爆自身的 `peakBloom` 再叠上去。
   与「■ 停止」文案。
 - **自动播放解锁**：浏览器要求用户手势后才能出声，`primeAudio()` 在首次 `pointerdown`/`keydown`
   （`{once:true}`）把每条轨道静音试播再暂停（正在播放的那条不复位），之后手势触发就能直接出声。
+- **随机不交替**：赫与茈共用 `pickTechniqueVoice(keys, state, r)`——普通随机抽一条，但若这次会抽到
+  上上次那条、而上上次与上次不同（即刚形成 A-B-A），就换成另一条；状态 `prev/prevPrev` 分开记
+  （`heVoiceState` / `purpleVoiceState`）。结果是允许 A-A、A-B-B 这类连续重复，只禁止刻板的 A-B-A-B。
+  回归用注入的 `r` 确定性地断言整段序列。
 - 已知取舍：手机静音键/系统音量仍会压掉声音；`play()` 被策略拒绝时静默失败（catch 掉，不打断画面）。
 
-**释放音效已删除**：早期版本用 WebAudio 合成过苍/茈/契印的释放音效，主人明确那是误解——
+**释放音效已删除**：早期版本用 WebAudio 合成过苍/茈的释放音效，主人明确那是误解——
 「音效开关」本意是**术式语音（五条悟的声音）的总开关**。合成音效、`sfxEnabled` 与设置里的 SFX 行
 全部移除；现在设置里只有「术式语音 · Voices」（`voiceEnabled`）。
 
@@ -616,7 +532,7 @@ burst 2.6，紫爆自身的 `peakBloom` 再叠上去。
 | `blue` | 術式順轉『蒼』 | `theme-blue`（冰蓝字 + 蓝辉光） |
 | `he-1` / `he-2` | 術式反轉『赫』 | `theme-red` |
 | `void` / `void-long` | 領域展開『無量空處』 | `theme-void` |
-| `purple` / `purple-clasp` | 虛式『茈』 | `theme-purple` |
+| `purple` / `purple-long` | 虛式『茈』 | `theme-purple` |
 
 - **只跟语音走，不跟手势走**：字幕在 `playAudioClip()` 里启动——
   `audio.play()` 成功后的 `.then()` 才调 `showTechniqueSubtitle()`。
@@ -658,7 +574,7 @@ burst 2.6，紫爆自身的 `peakBloom` 再叠上去。
 | `BLUE_SEQ.openFrames` | 苍起算帧数 | 3 | 先连续 3 帧 isOpen 才开始计时（帧 ≈ 33ms） |
 | `BLUE_SEQ.animMs/cooldownMs` | 释放演出/锁 | 2500/2000ms | |
 | `VOICE_HOLD_MS` | 术式语音门槛 | 1000ms | 苍/赫/普通無量空処保持满 1 秒播一次；见 §11.1 |
-| `AUDIO_TRACKS` | 本地音频清单 | 9 条 | 苍/赫×2/無量空処×2/茈短/契印 + 失败/校训（后两条只手动点）；左侧栏与语音触发共用 |
+| `AUDIO_TRACKS` | 本地音频清单 | 9 条 | 苍/赫×2/無量空処×2/茈短/茈长 + 失败/校训（后两条只手动点）；左侧栏与语音触发共用 |
 | `voiceEnabled` | 术式语音总闸 | 开 | 手势触发语音全静音；音频库手动点击传 `manual=true` 不受影响 |
 | `SUBTITLE_CALL_OUTS` | 字幕文案表 | 4 组 | key → 前缀 + 『技名』 + 配色主题；见 §11.2 |
 | `SUBTITLE_FADE_IN_MS` / `SUBTITLE_FADE_OUT_MS` | 字幕进场/淡出 | 320 / 480ms | 淡出被 `subtitleTiming()` 收到 clip 末尾 |
@@ -675,19 +591,16 @@ burst 2.6，紫爆自身的 `peakBloom` 再叠上去。
 | `CHARGE.flingRunFrames` | 甩出连帧 | 2 | 至少 2 个连续快帧（抬高误触门槛） |
 | `CHARGE.flingMaxSampleGapMs` | 甩出采样间隔上限 | 120ms | 超过即视为追踪断点，清空连击 |
 | `TECH_COOLDOWN_MS` | 全局冷却 | 2000ms | 任何术式触发后 |
-| `PURPLE_CAST.*` | 茈模式 | 见 §5 | poseHold 8 帧 + 220ms / armMs 260ms / push 4 采样 + 130ms + 0.28 + 2.0/s / grace 280ms / readyGrace 500ms / snapWindow 500ms / snapJump 0.15 / 跟手 90ms / 飞行 380ms / 冷却 2000ms |
+| `PURPLE_CAST.*` | 茈模式 | 见 §5 | poseHold 8 帧 + 220ms / armMs 260ms / push 4 采样 + 130ms + 0.28 + 2.0/s / grace 280ms / readyGrace 500ms / snapWindow 500ms / snapJump 0.15 / 跟手 90ms / 飞行 380ms / 悬停至喊声 / 冷却从爆点 2000ms |
 | `PURPLE_ORB_COUNT` | 茈小球粒子数 | 700 | 8% 核 / 58% 环 / 34% 雾 |
-| `CLASP_CAST.*` | 双手契印 | 见 §5.4 | 仅紫模式；**≥3 帧真双手指纹落在自适应密集窗内**（窗 = clamp(5×结果间隔EMA, 250, 600)ms，≥20fps 恒 250ms；≤450ms 间隔内还需 ≥5 帧 / ≥150ms）、只在姿势帧发动、松手 400ms 才能重发；`wristGap 0.25–1.5`、`indexGap≤0.60`、`indexLevel≤0.50`、`fingerAsym≥0.50`、`indexTall≥1.4`、`ringReach≤0.90`、`pinkyReach≤0.65`、`interlaceContact≤0.32`、`palmRatio≤1.45`、`wristLevel≤0.80`、`shapeDelta≥0.55`、两食指不得交叉成 X、不查左右手标签；出现 650 / 靠拢随录音拉长（≥900）/ 融合 650 / 录音「茈」10750ms 爆发（紫爆长版到 13650）/ 收尾到 14950ms；冷却 2000ms；手动兜底：长按「茈」650ms / C 键 |
-| `CLASP_CAST.orbRadiusFraction` / `sideFraction` / `mergeSideFraction` / `mergeScale` / `seamFloor` | 契印球构图 | 0.36 / 0.60 / 0.14 / 1.35 / 0.65 | 球半径占半宽比（直径 ≈ 画面高 0.6）/ 出场中心距 / 融合中心距 / 融合膨胀 / 纯重叠的界面亮度 |
-| `CLASP_CAST.ringRadiusFractions` / `ringTilts` / `ringSpins` / `ringZClamp` | 陀螺环 | 0.50,0.36,0.62 / 0.72,-0.55,0.95 / 0.9,-1.25,0.62 / 0.34 | 半径 / 倾斜 / 自旋 / z 夹取（防点精灵变大方块） |
-| `CLASP_CAST.shockMs` / `shockMaxFraction` | 冲击波 | 900ms / 1.08 | 生命周期 / 扩到半宽的倍数 |
 | `RED_BALL` | 赫小球 | 1500 颗 / 半径 4.6 | 17% 外圈火星；`spin 0.85`、呼吸 7%；`redBallVisual` 燃尽包络；赫全程 20k 主场熄灯 |
 | `VOID_CINEMA` | 無量空処开场动画 | 见 §7.4 | hold 3000 / 黑幕 600 / 成型 400+2200 / 换环 4000+1000 / 黑幕保持 10000 / 黑幕淡出 1500 / 环停留 800 / 环淡出 1800 / 全 18100ms |
 | `VOID_CINEMA_LONG` | 长时间无量空处 | 见 §7.5 | hold 1000（同帧起长语音）/ **等待 8000** / 黑幕淡入 1500 / 黑幕保持 24000 / 黑幕淡出 2000 / 环淡出 3000 / 动画全 33800ms（从黑幕算）；语音 `audioMs` 31164ms（先结束） |
 | `VOID_STREAK_COUNT` | 开场流星数 | 1200 | 2400 顶点 LineSegments，中心 0、scale 0.8 |
 | `TUNING.purpleExplosionDurationMs` | 紫爆时长 | 1600ms | 茈命中/紫场共用；1600+400=2s |
 | `TUNING.purpleExplosionMaxDistance` | 火星外飞距离 | 82 | 光组才是主体，粒子只做火星 |
-| `PURPLE_BLAST` | 茈核爆光组 | 见 §8 | 短版 1600ms / bloom 峰值 4.8；长版 2900ms / ×1.45 / 6.0；闪 110 / 火球 620 / 洗光入场 150 / 冲击带 780 |
+| `PURPLE_VOICES` | 茈双语音时间轴 | 见 §5.1 | `purple` 喊声 1400ms / 时长 1985ms；`purple-long` 2220 / 3251ms；发射即播，爆点 = `fireMs + shoutMs` |
+| `PURPLE_BLAST` | 茈核爆光组 | 见 §8 | 1600ms / bloom 峰值 4.8；闪 110 / 火球 620 / 洗光入场 150 / 冲击带 780 |
 | `TUNING.postExplosionNeutralMs` | 爆后 neutral 锁 | 400ms | 1600+400=2s |
 | 枪形阈值（赫） | `fingerGap<0.065` `thumbGapRatio>0.75` | `computeFrameScores` 内 | |
 | 红点外推 | `min(9, max(3, 指节长*0.9))` | | ≈5~10cm |
@@ -712,14 +625,11 @@ burst 2.6，紫爆自身的 `peakBloom` 再叠上去。
   一次点击或按键解锁自动播放（`primeAudio`）。
 - **無量空処的食中指交叉不被 MediaPipe 解析**（扫描见 §7.1）：不要试图用「交叉」判定，用拇指内扣；
   如果用户拇指只内扣到一半（`thumbGapRatio` 0.75~0.85），会落在赫枪形里，表现为展开领域失败。
-- **双手契印必须真的双手成对**：MediaPipe 在扣合姿势下经常只认出其中一只手（用户照片里也如此）。
   单手帧只能保温连击、**永远不单独发动**——必须凑满 ≥4 帧真双手指纹，代价是掉手严重时要保持得更久一点。
   间距/形状阈值调大更敏感、调小更防误触。
-- **契印没有「交叉」正判据**：MediaPipe 解析不了十指真正的交叉，判据是**互相印证的一组成对指纹**
   （每只手的掌心系收拢量 + 食指尖距/等高 + 中无名小指错位 + 腕相对布局差 + **交织接触**），
   再加 antiCross 反问「两食指是不是交叉成了 X」直接否决。双掌合十、上下叠手、各自蜷拳的「合掌」、
   一远一近、一只张开另一只转 30° 对齐指尖、同标签/带偏移的重复检测、单手张开手，回归里都有专项负例。
-- **契印的噪声设计点是 σ≤0.008**（2026-11-29 以真实 fixture + 救援后的最终阈值重扫）：σ=.004 单帧
   通过率 98.4%、σ=.006 85.1%、**σ=.008 60.8%（放松 palm/contact 后 74.9%）**、σ=.012 23.7%；
   实测相邻帧抖动约 0.0024，设计点仍有 3 倍余量。注意旧文档「σ=.005 通过率 99%」是 v1 判据时代的数字，
   与现行交指纹判据不符。抖动变大时**2 帧关键点 EMA（α=0.5）已在方案评审中被否决**——它会把静态换帧
@@ -730,8 +640,8 @@ burst 2.6，紫爆自身的 `peakBloom` 再叠上去。
   最好重新拍一段 1–2 秒的双手保持序列再校准。
 - **甩出释放有误判余量**：`flingMinSpeed 1.4` / `flingMinDisplacement 0.08` 是 2D 手速代理，
   逆光、快速转身或追踪抖动时可能提前放掉；收紧就调高速度/位移，放宽就调低（横向慢移仍只跟手）。
-- `logic-test.html` 是生成物，不入库；改了 `index.html` 之后必须重新生成。回归共 **319 项断言**
-  （含苍/赫/赫激发与燃尽/苍赫無量空処语音/茈/双手契印指纹判定与语音时间轴/無量空処开场动画/长时间无量空处/三菜单/音频库 9 条/
+- `logic-test.html` 是生成物，不入库；改了 `index.html` 之后必须重新生成。回归共 **269 项断言**
+  （含苍/赫/赫激发与燃尽/苍赫無量空処语音/茈双语音与悬停爆点/语音随机不交替/無量空処开场动画/长时间无量空处/三菜单/音频库 9 条/
   术式语音总闸/**术式字幕**（繁体文案、只随播放中的 clip 出现、时长与音频一致、無量空処到黑幕前收）/
   小红球/弯指不武装/握拳与甩出释放/掉手不误触赫/顶部启动按钮/自定义无量空处版本与链接解析/关于鸣谢/
   **中英双语**（默认中文、静态与动态区域、语言持久化、英文下技法名仍繁中、切换中不打断术式）/
@@ -749,7 +659,8 @@ burst 2.6，紫爆自身的 `peakBloom` 再叠上去。
 | `smoothScores` / `pickGestureFromScores` | EMA + 进入/保持/切换裁决 |
 | `setPurpleMode` | 「茈」模式开关（苍/赫旁路、按钮状态） |
 | `updatePurpleMode` | 茈的枪形/捏合蓄势、前推/拇指外弹（拇指内扣→外张跳变）/指尖 flick 发射、冷却 |
-| `firePurpleCharge` / `impactPurpleShot` | 射出与中心点爆炸 |
+| `firePurpleCharge` / `impactPurpleShot` | 发射（选双语音、写 `impactAtMs`）与喊声瞬间的中心点爆炸（写 2s 冷却） |
+| `pickTechniqueVoice` | 赫/茈共用的随机选语音：禁止刻板 A-B-A-B，允许连续同一条 |
 | `updatePurpleButton` | 按钮 2s 冷却环 |
 | `commitTransition` | 切换时起算 2s 冷却 |
 | `updateState` | 技法 → 顶部状态名/配色/bloom/目标状态；neutral 700ms 后触发 fieldIdle |
@@ -764,19 +675,13 @@ burst 2.6，紫爆自身的 `peakBloom` 再叠上去。
 | `updateTechniqueVoices` | 每帧检查语音门槛：赫/無量空処 1 秒保持、苍构筑后 2 秒延迟 |
 | `fillOrbPositions` | 每帧重算 4000 点构筑球 |
 | `fillPurpleOrbPositions` | 每帧重算 700 点茈小球（只有雾层拖尾） |
-| `claspPoseInfo` / `claspInterlaceInfo` / `updateClaspDetection` | 双手契印的成对指纹判定与短窗口连击累积（单手帧只保温） |
-| `claspPalmReach` / `claspIndexUpShape` | 掌心坐标系的手指收拢量（环/小指）与每只手的食指竖起 + 拇指内扣判据 |
-| `startClaspCast` / `updateClaspCast` / `impactClaspCast` | 契印短版状态机（orbs/burst/fade）、中心紫色爆炸 + 核爆光组、2s 冷却 |
-| `claspOrbLayout` / `claspBloomStrength` | 两球位置/半径/融合度/界面强度（纯函数，回归直接断言）、分阶段 bloom |
-| `makeClaspOrb` / `CLASP_ORB_VERT` / `CLASP_ORB_FRAG` | 气体巨星球壳的建造与着色器（湍流带纹、品红界面、接触缝） |
-| `claspRedHalo` / `claspBlueHalo` / `claspMergeWash` / `claspMergeCore` / `claspHaloTex` / `claspMergeTex` | 契印球光晕与融合界面的加法 sprite |
-| `claspOpenHandShape` / `claspShapeDelta` | 单手保温用的宽「张开手」判据（四指 up + 拇指内扣）与「同一只手被识别两次」的腕相对形状差守卫 |
-| `claspVoiceLevel` / `CLASP_VOICE_ENV` | 录音响度包络（50ms 一格）采样，驱动光晕/界面/bloom |
-| `startCameraPipeline` / `stopCameraPipeline` / `setCameraEnabled` / `updateStartButton` | 启动门禁：只有顶部栏按钮按下才建 MediaPipe/摄像头；标签/颜色反映追踪状态 |
+| `startCameraPipeline` / `stopCameraPipeline` / `setCameraEnabled` / `updateStartButton` | 启动门禁：只有顶部栏按钮按下才建 MediaPipe/摄像头；标签/颜色反映追踪状态；启动时收起左右两栏 |
+| `openCameraStream` / `startCameraPump` / `cameraSession` | 自有摄像头管线：按 deviceId 开流（facingMode 兜底）、串行 rAF 拉流、换设备时作废旧循环 |
+| `refreshCameraDevices` / `switchCameraDevice` / `saveCameraDevice` | 权限后枚举设备名、在多摄像头间循环、记住上次设备（`sat0ru.cameraDevice`） |
+| `requestCapture` / `composeCaptureCanvas` | 定时/即时拍摄：倒计时、白闪、镜像视频+骨架+当帧粒子合成 PNG 并自动下载 |
 | `showIntroPage` / `finishIntro` / `initIntro` | 首次进入的五页教程弹窗与 `introDone` 闸门 |
 | `buildVoidEggUrl` / `openVoidEgg` / `closeVoidEgg` / `setVoidEggEnabled` / `setVoidEggVersion` | 自定义无量空处：到点切 B 站 iframe、版本与清理 |
 | `parseBilibiliShareUrl` / `hasVoidEggVideo` / `saveVoidEggCustom` / `updateEggPanel` | 版本 3：解析粘贴链接（BV/av/集数）、判断是否有片可播、localStorage 持久化与面板渲染 |
-| `fillClaspOrbPositions` | 每帧重算左右两颗粒子球（2400 ×2） |
 | `animate` | 每帧主循环：fps、主粒子场、构筑球、**尘埃**、爆炸、震动、合成器 |
 | `getRed` 等 `get*` | 各技法的 20k 目标形状函数（现在只有 red/void/purple/blue 四个） |
 | `getVoid` | 無量空処的白环 + 蓝色球壳目标形状 |
@@ -786,7 +691,7 @@ burst 2.6，紫爆自身的 `peakBloom` 再叠上去。
 - **静态标记**：`data-i18n`（textContent）、`data-i18n-html`（innerHTML，用于含 `<strong>`/`<code>` 的文案）、`data-i18n-attr="attr:key,attr:key"`（属性，如 `alt`、`title`、`aria-label`）。切换语言时 `sat0ruApplyStaticI18n()` 重新应用全部标记。
 - **插值**：`sat0ruT(key, vars)` 替换 `{name}`；例如页脚 `intro.foot.mid` 用 `{page}`/`{tech}`，蛋面板已保存提示用 `{video}`，设置项用 `{version}`。
 - **module 接缝**：`const t = (key, vars) => window.sat0ruT(key, vars)`；`setLanguage(next, persist)` 调 `window.sat0ruSetLang()` 后重渲染动态区（`buildGuide()`、`buildAudioLibrary()`、`updateKeybindMenu()`、`updateEggPanel()`、`updatePurpleHint()`、`showIntroPage(introPage)`、`updateStartButton()`、`setRailOpen()`）并同步所有 `[data-lang]` 的按下态。`setLanguage` 不碰 `updateState`/`currentTech`，所以切换语言不会打断进行中的术式。
-- **动态内容**：指南是 `GUIDE_GOJO_ZH` / `GUIDE_GOJO_EN` 两份行数组，`getGuide()` 按当前语言返回（`tech` 标签用 `Construct/Release/Form/Deploy/Launch/Auto`）；音频标签由 `audioLabel(track)` 从 `labelKey` 取，技名部分在两种语言下都是繁中（英文只换 ` · I/II/Solo/Long/Short/Two-Hand Clasp` 等后缀）。
+- **动态内容**：指南是 `GUIDE_GOJO_ZH` / `GUIDE_GOJO_EN` 两份行数组，`getGuide()` 按当前语言返回（`tech` 标签用 `Construct/Release/Form/Deploy/Launch/Auto`）；音频标签由 `audioLabel(track)` 从 `labelKey` 取，技名部分在两种语言下都是繁中（英文只换 ` · I/II/Solo/Long/Short` 等后缀）。
 - **永不翻译**：`updateState()` 里的技法名、顶栏 `#technique-name`、`SUBTITLE_CALL_OUTS` 术式字幕、`INTRO_TECH_LABELS`（教程页脚的 蒼/赫/茈/無量空処）、控制台日志，以及 `<h1>呪術廻戦 / Domain Expansion</h1>`。顶栏「茈」按钮的 `title` 也只是技名，保持中文。
 - **入口**：欢迎页 `#intro-lang`（中文 / English）与左侧栏 `#lang-row`（中 / EN）；两处共用 `data-lang` 委托，选择写入 localStorage。
 - 新增文案时两份字典都要加；只加中文会在英文界面回退到中文（`sat0ruT` 的兜底行为）。
@@ -796,7 +701,7 @@ burst 2.6，紫爆自身的 `peakBloom` 再叠上去。
 **首屏目标**：不碰音频、不下载教程图、不下载 MediaPipe，只加载 HTML + three.js + 字体。
 
 - **教程图**：`<img data-src="/assets/tutorial/*.webp" width height>` 没有 `src`；`showIntroPage()` 调 `loadIntroImage(name)`，轮到该页才把 `data-src` 提升为 `src`。四张图由 Pillow 从原 JPG 转成 WebP（900px 长边、quality 80，合计约 376 KB，原 JPG 约 820 KB）。`finishIntro()` 空闲时再预热一遍（通常已在缓存）。
-- **音频**：9 个 `<audio preload="none">`。`primeAudio()` 在首次 pointerdown/keydown 静音试播：桌面只预热短音频（`LONG_AUDIO_KEYS` 之外的 7 条），iOS/Safari 则必须把 9 条都在同一个手势内 muted 试播，否则元素会保持锁定。`ensureLongAudio(key)` 在真正播放长音频（`void-long`、`purple-clasp`）时把该元素设为 `preload="auto"` 并 `load()`；`play()` 因数据未到而 reject 时记入 `pendingAudioRetry`，下一次 pointerdown 重试一次；
+- **音频**：9 个 `<audio preload="none">`。`primeAudio()` 在首次 pointerdown/keydown 静音试播：桌面只预热短音频（`LONG_AUDIO_KEYS` 之外的 8 条），iOS/Safari 则必须把 9 条都在同一个手势内 muted 试播，否则元素会保持锁定。`ensureLongAudio(key)` 在真正播放长音频（`void-long`）时把该元素设为 `preload="auto"` 并 `load()`；`play()` 因数据未到而 reject 时记入 `pendingAudioRetry`，下一次 pointerdown 重试一次；
   重试走 `playAudioClip()`，因此仍受术式语音总闸、独占播放（暂停其他 clip）、音频库行状态与字幕约束，
   语音已关时该次重试直接丢弃。教程关闭后 `prefetchLongAudio()` 用 `requestIdleCallback`（兜底 3s）预取两条长音频，iOS 跳过。`window.__sat0ruAudioState()` 暴露 `{primed, prefetched}` 供回归/调试。
 - **MediaPipe**：`MEDIA_PIPE_SCRIPTS`（camera_utils / hands / drawing_utils）不在 `<head>`。`loadMediaPipeScripts()` 幂等串行注入（带 `data-mediapipe`），`startCameraPipeline()` 在 `cameraStarting = true` 后 `await` 它；失败会清空 promise 以便下次「启动」重试，脚本加载期间关掉开关会在 `new Hands` 前返回。教程关闭后空闲 `prefetchMediaPipeScripts()` 只插 `<link rel=prefetch as=script>`，不下载 wasm/模型（模型仍只在启动摄像头后按 `locateFile` 拉取）。
