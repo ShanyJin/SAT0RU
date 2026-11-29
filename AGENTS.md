@@ -15,9 +15,13 @@
   （`redBurnLayout`，220ms，无余烬、不淡化）；
   持续场是独立**小红球**（`RED_BALL`，1500 颗、半径 4.6 + 少量外圈火星），共享 2 万颗大场在赫全程熄灯
   （不插值、不上传属性，性能优先）；**结束后不回中**——打到哪里就停在哪里；
-  任一赫手势保持 1 秒随机播放一段赫语音（`audio/he-1|2.mp3`，每次保持一次；两条随机但**不会死板 A-B-A-B 交替**，允许连续同一条，`pickTechniqueVoice`）
+  任一赫手势保持 1 秒随机播放一段赫语音（`audio/he-1|2.mp3`，每次保持一次；两条随机但**不会死板 A-B-A-B 交替**，允许连续同一条，`pickTechniqueVoice`）；
+  **术式持有期间换手势不打断也不切换**：红球在场时比出無量空処手印不会抢走赫，只有松开成无术式姿态（张开/握拳，200ms）或丢手（650ms）才释放，
+  释放后留 180ms 中性停留再让别的术式进场（`HOLD`、`holdPresenceRed/holdPresenceVoid`）
 - **領域展開「無量空処」**（领域）：**只用单手**，食指+中指并拢/交叉、拇指**内扣** → 白环 + 蓝色星云场；
   保持手势维持，松手退场（主要靠拇指内扣与赫枪形区分）；比出满 1 秒播单人版语音；
+  **领域场在场时换手势不抢断**（竖食指不会把领域顶成赫，只有松手才退场）；**定格 3 秒只在比着手印时计时**——
+  换成赫手势/放下时倒计时暂停，回到手印续计，不会被 17–34 秒动画吞掉；
   **定格 >3 秒**自动播开场动画（旧 PR #7 的流星宇宙移植进主场景，删标题/按钮，结尾换成本作白环粒子场；
   环出现后黑幕再保持 10 秒，随后黑幕先淡出、背景透明环还在，最后环淡出；一次保持只播一次）；
   左侧栏「长时间无量空处」开关打开后：手势满 1 秒：展开领域并**立即播 31 秒长语音**；
@@ -45,7 +49,7 @@
   （默认开，关掉后苍/赫/無量空処/茈 全部静音），音频库手动点击不受影响；失败 / 校训两条只手动点击、不接任何手势
 - **右侧栏（拍摄）**：窄栏（桌面 210px），从上到下是摄像头下拉框（`enumerateDevices`，按设备名显示）、
   **切换摄像头**按钮（在多个摄像头间循环，手机前/后/多摄都走这里）、大圆快门、定时拍摄 0/3/5/10 秒、
-  提示文字；快门拍下的是**整屏合成 PNG**：镜像摄像头 + 手部骨架 + 当帧粒子（three 重新渲染后 screen 混合），
+  提示文字；快门拍下的是**整屏合成 PNG**：contain 信箱化（不裁切）的镜像摄像头 + 手部骨架 + 当帧粒子（three 重新渲染后 screen 混合），
   自动下载 `SAT0RU-<时间戳>.png`，带白色快门闪光；摄像头未启动时点快门会抖动「启动」按钮提示。
   **点「启动」时左右两栏都会自动收起**，顶栏菜单/相机图标可随时展开；点顶栏相机图标也能在未启动时收起本栏
 - **自定义无量空处**（彩蛋，默认关闭）：设置里选版本 1/2/3；打开后下方有「说明 ▾」小箭头、
@@ -92,7 +96,7 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
    （`git@github.com:ShanyJin/SAT0RU.git`）。部署密钥 `~/.ssh/sat0ru_deploy`（只读公钥可公开，
    **私钥一律不入库**），本仓库的 `core.sshCommand` 已指向它。
 2. **一切改动集中在 `index.html`**（单文件应用）；工具在 `tools/`；别拆散。
-3. **改识别/阈值后必须跑全量无摄像头回归（当前 272 项）**（`docs/TESTING.md` 有完整命令），跑完再交付。
+3. **改识别/阈值后必须跑全量无摄像头回归（当前 282 项）**（`docs/TESTING.md` 有完整命令），跑完再交付。
 4. **视觉验收用 Xvfb + 有头 Firefox**（无头 Firefox 建不出 WebGL）；临时验证文件不留在仓库。
 5. **镜头前工具**：改动要保证粒子运动可读、帧率优先（软件渲染下会掉到 1–3fps，只能定性判断）。
 6. 密钥/口令一律不入库。
@@ -122,7 +126,9 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
   构筑后语音延迟 → `BLUE_SEQ.voiceDelayMs`（2 秒）；释放分支 → `CHARGE.fistFrames`（握拳）、
   `CHARGE.flingMinSpeed/flingMinDisplacement/flingRunFrames/flingMaxSampleGapMs`（甩出）、`updateBlueCharge` 的 fling 块
 - 赫的手势/锚点 → `gunForm`、`redAnchor`（含 `aimX/aimY` 手腕→指尖方向）、`redFollow`；悬停距离 →
-  `RED_HOLD.gapMin/gapMax/gapScale`（13 单位，让红球离开指尖）；语音 → `VOICE_HOLD_MS`、`updateTechniqueVoices`、
+  `RED_HOLD.gapMin/gapMax/gapScale`（`gapMax 13` 单位，让红球离开指尖）；术式持有锁 → `HOLD`（`poseReleaseMs/lostReleaseMs/releaseDwellMs`）、
+  `holdPresenceRed/holdPresenceVoid/holdPresenceHandsLost`、`lastHoldPresenceMs`、`holdReleaseDwellUntilMs`、
+  `holdReleaseDwellTech`、`pickGestureFromScores` 里的持有/释放分支、`voidCinemaPauseAtMs`（没比手印时暂停定格计时）；语音 → `VOICE_HOLD_MS`、`updateTechniqueVoices`、
   `redEnteredAtMs`（`updateState` 写入）、`audio/he-1|2.mp3`
 - 赫的激发/释放 → `RED_CAST`、`redCast`、`redBurn`、`redCastLayout`、`redBurnLayout`、`startRedCast`、`startRedBurn`；
   释放即「球快速缩成一点再消失」→ `redBurnLayout` 的 `ballScale=(1-t)²` / `ballAlpha=(1-t)^0.7`（`burnMs 220`）；
@@ -179,7 +185,7 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
   `saveCameraDevice`、`refreshCameraDevices`（`enumerateDevices`，权限后才有设备名）、`switchCameraDevice`、`devicechange`、
   `sat0ru.cameraDevice`（localStorage）；`MEDIA_PIPE_SCRIPTS` 只剩 hands.js + drawing_utils.js 两个脚本
 - 拍摄/定时/下载 → `requestCapture()`、`captureTimer`（0/3/5/10 秒，`sat0ru.captureTimer`）、`capture-countdown`、
-  `capture-flash`、`composeCaptureCanvas`（cover 裁剪的镜像视频 + `output_canvas` 骨架 + `composer.render()` 后的
+  `capture-flash`、`composeCaptureCanvas`（contain 信箱化的镜像视频 + `output_canvas` 骨架 + `composer.render()` 后的
   `renderer.domElement` screen 混合）、`SAT0RU-<时间戳>.png` 自动下载
 - 启动门禁/首次教程 → `cameraEnabled`、`cameraStarted`、`startCameraPipeline`、`stopCameraPipeline`、
   `updateStartButton`、`#start-btn`、`INTRO_PAGES`、`showIntroPage`、`finishIntro`、`initIntro`、`introDone`、`#intro-modal`、`#settings-list`、
@@ -192,5 +198,5 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
 
 ## 交付习惯
 
-- 改完：重建回归 → 272/272 PASS →（涉及视觉就）截图验 → 提交 → 汇报做了什么/没动什么/风险点。
+- 改完：重建回归 → 282/282 PASS →（涉及视觉就）截图验 → 提交 → 汇报做了什么/没动什么/风险点。
 - 提交信息中文、`feat:/fix:` 前缀，末尾带 `Co-Authored-By` 行。

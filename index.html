@@ -20,12 +20,15 @@
 
         body { margin: 0; overflow: hidden; height: 100vh; height: 100dvh; background: var(--bg-base); color: var(--text-primary); font-family: var(--font); -webkit-text-size-adjust: 100%; touch-action: manipulation; }
 
-        /* Camera stage: feed and particles share one full-bleed layer. */
-        .input_video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: .92; z-index: 0; background: var(--bg-base); }
+        /* Camera stage: feed and particles share one full-bleed layer. The feed is never
+           cropped — object-fit: contain letterboxes it (page-coloured bars) so the whole
+           frame stays visible; handPointToWorld() mirrors this same fit when mapping
+           landmarks into the scene, and composeCaptureCanvas() does it again for photos. */
+        .input_video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); opacity: .92; z-index: 0; background: var(--bg-base); }
         .stage-shade { position: fixed; inset: 0; z-index: 1; pointer-events: none;
             background: linear-gradient(to bottom, rgba(18,18,20,.55), rgba(18,18,20,.12) 140px, rgba(18,18,20,0) 320px),
                         radial-gradient(ellipse at center, rgba(18,18,20,0) 55%, rgba(18,18,20,.42) 100%); }
-        #output_canvas { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); z-index: 2; pointer-events: none; }
+        #output_canvas { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); z-index: 2; pointer-events: none; }
         /* Black stage for the 無量空処 cinematic: above the camera, below the WebGL canvas. */
         #void-cinema { position: fixed; inset: 0; z-index: 1; background: #000; opacity: 0; pointer-events: none; }
         #three-canvas { position: fixed; inset: 0; z-index: 3; mix-blend-mode: screen; pointer-events: none; }
@@ -2021,6 +2024,18 @@
     function maybeTriggerVoidCinematic(nowMs) {
         if (MODE !== 'gojo' || voidCinematic || voidHoldAwarded || forcedTech) return;
         if (currentTech !== 'void') return;
+        // The 定格 cinematic only clocks while the void sign is actually held. Switching
+        // to another technique's sign leaves the field standing (hold lock) but pauses
+        // this clock, so a raised index can never be swallowed by a 17–34 s animation;
+        // returning to the sign resumes from the frozen remainder.
+        if (!holdPresenceVoid) {
+            if (voidCinemaPauseAtMs === 0) voidCinemaPauseAtMs = nowMs;
+            return;
+        }
+        if (voidCinemaPauseAtMs > 0) {
+            voidEnteredAtMs += nowMs - voidCinemaPauseAtMs;
+            voidCinemaPauseAtMs = 0;
+        }
         const useLong = voidLongMode;
         const C = useLong ? VOID_CINEMA_LONG : VOID_CINEMA;
         const triggerAtMs = voidEnteredAtMs + C.holdMs + (C.startDelayMs || 0);
@@ -2246,18 +2261,22 @@
     }
 
     function handPointToWorld(nx, ny) {
-        // The feed is displayed mirrored (selfie) and object-fit: cover crops part of the frame,
-        // so map the landmark through the visible source rect before converting to world space.
+        // The feed is displayed mirrored (selfie) and object-fit: contain letterboxes it
+        // inside the viewport — the whole frame stays visible, bars included. Map the
+        // landmark through that displayed box (not the viewport) before converting to world
+        // space, so the skeleton, the orb anchors and the particles all sit on the real hand.
         const vw = videoElement.videoWidth || 640;
         const vh = videoElement.videoHeight || 480;
-        const scale = Math.max(window.innerWidth / vw, window.innerHeight / vh);
-        const visW = Math.min(vw, window.innerWidth / scale) / vw;
-        const visH = Math.min(vh, window.innerHeight / scale) / vh;
-        const sx = (nx - (1 - visW) / 2) / visW;
-        const sy = (ny - (1 - visH) / 2) / visH;
+        const viewW = window.innerWidth || 1;
+        const viewH = window.innerHeight || 1;
+        const fit = Math.min(viewW / vw, viewH / vh);
+        const boxW = vw * fit;
+        const boxH = vh * fit;
+        const u = ((viewW - boxW) / 2 + nx * boxW) / viewW;
+        const v = ((viewH - boxH) / 2 + ny * boxH) / viewH;
         const halfH = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z;
         const halfW = halfH * camera.aspect;
-        return { x: (1 - 2 * sx) * halfW, y: (1 - 2 * sy) * halfH };
+        return { x: (1 - 2 * u) * halfW, y: (1 - 2 * v) * halfH };
     }
 
     // Technique Functions
@@ -2338,7 +2357,7 @@
     // flicker the field off mid-hold. Two guards:
     //  * an active 赫 keeps its own pose family (index up, or index+middle up with ring &
     //    pinky down) until the thumb is *clearly* tucked (`voidGuardRatio`), which gives
-    //    the thumb boundary hysteresis — 無量空処 still takes over on a deliberate tuck;
+    //    the thumb boundary hysteresis — 無量空処 only takes over after 赫 is released;
     //  * any short tracking dropout is bridged for `graceMs` instead of 350 ms.
     // followTauMs / deadZone: the orb must not chase MediaPipe's per-frame landmark noise.
     // A 3D landmark jumps by a few pixels between frames; a long damp plus a small dead
@@ -2350,6 +2369,16 @@
         gapMin: 3, gapMax: 13, gapScale: 0.9,
         followTauMs: 200, deadZone: 0.8, softZone: 2.4
     };
+
+    // Technique ownership. Once 赫 / 無量空処 is on screen it stays the active technique
+    // until the hand lets go: changing fingers into another technique's sign neither
+    // steals the field nor counts as a release (that is what made 無量空処 and 赫 fight
+    // over the same hand). Only a pose with no technique in it — open hand, fist,
+    // half-curl — releases, after `poseReleaseMs`; losing the hand releases after
+    // `lostReleaseMs`. The release then holds neutral for `releaseDwellMs` so the 220 ms
+    // red implosion has finished before a different technique may start; the same
+    // technique may re-enter at once (its own 2 s retrigger cooldown still applies).
+    const HOLD = { poseReleaseMs: 200, lostReleaseMs: 650, releaseDwellMs: 180 };
 
     // --- 赫 cast (術式反転「赫」): activation is a forward shot, release is an implosion ---
     // 赫 itself is a sustained repel orb (incandescent white-hot core + saturated crimson
@@ -2374,6 +2403,19 @@
     };
     let redCast = null;
     let redBurn = null;
+
+    // Raw per-frame hold presence, recomputed by computeFrameScores from handShape
+    // booleans — deliberately never from smoothed or pinch-suppressed scores: a pinch
+    // (×0.55) would otherwise pin a held technique above its release threshold forever.
+    let holdPresenceRed = false;
+    let holdPresenceVoid = false;
+    let holdPresenceHandsLost = true;
+    let lastHoldPresenceMs = 0;
+    let holdReleaseDwellUntilMs = 0;
+    let holdReleaseDwellTech = null;
+    // The 定格 cinematic only clocks while the void sign is actually held; this marks
+    // when that clock was paused (see maybeTriggerVoidCinematic).
+    let voidCinemaPauseAtMs = 0;
 
     function redCastLayout(ageMs, origin) {
         const age = Math.max(0, ageMs);
@@ -4419,6 +4461,9 @@
 
     function computeFrameScores(results, nowMs) {
         lastFrameNowMs = nowMs;
+        holdPresenceRed = false;
+        holdPresenceVoid = false;
+        holdPresenceHandsLost = true;
         const frameScores = Object.fromEntries(GESTURES.map((tech) => [tech, 0]));
         frameScores.neutral = 1;
         // The 無量空処 cinematic owns the screen: no gesture may interrupt it.
@@ -4462,6 +4507,8 @@
             return frameScores;
         }
 
+        // Hands are visible this frame: the technique signs below count as "still holding".
+        holdPresenceHandsLost = false;
         const handShapes = [];
         results.multiHandLandmarks.forEach((lm, handIdx) => {
             if (debugEnabled) {
@@ -4486,6 +4533,21 @@
             const redFamily = MODE === 'gojo' && !purpleMode
                 && (handScores.red >= 1 || gunForm
                     || (twoFingerUp && shape.thumbGapRatio >= RED_HOLD.voidGuardRatio));
+            // Raw-shape hold presence for the ownership rule (see HOLD): index-only, gun
+            // form, or the two-finger sign with a non-tucked thumb count as 赫; the
+            // tucked-thumb two-finger sign counts as 無量空処. Any single hand is enough.
+            const indexOnly = shape.indexUp === 1 && shape.middleUp === 0
+                && shape.ringUp === 0 && shape.pinkyUp === 0;
+            if (MODE === 'gojo' && !purpleMode && (indexOnly || gunForm
+                || (twoFingerUp && shape.thumbGapRatio >= RED_HOLD.voidGuardRatio))) {
+                holdPresenceRed = true;
+            }
+            if (MODE === 'gojo' && !purpleMode
+                && shape.indexUp === 1 && shape.middleUp === 1
+                && shape.ringUp === 0 && shape.pinkyUp === 0
+                && shape.fingerGap < 0.075 && shape.thumbGapRatio < 0.75) {
+                holdPresenceVoid = true;
+            }
             if (!purpleMode) {
                 if (gunForm) frameScores.red = 1;
                 if (redFamily) {
@@ -4611,6 +4673,7 @@
         });
 
         lastHandShapes = handShapes;
+        if (holdPresenceRed || holdPresenceVoid) lastHoldPresenceMs = nowMs;
         const handKeys = results.multiHandLandmarks.map((_, i) => results.multiHandedness?.[i]?.label ?? `hand_${i}`);
 
 
@@ -4626,7 +4689,8 @@
             // while the charge runs.
             const gojoLocked = nowMs < gestureLockUntilMs;
             const techCoolingDown = nowMs < techCooldownUntilMs;
-            const othersOwnHands = gojoLocked || techCoolingDown || redFormSeen || currentTech === 'red';
+            const othersOwnHands = gojoLocked || techCoolingDown || redFormSeen
+                || currentTech === 'red' || currentTech === 'void';
 
             if (blueCharge) {
                 resetBlueHandStates(); // the charge owns the interaction; keep the cycle detector idle
@@ -4958,24 +5022,25 @@
         out.width = Math.round(viewW * scale);
         out.height = Math.round(viewH * scale);
         const ctx = out.getContext('2d');
-        ctx.fillStyle = '#141416';
+        ctx.fillStyle = '#202020';
         ctx.fillRect(0, 0, out.width, out.height);
-        // Both the feed and the skeleton canvas are shown object-fit: cover + mirrored;
-        // reproduce exactly that, then screen-blend the particle canvas on top.
-        const drawCover = (source, sw, sh, mirror, blend) => {
+        // Both the feed and the skeleton canvas are shown object-fit: contain + mirrored
+        // (letterboxed, never cropped); reproduce exactly that over the page-coloured
+        // background, then screen-blend the full-window particle canvas on top.
+        const drawContain = (source, sw, sh, mirror, blend) => {
             if (!source || !sw || !sh) return;
             const dstAspect = out.width / out.height;
             const srcAspect = sw / sh;
-            let cropW = sw;
-            let cropH = sh;
-            let sx = 0;
-            let sy = 0;
+            let dw = out.width;
+            let dh = out.height;
+            let dx = 0;
+            let dy = 0;
             if (srcAspect > dstAspect) {
-                cropW = sh * dstAspect;
-                sx = (sw - cropW) / 2;
+                dh = out.width / srcAspect;
+                dy = (out.height - dh) / 2;
             } else {
-                cropH = sw / dstAspect;
-                sy = (sh - cropH) / 2;
+                dw = out.height * srcAspect;
+                dx = (out.width - dw) / 2;
             }
             ctx.save();
             ctx.globalCompositeOperation = blend || 'source-over';
@@ -4983,11 +5048,11 @@
                 ctx.translate(out.width, 0);
                 ctx.scale(-1, 1);
             }
-            ctx.drawImage(source, sx, sy, cropW, cropH, 0, 0, out.width, out.height);
+            ctx.drawImage(source, 0, 0, sw, sh, dx, dy, dw, dh);
             ctx.restore();
         };
-        drawCover(videoElement, videoElement.videoWidth, videoElement.videoHeight, true, 'source-over');
-        drawCover(canvasElement, canvasElement.width, canvasElement.height, true, 'source-over');
+        drawContain(videoElement, videoElement.videoWidth, videoElement.videoHeight, true, 'source-over');
+        drawContain(canvasElement, canvasElement.width, canvasElement.height, true, 'source-over');
         // One fresh particle frame at the shutter, not the previous animation tick.
         try {
             composer.render();
@@ -5143,7 +5208,7 @@
         { foot: '蓝白虚空环 + 星云粒子；保持手势维持领域，松手退场' },
         { foot: '比出满 1 秒播放单人版语音；保持 3 秒自动进入开场动画（流星宇宙 → 粒子白环）' },
         { foot: '设置里打开「长时间无量空处」后：保持 1 秒展开领域，原地再保持 8 秒才进入超长动画（约 34 秒）+ 31 秒语音，语音先结束' },
-        { foot: '与赫区分：拇指外张的枪形＝赫' },
+        { foot: '与赫区分：拇指外张的枪形＝赫；领域在场时换手势不抢断，竖食指不会变成赫，只有松开（张开/握拳）才退场；定格 3 秒只在比着手印时计时' },
         { sep: '術式反転「赫」 · Reversal: Red' },
         { gesture: '食指向上指，其余三指收拢', tech: '赫' },
         { gesture: '食指+中指并拢、拇指外张（枪形）', tech: '赫' },
@@ -5151,6 +5216,7 @@
         { foot: '红点悬在手指所指方向外约 5~10cm，跟手移动；两种手势可互换不断档' },
         { foot: '伸手冒出红色小球；释放瞬间是「激发」：枪口闪光 + 沿手指方向射出红色枪矛（向前打出去、不炸开），红球缩成一点随即消失、红场后坐' },
         { foot: '任一赫手势保持 1 秒，会随机播放一段赫的语音，不会死板地一、二交替（每次保持播一次）' },
+        { foot: '红球在场时换手势不抢断：比出無量空処手印不会抢走赫；只有松开（张开/握拳）或丢手才释放' },
         { sep: '虚式「茈」 · Imaginary: Purple' },
         { gesture: '点右上「茈」→ 枪形 / 捏合 / 拇指内扣蓄势', tech: '构筑' },
         { foot: '点击右上角「茈」开启枪指模式：苍/赫暂停；枪形、捏合或拇指内扣改为构筑紫色小球' },
@@ -5173,7 +5239,7 @@
         { foot: 'Blue-white void ring + nebula particles; keep the gesture to hold the domain, release to leave' },
         { foot: 'A 1-second hold plays the solo voice; 3 seconds enters the opening cinematic (meteor universe → particle ring)' },
         { foot: 'With “Long Infinite Void” enabled: a 1-second hold expands the domain, and staying in place for 8 more seconds enters the extended ~34-second cinematic with a 31-second voice that finishes first' },
-        { foot: 'Difference from Red: a gun shape with the thumb stretched out is Red' },
+        { foot: 'Difference from Red: a gun shape with the thumb stretched out is Red; a held domain ignores other signs — raising the index does not turn it into Red, only letting go (open hand / fist) leaves; the 3-second timer only runs while the sign is held' },
         { sep: '術式反転「赫」 · Reversal: Red' },
         { gesture: 'Point the index finger up, fold the other three', tech: 'Form' },
         { gesture: 'Index + middle together, thumb stretched out (gun shape)', tech: 'Form' },
@@ -5181,6 +5247,7 @@
         { foot: 'The red point hovers about 5–10 cm ahead of the pointing finger and follows the hand; the two gestures can swap without breaking' },
         { foot: 'Raise the finger and a red orb appears; the release is the cast: muzzle flash + a red lance fired along the finger (forward, not exploding), while the orb implodes to a point and is gone' },
         { foot: 'Holding either Red gesture for 1 second plays a random Red voice clip — never a rigid I-II-I-II rotation (once per hold)' },
+        { foot: 'A live red field ignores other signs: the domain sign will not steal it; only letting go (open hand / fist) or losing the hand releases it' },
         { sep: '虚式「茈」 · Imaginary: Purple' },
         { gesture: 'Tap 茈 at the top right → gun shape / pinch / tucked thumb to charge', tech: 'Construct' },
         { foot: 'Tap 茈 at the top right to enable gun mode: Blue/Red pause; a gun shape, pinch, or tucked thumb now builds a small purple orb' },
@@ -5351,6 +5418,37 @@
                 bestGesture = tech;
             }
         });
+
+        // A live 赫 / 無量空処 owns the interaction until the hand actually lets go: a
+        // different technique's sign neither steals the field nor counts as a release
+        // (only no-technique poses / a lost hand do, after the HOLD debounce). This is
+        // what stops 無量空処 and 赫 from fighting when the fingers change mid-hold.
+        if (currentTech === 'red' || currentTech === 'void') {
+            if (holdPresenceRed || holdPresenceVoid) {
+                resetChallenger();
+                return currentTech;
+            }
+            const releaseWaitMs = holdPresenceHandsLost ? HOLD.lostReleaseMs : HOLD.poseReleaseMs;
+            if ((nowMs - lastHoldPresenceMs) < releaseWaitMs) {
+                resetChallenger();
+                return currentTech;
+            }
+            // Let go: release in place (red → implosion via updateState) and keep neutral
+            // for a beat so the release animation finishes before anything new starts.
+            holdReleaseDwellTech = currentTech;
+            holdReleaseDwellUntilMs = nowMs + HOLD.releaseDwellMs;
+            smoothedScores.red = 0;
+            smoothedScores.void = 0;
+            resetChallenger();
+            return commitTransition('neutral', nowMs);
+        }
+        if (nowMs < holdReleaseDwellUntilMs) {
+            // Re-entering the technique that just released is fine (its own 2 s retrigger
+            // cooldown still applies); a *different* one has to wait out the dwell.
+            const sameBack = bestGesture === holdReleaseDwellTech
+                && bestScore >= TUNING.enterThreshold;
+            if (!sameBack) return 'neutral';
+        }
 
         const activeScore = currentTech === 'neutral' ? smoothedScores.neutral : smoothedScores[currentTech];
 
@@ -5784,16 +5882,21 @@
         if (currentTech === 'void' && prevTech !== 'void') {
             voidEnteredAtMs = lastFrameNowMs || nowMs;
             voidVoicePlayed = false;
+            voidCinemaPauseAtMs = 0;
+            lastHoldPresenceMs = lastFrameNowMs || nowMs;
         } else if (prevTech === 'void' && currentTech !== 'void') {
             voidHoldAwarded = false;
             voidVoicePlayed = false;
+            voidCinemaPauseAtMs = 0;
         }
         // Red hold timer for the 赫 voice clip (both Red forms share the technique entry).
-        // Entry also fires the cast (a forward shot); release to neutral implodes the orb,
-        // while switching to another technique just morphs the field away.
+        // Entry also fires the cast (a forward shot); releasing to neutral implodes the
+        // orb. Under the hold lock a *different* technique can no longer take over, so
+        // "morph away" only remains for forced/preview entries.
         if (currentTech === 'red' && prevTech !== 'red') {
             redEnteredAtMs = lastFrameNowMs || nowMs;
             redVoicePlayed = false;
+            lastHoldPresenceMs = lastFrameNowMs || nowMs;
             startRedCast(redEnteredAtMs);
             // 赫 owns the dedicated redBall; blank the shared swarm now so the next
             // technique grows in from the centre instead of popping a stale shape.

@@ -267,6 +267,13 @@
             voidLongMode = false;
             voidCinematic = null;
             voidHoldAwarded = false;
+            holdPresenceRed = false;
+            holdPresenceVoid = false;
+            holdPresenceHandsLost = true;
+            lastHoldPresenceMs = 0;
+            holdReleaseDwellUntilMs = 0;
+            holdReleaseDwellTech = null;
+            voidCinemaPauseAtMs = 0;
             voidStreaks.visible = false;
             voidStreakMaterial.opacity = 0;
             particles.visible = true;
@@ -689,6 +696,40 @@
                 audioPlayCounts.void === vv0 + 1 ? 'once' : 'again');
             step([], 30);
             mark('void releases when gesture drops', 'neutral');
+
+            // --- Technique ownership: a live technique ignores other signs until the hand
+            // actually lets go. The reported bug: 無量空処 triggered, the index snapped up,
+            // and 赫 stole the field mid-hold (and the reverse). A held 赫 / 無量空処 now
+            // owns the interaction; only a no-technique pose or a lost hand releases it,
+            // and the next technique enters after the release + neutral dwell.
+            step(red1(0.5), 80); // red entry ~7 f, then >2 s: its entry cooldown has lapsed
+            step(void1(0.5), 30); // the domain sign appears mid-hold
+            markState('red holds when a void sign appears', 'red',
+                currentTech === 'red' ? 'red' : currentTech);
+            markState('the void sign does not fire inside a held red', 'no',
+                (voidCinematic || redBurn) ? 'yes' : 'no');
+            step([], 30); // let go: red implodes (~650 ms) and the neutral dwell runs
+            step([], 60); // drain the red retrigger cooldown
+            step(void1(0.5), 25); // the sign now enters normally
+            markState('release lets the next technique in', 'void',
+                currentTech === 'void' ? 'void' : currentTech);
+            step(void1(0.5), 55); // hold the domain past its 2 s entry cooldown
+            const voidEnteredBeforeHold = voidEnteredAtMs;
+            const redEnteredBeforeHold = redEnteredAtMs;
+            step(red1(0.5), 30); // 990 ms of 赫 sign — past the old 3 s cinematic edge
+            markState('void holds when a red sign appears', 'void',
+                currentTech === 'void' ? 'void' : currentTech);
+            // redEnteredAtMs is written only on a real 赫 entry, so this is independent of
+            // animate() ageing the previous cast on the real clock.
+            markState('the red sign does not fire inside a held void', 'no',
+                redEnteredAtMs === redEnteredBeforeHold ? 'no'
+                    : `yes@${Math.round(redEnteredAtMs - redEnteredBeforeHold)}`);
+            markState('void cinematic waits for the void sign', 'no',
+                voidCinematic ? 'yes' : 'no');
+            markState('the held void keeps its entry clock', 'same',
+                voidEnteredAtMs === voidEnteredBeforeHold ? 'same' : 'moved');
+            step([], 30); // let go
+            step([], 60);
 
             // --- 茈 mode: the top button is a mode switch, not a cast button ---
             const purpleBtn = document.getElementById('purple-mode-btn');
@@ -1221,6 +1262,42 @@
                 cameraPipeline.start = camOrigStart;
                 cameraPipeline.stop = camOrigStop;
             }
+            // The camera feed is letterboxed, never cropped: the whole frame stays visible
+            // (bars are fine) and the landmark mapping must follow that same contained box,
+            // or the skeleton/particles would sit off the hand.
+            const feedFit = getComputedStyle(document.querySelector('.input_video')).objectFit;
+            const skeletonFit = getComputedStyle(document.getElementById('output_canvas')).objectFit;
+            markState('camera feed is letterboxed, not cropped', 'contain|contain',
+                feedFit + '|' + skeletonFit);
+            markState('hand mapping follows the letterboxed feed', 'letterbox', (() => {
+                if (typeof handPointToWorld !== 'function') return 'missing';
+                const vw = videoElement.videoWidth || 640;
+                const vh = videoElement.videoHeight || 480;
+                const W = window.innerWidth || 1;
+                const H = window.innerHeight || 1;
+                const fit = Math.min(W / vw, H / vh);
+                const boxW = vw * fit;
+                const boxH = vh * fit;
+                const halfH = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z;
+                const halfW = halfH * camera.aspect;
+                const expectAt = (nx, ny) => {
+                    const u = ((W - boxW) / 2 + nx * boxW) / W;
+                    const v = ((H - boxH) / 2 + ny * boxH) / H;
+                    return { x: (1 - 2 * u) * halfW, y: (1 - 2 * v) * halfH };
+                };
+                const edge = handPointToWorld(0, 0.5);
+                const want = expectAt(0, 0.5);
+                const centre = handPointToWorld(0.5, 0.5);
+                const near = (a, b) => Math.abs(a - b) < 0.01;
+                const bars = Math.abs(W / H - vw / vh) > 0.001;
+                const edgeInside = !bars || Math.abs(edge.x) < halfW - 0.5;
+                return near(edge.x, want.x) && near(edge.y, want.y)
+                    && near(centre.x, 0) && near(centre.y, 0) && edgeInside
+                    ? 'letterbox' : `off ${edge.x.toFixed(1)}/${want.x.toFixed(1)}`;
+            })());
+            markState('photo capture keeps the whole frame', 'contain',
+                typeof composeCaptureCanvas === 'function'
+                    && /drawContain/.test(composeCaptureCanvas.toString()) ? 'contain' : 'crop');
 
             // --- 自定义无量空处: cut the transit into a full-screen Bilibili video ---
             try { localStorage.removeItem('sat0ru.voidEggCustom'); } catch (e) { /* ignore */ }

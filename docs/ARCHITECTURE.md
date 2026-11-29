@@ -41,9 +41,10 @@
 
 MediaPipe 归一化坐标 → three.js 世界坐标（z=0 平面）：
 
-- 源画面 `object-fit: cover` 会裁掉一部分：先算可见源矩形 `visW/visH`（用视频分辨率与窗口尺寸），
-  把点裁到可见区再归一化。
-- 画面镜像：world 的 x 用 `(1 - 2*sx)`，让粒子和用户看到的镜像手一致。
+- 源画面 `object-fit: contain`（不裁切，信箱化留黑边）：先算视频在窗口里的显示盒
+  `boxW/boxH`（`fit = min(窗口宽/视频宽, 窗口高/视频高)`，居中留边），把归一化点平移到
+  整个窗口的 `u/v` 再换算；手在画面里出现在哪、骨架和粒子就在哪。视频/骨架/拍照合成都用这一套几何。
+- 画面镜像：world 的 x 用 `(1 - 2*u)`，让粒子和用户看到的镜像手一致。
 - `halfH = tan(fov/2) * camera.z`（fov 75°，z=55）≈ **42.2 世界单位**；`halfW = halfH * aspect`。
 - 尺度经验值：约 **1 世界单位 ≈ 1.1cm**（以手掌尺寸标定，非精确）。
 
@@ -83,12 +84,21 @@ MediaPipe 归一化坐标 → three.js 世界坐标（z=0 平面）：
 - 进入需要 smoothed ≥ **0.75**；当前技法保持只要 ≥ **0.50**。
 - 切换挑战者需领先 **0.12**（立即）或持续领先 ≥0.03 达 **300ms**（定时路径）。
 - 裁决结果进入 `updateState()`；`purple` 有额外的 flick 退出窗口逻辑（茈发射尾巴用）。
+- 裁决之前先过**术式持有锁**（§3.5）：`pickGestureFromScores()` 在算完挑战者后，若当前技法属于 `red`/`void`，
+  只看 `holdPresenceRed/holdPresenceVoid`（原始 `handShape` 布尔，不走平滑、不吃捏合压制）——还在做本术式手型就直接返回当前技法，
+  其它手型既不抢断也不释放。
 
 ### 3.5 冷却与锁定
 
 - `commitTransition(next, now)`：进入任何非 `neutral`/`flick` 的技法 → `techCooldownUntilMs = now + 2000`。
 - 苍释放后还有自己的锁定：演出 2.5s（`BLUE_SEQ.animMs`）+ 触发锁 2s（`cooldownMs`），期间手势全忽略。
 - 赫激活期间不受冷却影响（持续），但冷却期内不能再触发苍/赫。
+- **术式持有锁（`HOLD`）**：`red`/`void` 一旦上场就持有交互，直到手真正松开——换成另一术式的手型（無量空処手印里竖食指、
+  赫手势里并起中指）**不切换也不打断**；只有无术式姿态（张开/握拳/半弯）保持 `poseReleaseMs=200ms` 或丢手 `lostReleaseMs=650ms`
+  才释放。释放后进入 `releaseDwellMs=180ms` 的中性停留（让 220ms 赫缩没播完），期间只允许**同一术式**凭 `enterThreshold`
+  立即回场（它自己的 2s 重触发冷却仍生效）。無量空処的定格计时也按这个口径：`maybeTriggerVoidCinematic()` 在
+  `holdPresenceVoid` 为假的帧把 `voidCinemaPauseAtMs` 记下、回来时把 `voidEnteredAtMs` 往后挪同样的时长，
+  所以换成赫手势/放下时 3 秒（长版 8 秒）倒计时暂停，不会被动画吞掉。
 
 ## 4. 「蒼」引力 · 构筑态
 
@@ -428,8 +438,8 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
   （`enumerateDevices`，权限拿到后才有设备名）、**切换摄像头**按钮 `.cam-switch`（`switchCameraDevice` 在
   多个 deviceId 间循环，手机前/后/多摄都走这里）、大圆快门 `.shutter`、定时拍摄 0/3/5/10 秒 `.cam-timer`
   （持久化 `sat0ru.captureTimer`）、提示 `.cam-note`。快门经 `requestCapture()`：倒计时 → 白色闪光
-  `#capture-flash` → `composeCaptureCanvas()` 合成**整屏 PNG**（cover 裁剪的镜像视频 + `output_canvas`
-  骨架 + 同步 `composer.render()` 后的 `renderer.domElement` 以 `screen` 混合），自动下载
+  `#capture-flash` → `composeCaptureCanvas()` 合成**整屏 PNG**（contain 信箱化的镜像视频 + `output_canvas`
+  骨架，左右/上下留页面底色边 + 同步 `composer.render()` 后的 `renderer.domElement` 以 `screen` 混合），自动下载
   `SAT0RU-<时间戳>.png`。摄像头未启动时点快门会抖动红色「启动」按钮提示。**点「启动」时左右两栏
   自动收起**（`setCameraEnabled`），顶栏菜单/相机图标随时展开；点相机图标也能在未启动时收起本栏。
 - **启动门禁**：`cameraEnabled` 默认 `false`，`startCameraPipeline()` 只在顶部栏 `#start-btn` 按下时调用；
@@ -596,6 +606,7 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
 | `CHARGE.flingRunFrames` | 甩出连帧 | 2 | 至少 2 个连续快帧（抬高误触门槛） |
 | `CHARGE.flingMaxSampleGapMs` | 甩出采样间隔上限 | 120ms | 超过即视为追踪断点，清空连击 |
 | `TECH_COOLDOWN_MS` | 全局冷却 | 2000ms | 任何术式触发后 |
+| `HOLD` | 术式持有锁 | 见 §3.5 | poseRelease 200ms / lostRelease 650ms / releaseDwell 180ms；赫/無量空処在场时换手势不抢断，只有松开成无术式姿态或丢手才释放 |
 | `PURPLE_CAST.*` | 茈模式 | 见 §5 | poseHold 8 帧 + 220ms / armMs 260ms / push 4 采样 + 130ms + 0.28 + 2.0/s / grace 280ms / readyGrace 500ms / snapWindow 500ms / snapJump 0.15 / 跟手 90ms / 飞行 380ms / 悬停至喊声 / 冷却从爆点 2000ms |
 | `PURPLE_ORB_COUNT` | 茈小球粒子数 | 700 | 8% 核 / 58% 环 / 34% 雾 |
 | `RED_BALL` | 赫小球 | 1500 颗 / 半径 4.6 | 17% 外圈火星；`spin 0.85`、呼吸 7%；尺寸/亮度全程不变，释放时由 `redBurnLayout` 缩放；赫全程 20k 主场熄灯 |
@@ -645,7 +656,7 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
   最好重新拍一段 1–2 秒的双手保持序列再校准。
 - **甩出释放有误判余量**：`flingMinSpeed 1.4` / `flingMinDisplacement 0.08` 是 2D 手速代理，
   逆光、快速转身或追踪抖动时可能提前放掉；收紧就调高速度/位移，放宽就调低（横向慢移仍只跟手）。
-- `logic-test.html` 是生成物，不入库；改了 `index.html` 之后必须重新生成。回归共 **272 项断言**
+- `logic-test.html` 是生成物，不入库；改了 `index.html` 之后必须重新生成。回归共 **282 项断言**
   （含苍/赫/赫射出与缩没/苍赫無量空処语音/茈双语音与悬停爆点/语音随机不交替/無量空処开场动画/长时间无量空处/三菜单/音频库 9 条/
   术式语音总闸/**术式字幕**（繁体文案、只随播放中的 clip 出现、时长与音频一致、無量空処到黑幕前收）/
   小红球/弯指不武装/握拳与甩出释放/掉手不误触赫/顶部启动按钮/自定义无量空处版本与链接解析/关于鸣谢/
@@ -657,7 +668,7 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
 
 | 函数 | 职责 |
 |---|---|
-| `handPointToWorld` | 归一化坐标 → 世界坐标（镜像+cover 裁剪） |
+| `handPointToWorld` | 归一化坐标 → 世界坐标（镜像+contain 信箱化） |
 | `handShape` | 21 点 → 几何特征 |
 | `computeHandScores` | 单手 → 技法分 |
 | `computeFrameScores` | 双手 → 组合技法 + 五条悟互斥/桥接 |
