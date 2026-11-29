@@ -36,13 +36,19 @@
   （`ringReach≤0.90` / `pinkyReach≤0.65` 掌长，掌心坐标系、手歪 40° 仍成立；张开手掌是 1.22/0.99），
   两根食指尖几乎相触（`indexGap≤0.60` 掌长，实测 0.06–0.10）且等高（`indexLevel≤0.50`）、
   食指明确竖起（`indexTall≥1.4`）、中/无名/小指至少一对竖直错开 ≥0.5 掌长（`interlaceAsymMin`，中指实测 0.71–0.72）、
-  **中指/无名/小指的某个指尖必须搭到另一只手的食指指尖**（`interlaceContact≤0.25` 掌长，实测 0.02–0.03——
-  各自蜷在自己掌心的手永远够不到，实测 ≥0.39）、腕距 0.25–1.5 掌长、两掌大小比 ≤1.30、腕高差 ≤0.45 掌长、
-  双手腕相对布局差 ≥0.55、两食指不得交叉成 X——双掌合十、上下叠手、各自蜷拳的「合掌」、
-  一远一近（深度不一致）、一只张开另一只转 30° 对齐指尖、同一只手被识别两次全过不了；
-  一次连击必须 **250ms 之内 ≥4 帧真指纹**且 ≥150ms，发动只发生在姿势仍在画面上的帧；
-  单手帧只能保温续连击，**永远不能单独触发**；
-  契印**只在「茈」开关打开时成立**；無量空処始终**单手**，契印的双手指纹与领域单手手型互不误开
+  **中指/无名/小指的某个指尖必须搭到另一只手的食指指尖**（`interlaceContact≤0.32` 掌长，实测 0.02–0.03——
+  各自蜷在自己掌心的手永远够不到，实测 ≥0.39，所以 0.32 仍留 0.07 掌长余量）、腕距 0.25–1.5 掌长、
+  两掌大小比 ≤1.45、腕高差 ≤0.80 掌长（实测 0.27；旧 0.45 墙会整族误杀真手——一只手高 0.03、深度差 1.25、
+  负向倾斜 30°+ 都卡在 0.45–0.76 之间）、双手腕相对布局差 ≥0.55、两食指不得交叉成 X——双掌合十、上下叠手、
+  各自蜷拳的「合掌」、一远一近（深度不一致）、一只张开另一只转 30° 对齐指尖、同一只手被识别两次全过不了；
+  **不查 MediaPipe 的左右手标签**：两个手部裁剪各自分类，真交织的双手会双双报成 Right/Right（3 帧实拍全如此），
+  同标签≠重复；重复检测由腕距≈0、`shapeDelta`≈0、`interlaceContact`≈0.72 兜底；
+  一次连击必须 **≥3 帧真指纹落在密集窗口内**（`pairFrames`；窗口 ≥20fps 时恒为 250ms，更低帧率按实测结果
+  间隔放大到最多 5 个结果帧间隔、上限 600ms——10fps 的机器 250ms 内物理上装不下 4 帧）且整段 ≥5 帧、≥150ms，
+  发动只发生在姿势仍在画面上的帧；单手帧只能保温续连击，**永远不能单独触发**；
+  契印**只在「茈」开关打开时成立**；無量空処始终**单手**，契印的双手指纹与领域单手手型互不误开；
+  现场不灵时的**手动兜底**：长按右上「茈」开关约 0.65 秒（或按 C 键）= 直接咏唱，动画/录音与手势触发完全相同
+  （`tryManualClasp`，手动触发不受「术式语音」开关静音，因为那是用户的明确动作）
 - **首次进入**：五页弹窗（欢迎 + 蒼/赫/茈/無量空処 教程，图在 `assets/tutorial/` 的 WebP，按页懒加载）；
   欢迎页右上角有 **中文 / English** 语言按钮，正文有「推荐环境」「性能提醒」两张卡片，写明原作作者、
   原项目、改版作者、隐私（本地推理、不上传摄像头画面）与素材来源/联系邮箱声明；关掉弹窗后
@@ -97,7 +103,7 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
    （`git@github.com:ShanyJin/SAT0RU.git`）。部署密钥 `~/.ssh/sat0ru_deploy`（只读公钥可公开，
    **私钥一律不入库**），本仓库的 `core.sshCommand` 已指向它。
 2. **一切改动集中在 `index.html`**（单文件应用）；工具在 `tools/`；别拆散。
-3. **改识别/阈值后必须跑全量无摄像头回归（当前 312 项）**（`docs/TESTING.md` 有完整命令），跑完再交付。
+3. **改识别/阈值后必须跑全量无摄像头回归（当前 319 项）**（`docs/TESTING.md` 有完整命令），跑完再交付。
 4. **视觉验收用 Xvfb + 有头 Firefox**（无头 Firefox 建不出 WebGL）；临时验证文件不留在仓库。
 5. **镜头前工具**：改动要保证粒子运动可读、帧率优先（软件渲染下会掉到 1–3fps，只能定性判断）。
 6. 密钥/口令一律不入库。
@@ -154,11 +160,16 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
   爆炸粒子的亮度/白热在 `animate()` 的 explosion 块（`dim`/`heat`），紫爆自转在 Technique-specific rotation 块
 - 茈的双手契印（十指交叉指纹 + 语音同步，仅「茈」开关打开时）→ `CLASP_CAST`、`claspOpenHandShape`（只给单手保温）、
   `claspIndexUpShape`（每只手：食指竖起+拇指内扣）、`claspPalmReach`（掌心坐标系的手指收拢量）、`claspInterlaceInfo`、
-  `claspPoseInfo`、`claspSoloInfo`（只保温、不计数）、`claspShapeDelta`、`claspGaps`、`handsAreDistinct`、
-  `updateClaspDetection`、`startClaspCast`、`updateClaspCast`、`impactClaspCast`、`claspCast`；
+  `claspPoseInfo`（不查左右手标签，见上）、`claspSoloInfo`（只保温、不计数）、`claspShapeDelta`、`claspGaps`、
+  `updateClaspDetection`、`claspPairWindowMs`（自适应密集窗）、`claspFrameIntervalEma/claspLastResultMs`（结果帧间隔 EMA，
+  在 `computeFrameScores` 顶部按每个结果更新，`startCameraPipeline` 复位）、`startClaspCast`、`updateClaspCast`、
+  `impactClaspCast`、`claspCast`；
   判定阈值 `wristGapMax/minWristGap/indexGapMax/indexLevelMax/interlaceAsymMin/indexTallMin/ringReachMax/pinkyReachMax/
   interlaceContactMax/palmRatioMax/wristLevelMax/minShapeDelta`、
-  连击 `pairFrames`（250ms 内 ≥4 帧真指纹，`pairWindowMs`，只在姿势帧上发动）+ `minFrames/holdMs` + `gapMs`；
+  连击 `pairFrames`（≥3 帧真指纹落在密集窗内：`pairWindowMs` 250ms 为 ≥20fps 的下限，`pairWindowFactor×EMA` 随帧率放大、
+  `pairWindowMaxMs` 600ms 封顶；只在姿势帧上发动）+ `minFrames/holdMs` + `gapMs`；
+  手动兜底 → `tryManualClasp`、`CLASP_MANUAL_HOLD_MS`（长按「茈」开关）、`KEYBINDS.cast`（C 键）、
+  `startClaspCast(nowMs, manual)`（手动时录音穿过后台静音开关）；
   语音同步 `voiceLeadMs/voiceShoutMs`（`explodeAtMs = max(voiceLeadMs+voiceShoutMs, appear+minDrift+merge)`）、
   `minDriftMs`（靠拢滑行随语音拉长）、`CLASP_VOICE_ENV/claspVoiceLevel`（烘焙响度包络驱动光晕/bloom）；
   视觉 `claspBlueOrb/claspRedOrb`、`claspOrbLayout`、`makeClaspOrb`、`CLASP_ORB_VERT/CLASP_ORB_FRAG`（气体巨星球壳着色器：
@@ -196,5 +207,5 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
 
 ## 交付习惯
 
-- 改完：重建回归 → 312/312 PASS →（涉及视觉就）截图验 → 提交 → 汇报做了什么/没动什么/风险点。
+- 改完：重建回归 → 319/319 PASS →（涉及视觉就）截图验 → 提交 → 汇报做了什么/没动什么/风险点。
 - 提交信息中文、`feat:/fix:` 前缀，末尾带 `Co-Authored-By` 行。

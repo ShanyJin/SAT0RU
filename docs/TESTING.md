@@ -1,6 +1,6 @@
 # 测试与验收 · SAT0RU
 
-两条线：**逻辑靠无摄像头回归**（合成关键点喂真实管线，312 项 PASS/FAIL），
+两条线：**逻辑靠无摄像头回归**（合成关键点喂真实管线，319 项 PASS/FAIL），
 **视觉靠 Xvfb + 有头 Firefox 截图**（软件渲染只能定性）。改任何识别/阈值/状态机前后都跑第一线；
 动了粒子/配色再跑第二线。
 
@@ -34,7 +34,7 @@ python3 tools/make-logic-test.py index.html logic-test.html tools/logic-test-dri
   `step(hands, n)` 连续 n 帧（每帧 +33ms）；`drift(x0, dx, n)` 水平平移模拟拖动。
 - `mark(name, expect)` / `markState(...)` 记录 `当前技法 == 期望`。
 
-### 1.4 断言清单（312 项）
+### 1.4 断言清单（319 项）
 
 名字与回归横幅逐字一致（`LOGICTEST` 面板里能直接对照）；末项 `end` 只是收尾标记。
 本节按驱动里的执行顺序统一编号；最终版新增的断言在 §1.4b 里按原样单列。
@@ -390,6 +390,15 @@ python3 tools/make-logic-test.py index.html logic-test.html tools/logic-test-dri
 
 gzip/缓存头不在浏览器回归里，按 §2.6 的 `curl` 菜谱单独验。
 
+**双手契印现场救援（2026-11-29）**
+- clasp window stays 250ms at the regression cadence
+- same-label real clasp casts
+- clasp casts at a 10 fps result rate
+- negative tilt clasp still fires
+- wrist-level wall keeps stacked hands out
+- manual incantation starts the cast
+- manual incantation needs the 茈 switch
+
 ### 1.5 加用例的坑
 
 - **2 秒冷却**：赫/茈/無量空処触发后要空步 drain ~60~80 帧（×33ms ≈ 2~2.6s）；苍释放是 2.5s 演出 + 2s 锁，
@@ -506,21 +515,30 @@ gzip/缓存头不在浏览器回归里，按 §2.6 的 `curl` 菜谱单独验。
   `indexTipGap` 0.05~0.06，而 `middleTipGap` 0.73~1.03（食指压在一起、中指分开）；多数帧模型只给一只手。
 - 最终判据（第二代指纹判定，见 ARCHITECTURE §5.4）：每只手 食指竖起 + 拇指内扣 + 环/小指沿**各自掌心轴**
   收拢（`ringReach≤0.90` / `pinkyReach≤0.65`）+ 食指高出自己手腕 `indexTall≥1.4`；成对 `wristGap 0.25–1.5`、
-  `indexGap≤0.60`、`indexLevel≤0.50`、`fingerAsym≥0.50`、`shapeDelta≥0.55`、`interlaceContact≤0.25`、
-  `palmRatio≤1.30`、`wristLevel≤0.45`、两食指不得交叉成 X；
-  handedness 标签必须不同（`handsAreDistinct`），同一只手被识别两次再由 `minWristGap`/`shapeDelta` 否决。
+  `indexGap≤0.60`、`indexLevel≤0.50`、`fingerAsym≥0.50`、`shapeDelta≥0.55`、`interlaceContact≤0.32`、
+  `palmRatio≤1.45`、`wristLevel≤0.80`、两食指不得交叉成 X；**handedness 标签刻意不查**（真交织的双手会
+  双双报成 Right/Right，3 帧实拍全如此），同一只手被识别两次由 `minWristGap`/`shapeDelta` 几何否决。
   `ringReach/pinkyReach` 在掌心坐标系里量，手整体歪 40° 仍成立；早期 rise/lean（图像 y 轴）判据已删，
   「指尖相压 / 中指分开」也不再是判据本身，只是指纹的实测表现。`interlaceContact` 是「真的交织了」的
-  正面证据：真实姿态 0.02–0.03 掌长，各自蜷在自家掌心的「合掌/蜷拳」够不到（≥0.39）。
+  正面证据：真实姿态 0.02–0.03 掌长，各自蜷在自家掌心的「合掌/蜷拳」够不到（≥0.39，0.32 留 0.07 余量）。
 - 空间阈值的松紧是红队扫描定的：`indexGap/indexLevel` 要留够 ±0.02 单手偏移 + 关键点抖动的余量，
   精度靠 `interlaceContact`/`palmRatio`/`wristLevel`/antiCross 和每只手的收拢闸门，不靠把间距卡死；
-  噪声设计点 σ≤0.008（实测帧间抖动 0.0024），更大抖动时加 2 帧 EMA（见 ARCHITECTURE §13）。
+  噪声设计点 σ≤0.008（实测帧间抖动 0.0024；σ=.008 下单帧通过率 ~61%，放松 palm/contact 后 ~75%）。
+  抖动更大时**不再建议 2 帧 EMA**（评审已否决，见 ARCHITECTURE §13）——低帧率/丢手的救援靠自适应证据窗。
 - **单手帧只保温、永不发动**（`claspSoloInfo`）：扣合时 MediaPipe 常只给一只手；单手张开手让连击不断档、
-  维持释放锁，但只有 **250ms 之内 ≥4 帧真双手指纹**（且发动帧必须是姿势帧）才能发动，掉手严重时保持久一点即可。
+  维持释放锁，但只有 **≥3 帧真双手指纹落在密集窗内**（窗 = clamp(5×结果间隔EMA, 250, 600)ms——≥20fps 恒
+  250ms，10fps 时 500ms；且发动帧必须是姿势帧）才能发动，掉手严重时保持久一点即可。
+- **手动兜底（2026-11-29）**：长按右上「茈」开关 0.65 秒或按 C 键 = `tryManualClasp()` 直接咏唱（同一段录音
+  与动画，录音穿过后台静音开关）；必须「茈」开关打开才成立，且照常走释放锁与冷却。
 - 契印必须**双手成对指纹**，無量空処始终**单手**且是领域手型：手数与形状都不同，单手领域手势永远不会
   发动契印（回归 `one hand void is not clasp` / `duplicate void hand is not clasp`）。
 - 扣合掉成单手时可能和领域手型相似，所以契印候选期间仍强制清空 void 分（防止误开领域）；
   这只是形状相似，不是一个「双手领域」技法。
+- **现场救援三机制（2026-11-29 实锤）**：① 同标签否决（3 帧实拍 Right/Right 全灭）；② 固定 250ms
+  密度窗在低结果帧率下不可满足（≤11.9fps 恒 0%）；③ σ=.008 抖动下单帧通过率仅 ~61%，palm/wrist/contact
+  余量吃紧。修复：去标签否决、自适应窗 + 3 帧、palmRatio≤1.45、interlaceContact≤0.32、wristLevel≤0.80。
+  现场数字：30fps×45% 占空比 79%→99.7%、15fps×45% 6.9%→76.9%（4s 内 98.6%）、10fps 0%→66%；
+  16 组负例在 56,000 组 σ=.008/.016 抖动保持里 0 误触。
 
 ## 2. 视觉验收（Xvfb + 有头 Firefox）
 
@@ -711,9 +729,10 @@ curl -sI http://127.0.0.1:8787/assets/tutorial/blue.webp | grep -iE 'content-typ
 ## 3. 交付前验收清单
 
 - [ ] `node --check` 通过
-- [ ] 重建 `logic-test.html`，截图确认 `LOGICTEST PASS`（312 项）
+- [ ] 重建 `logic-test.html`，截图确认 `LOGICTEST PASS`（319 项）
 - [ ] 动过视觉 → 截 `end=charge` / `end=red` / `end=redcast` / `end=redburn` / `end=purplecharge` / `end=purpleburst` / `end=void` / `end=voidform` / `end=voidring` / `end=voidclear` / `end=voidlong` / `end=claspappear` / `end=claspdrift` / `end=claspmerge` / `end=claspflash` / `end=claspburst`（或相应态）确认无穿帮
 - [ ] 动过顶栏/侧栏 → 确认：闲置时中央无字、技法名白色居中、菜单按钮开合侧栏、三个小菜单可切换、设置 5 个开关（D/H/V/L/★）可切换、设置底部的**语言行**（中文 / English）可切换且刷新后保持、音频库 9 行可播放/停止、右上提示随「茈」模式变化
+- [ ] 动过「茈」开关按钮 → 短按仍只切换开关；开关打开时长按 ~0.65 秒触发咏唱（有按住的视觉反馈、松手后不额外切换开关）；C 键等效；在蛋 URL 输入框里打字/粘贴不触发任何快捷键
 - [ ] 动过中英双语 → 英文下逐个看欢迎页两张卡片、教程四页、设置、指南、关于、自定义无量空处；确认技法名与字幕仍是繁体中文
 - [ ] 动过性能相关（fieldIdle、粒子数、DPR）→ D 面板看 fps，至少不劣化
 - [ ] 仓库无临时文件（`git status` 干净；`logic-test.html` 保持 untracked）

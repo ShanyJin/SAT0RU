@@ -75,6 +75,11 @@
             transition: color .2s, background .2s, border-color .2s, box-shadow .2s;
         }
         #purple-mode-btn:hover { color: #e9d5ff; border-color: rgba(187,0,255,.6); background: rgba(45,24,60,.68); }
+        /* Press-and-hold feedback for the manual incantation fallback. */
+        #purple-mode-btn.holding {
+            color: #f3e8ff; border-color: rgba(187,0,255,.75);
+            box-shadow: 0 0 14px rgba(187,0,255,.3), inset 0 0 10px rgba(187,0,255,.15);
+        }
         #purple-mode-btn.active {
             color: #f3e8ff; background: rgba(88,28,135,.38);
             border-color: rgba(187,0,255,.88);
@@ -3531,8 +3536,12 @@
     const CLASP_CAST = {
         minFrames: 5, // frames of clasp evidence (two hands or the lone open hand)...
         holdMs: 150, // ...that must also span this long
-        pairFrames: 4, // true two-hand interlace frames that must fall inside pairWindowMs
-        pairWindowMs: 250, // a dense window, not a warm run: scattered glimpses never add up
+        pairFrames: 3, // true two-hand interlace frames that must fall inside the dense window
+        pairWindowMs: 250, // the window's floor: at >=20 fps the shipped 250 ms holds; below that
+        // the window scales with the measured result interval (pairWindowFactor x
+        // claspFrameIntervalEma) — a dense window, not a warm run: scattered glimpses never add up
+        pairWindowFactor: 5, // at most 5 result intervals; >=20 fps stays at the 250 ms floor
+        pairWindowMaxMs: 600, // a stalled or sub-8 fps tracker must not turn the clasp into a slow gesture
         gapMs: 450, // a longer detection gap restarts the run
         wristGapMax: 1.5, // cast pose: wrists this close (real photos measure 0.64–0.66); a far pair
         // cannot thread a lowered fingertip onto the index tip anyway (interlaceContactMax)
@@ -3541,10 +3550,14 @@
         // loose enough that a ±0.02 one-hand offset plus landmark jitter still reads the pair
         indexLevelMax: 0.50, // ...and sit at the same height (real: 0.06–0.10)
         interlaceAsymMin: 0.50, // a lower fingertip pair must be split this far (real middle: 0.71)
-        interlaceContactMax: 0.25, // a threaded finger tip must reach the OTHER hand's index tip
-        // (real 0.02–0.03; a pair of separately-curled hands never gets closer than ~0.39)
-        palmRatioMax: 1.30, // the two palms must be the same size (real: 1.07) — one far hand is not a clasp
-        wristLevelMax: 0.45, // ...at the same height (real: 0.27) — stacked hands are not a clasp
+        interlaceContactMax: 0.32, // a threaded finger tip must reach the OTHER hand's index tip
+        // (real 0.02–0.03; a pair of separately-curled hands never gets closer than ~0.39, so
+        // 0.32 keeps 0.07 palm of margin — a slightly-off weave still fires, the wall stays)
+        palmRatioMax: 1.45, // the two palms must be the same size (real: 1.07) — one far hand is
+        // not a clasp; 1.45 tolerates depth wobble without making the depth guard vacuous
+        wristLevelMax: 0.80, // ...at the same height (real: 0.27) — stacked hands (1.07) are not a
+        // clasp; 0.80 leaves live wrists room to be a little uneven (the old 0.45 wall killed
+        // whole pose families: one wrist 0.03 higher, a 1.25 depth mismatch, tilts past ~30°)
         indexTallMin: 1.4, // each index tip this many palm lengths above its own wrist (real: 2.1–2.3)
         ringReachMax: 0.90, // each ring tip reaches at most this far along its OWN palm axis, measured
         // from the ring knuckle in palm lengths — folded/locked fingers stay low (real: 0.43–0.62,
@@ -3614,6 +3627,8 @@
     let claspSuppressUntilMs = 0;
     let claspDebug = null; // last frame's clasp signals, shown in the D panel
     let claspPairTimes = []; // timestamps of the true interlace frames in the dense window
+    let claspFrameIntervalEma = 33; // measured MediaPipe result interval (ms), seeded at ~30 fps
+    let claspLastResultMs = 0; // last computeFrameScores timestamp, for the cadence gap guard
     const videoElement = document.querySelector('.input_video');
     const canvasElement = document.getElementById('output_canvas');
     const canvasCtx = canvasElement.getContext('2d');
@@ -3673,7 +3688,7 @@
     const menuBtn = document.getElementById('menu-btn');
     let railOpen = true;
     let debugEnabled = new URLSearchParams(window.location.search).get('debug') === '1';
-    const KEYBINDS = { debug: 'D', guide: 'H', voice: 'V', auto: 'N', voidlong: 'L' };
+    const KEYBINDS = { debug: 'D', guide: 'H', voice: 'V', auto: 'N', voidlong: 'L', cast: 'C' };
     const gestureGuide = document.getElementById('gesture-guide');
     const idleFlash = document.getElementById('idle-flash');
     let railTab = 'main';
@@ -3889,9 +3904,52 @@
     }
 
     updatePurpleHint();
-        purpleModeBtn.addEventListener('click', (event) => {
+
+    // Manual incantation fallback: the gesture stays the primary trigger, but a room where
+    // MediaPipe cannot read the woven hands must not lock the user out of the cast. Holding
+    // the 茈 switch (or pressing C while 茈 is on) plays the same recording + cinematic.
+    const CLASP_MANUAL_HOLD_MS = 650;
+    let purpleHoldTimer = 0;
+    let purpleHoldFired = false;
+
+    function tryManualClasp(nowMs = performance.now()) {
+        if (!introDone || voidCinematic || voidEggOpen) return false;
+        if (!purpleMode) return false;
+        if (nowMs < claspCooldownUntilMs) return false;
+        // startClaspCast already keeps the release lock: a held woven pose still has to be
+        // let go before it can fire a gesture cast after a manual one.
+        return startClaspCast(nowMs, true);
+    }
+
+    function cancelPurpleHold() {
+        if (purpleHoldTimer) {
+            clearTimeout(purpleHoldTimer);
+            purpleHoldTimer = 0;
+        }
+        purpleModeBtn.classList.remove('holding');
+    }
+
+    purpleModeBtn.addEventListener('pointerdown', (event) => {
+        if (!purpleMode || (event.button !== undefined && event.button > 0)) return;
+        purpleHoldFired = false;
+        purpleModeBtn.classList.add('holding');
+        purpleHoldTimer = window.setTimeout(() => {
+            purpleHoldTimer = 0;
+            if (tryManualClasp()) purpleHoldFired = true;
+            purpleModeBtn.classList.remove('holding');
+        }, CLASP_MANUAL_HOLD_MS);
+    });
+    purpleModeBtn.addEventListener('pointerup', cancelPurpleHold);
+    purpleModeBtn.addEventListener('pointercancel', cancelPurpleHold);
+    purpleModeBtn.addEventListener('pointerleave', cancelPurpleHold);
+
+    purpleModeBtn.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
+        if (purpleHoldFired) {
+            purpleHoldFired = false; // the long-press already cast; this is its click, not a toggle
+            return;
+        }
         setPurpleMode(!purpleMode);
     });
 
@@ -4386,12 +4444,7 @@
         };
     }
 
-    // MediaPipe labels two real hands Left/Right. One physical hand reported twice
-    // carries the same label, so it must never be treated as a pair.
-    function handsAreDistinct(labels) {
-        return !labels || labels.length < 2 || labels[0] !== labels[1];
-    }
-
+    
     // How far a finger's tip reaches along its OWN palm's long axis (wrist→middle-MCP),
 // measured in that palm's lengths. Extended fingers reach ~1.2; interlocked/folded
 // fingers stay well under 0.9. Unlike image-y tests this is invariant to hand tilt,
@@ -4463,9 +4516,12 @@
     // the whole point — two casual open palms, a gasshō press, stacked hands or one hand
     // reported twice all fail, while the interlaced sign passes with the wide margins
     // measured on the reference stills.
-    function claspPoseInfo(landmarks, shapes, labels) {
+    // Handedness labels are deliberately NOT consulted: MediaPipe classifies each hand crop
+    // separately, and a woven two-hand crop can report both hands as "Right"/"Right" (all
+    // 3 real reference frames do). Equal labels are not evidence of a duplicate — a hand
+    // reported twice fails wristGap~0, fingerAsym~0, interlaceContact~0.72 and shapeDelta~0.
+    function claspPoseInfo(landmarks, shapes) {
         if (!shapes || shapes.length !== 2 || !shapes.every(claspIndexUpShape)) return false;
-        if (!handsAreDistinct(labels)) return false;
         const gaps = claspGaps(landmarks);
         const info = claspInterlaceInfo(landmarks, gaps);
         if (!info) return false;
@@ -4504,8 +4560,9 @@
         return !!shapes && shapes.length === 1 && claspOpenHandShape(shapes[0]);
     }
 
-    function startClaspCast(nowMs) {
+    function startClaspCast(nowMs, manual = false) {
         if (!purpleMode) return false; // the 茈 switch owns every 茈 form, clasp included
+        if (claspCast) return false; // one cast at a time; the release lock handles recasts
         if (blueCharge || purpleShot) return false; // an active charge owns the interaction
         if (nowMs < techCooldownUntilMs || nowMs < gestureLockUntilMs) return false;
         claspCast = {
@@ -4519,10 +4576,19 @@
         if (purpleCharge) cancelPurpleCharge();
         setTechniqueName('虚式「茈」');
         // The cast is choreographed to this recording: it starts here and the blast fires
-        // on its 「茈」 (CLASP_CAST.voiceShoutMs). The 语音 switch gates it like every other
-        // gesture voice; the audio library can still play the clip by hand.
-        playAudioClip('purple-clasp');
+        // on its 「茈」 (CLASP_CAST.voiceShoutMs). The 语音 switch gates the gesture-driven
+        // cast like every other gesture voice; a manual long-press/keypress is deliberate,
+        // so its audio plays through the switch (manual = true).
+        playAudioClip('purple-clasp', manual);
         return true;
+    }
+
+    // The dense window keeps the shipped 250 ms at >=20 fps and stretches with the result
+    // interval below that: at most 5 result intervals, capped at 600 ms. True interlace
+    // frames must still cluster inside it, so scattered glimpses never add up.
+    function claspPairWindowMs() {
+        return Math.min(CLASP_CAST.pairWindowMaxMs,
+            Math.max(CLASP_CAST.pairWindowMs, CLASP_CAST.pairWindowFactor * claspFrameIntervalEma));
     }
 
     function updateClaspDetection(nowMs, pose, solo = false) {
@@ -4550,11 +4616,12 @@
         }
         claspLastSeenMs = nowMs;
         // The evidence window is DENSE, not warm: true interlace frames must cluster inside
-        // pairWindowMs, and the cast fires only while the pose is still on screen. Scattered
+        // the adaptive window (>=20 fps: 250 ms; slower: <=5 result intervals, capped at
+        // 600 ms), and the cast fires only while the pose is still on screen. Scattered
         // glimpses (a clap, a wash stroke) can never add up, and a lone palm contributes no
         // timestamp at all — it can only keep the run alive through dropouts.
         if (pose) claspPairTimes.push(nowMs);
-        while (claspPairTimes.length && (nowMs - claspPairTimes[0]) > CLASP_CAST.pairWindowMs) {
+        while (claspPairTimes.length && (nowMs - claspPairTimes[0]) > claspPairWindowMs()) {
             claspPairTimes.shift();
         }
         if (pose
@@ -4773,6 +4840,16 @@
 
     function computeFrameScores(results, nowMs) {
         lastFrameNowMs = nowMs;
+        // Result-cadence estimate for the clasp's dense window. This runs on every MediaPipe
+        // result, before every early return; updateClaspDetection() cannot own it because it
+        // returns early through casts and cooldowns. Gaps >=1 s (hidden tab, cinematic,
+        // easter egg) are ignored, and one stall sample is clamped to 250 ms so a single
+        // hiccup cannot widen the window for the following frames.
+        const resultGapMs = nowMs - claspLastResultMs;
+        if (claspLastResultMs && resultGapMs > 0 && resultGapMs < 1000) {
+            claspFrameIntervalEma += 0.25 * (Math.min(resultGapMs, 250) - claspFrameIntervalEma);
+        }
+        claspLastResultMs = nowMs;
         const frameScores = Object.fromEntries(GESTURES.map((tech) => [tech, 0]));
         frameScores.neutral = 1;
         // The 無量空処 cinematic owns the screen: no gesture may interrupt it.
@@ -4983,7 +5060,7 @@
         // open top-switch 「茈」 mode owns the clasp; with the switch off these hands are
         // just open palms and belong to 蒼.
         const claspPose = MODE === 'gojo' && purpleMode
-            && claspPoseInfo(results.multiHandLandmarks, handShapes, handKeys);
+            && claspPoseInfo(results.multiHandLandmarks, handShapes);
         // One tracked hand: through a dropout it keeps the run alive but is never pose
         // evidence by itself.
         const claspSolo = MODE === 'gojo' && purpleMode && !claspPose
@@ -5003,6 +5080,9 @@
             ringReach: claspDbgInfo ? Math.max(claspDbgInfo.ringReachA, claspDbgInfo.ringReachB) : -1,
             pinkyReach: claspDbgInfo ? Math.max(claspDbgInfo.pinkyReachA, claspDbgInfo.pinkyReachB) : -1,
             delta: claspDbgInfo ? claspDbgInfo.shapeDelta : 0,
+            palmRatio: claspDbgInfo ? claspDbgInfo.palmRatio : -1,
+            wristLevel: claspDbgInfo ? claspDbgInfo.wristLevel : -1,
+            thumbGap: handShapes.length ? Math.max(...handShapes.map((s) => s.thumbGapRatio)) : -1,
             labels: handKeys.join('/')
         };
         if (MODE === 'gojo' && purpleMode) updateClaspDetection(nowMs, claspPose, claspSolo);
@@ -5336,10 +5416,11 @@
         { gesture: '前推，或拇指内扣后快速向外弹开', tech: '发射' },
         { foot: '小球射向屏幕正中心并爆开；发射瞬间播放茈的短语音；松手取消蓄势；释放后 2 秒冷却' },
         { sep: '虚式「茈」 · 双手契印' },
-        { gesture: '一只手只竖食指（中指不竖）、另一只手扣在它的手掌上、双腕贴近', tech: '自动发动' },
-        { foot: '左右两侧同时浮出红色赫球与蓝色蒼球，各有约半个屏幕高，表面的等离子纹路像气态巨行星一样翻滚' },
-        { foot: '两球迅速靠拢、重叠交融，接缝处烧成白热的品红光带；约 2.2 秒时融合的核心爆发成全屏紫色核爆光，随后收尾（全程约 6 秒，无语音）' },
+        { gesture: '双手十指交叉，两根食指并拢朝上、拇指内扣，双腕贴近并保持约 0.25 秒', tech: '咏唱发动' },
+        { foot: '发动即播放咒词录音（约 11.6 秒）：左右两侧胀出红色赫球与蓝色蒼球，各约半个屏幕高，表面的等离子纹路像气态巨行星一样翻滚' },
+        { foot: '两球随录音缓慢靠拢，喊出「茈」的瞬间（约 10.75 秒）熄灭并爆成全屏紫色核爆光，约 2.9 秒余晖后收尾' },
         { foot: '契印只在「茈」开关打开、双手十指交叉的指纹成立时发动；单手（哪怕一直保持）永远不会发动' },
+        { foot: '现场手势不灵时的兜底：长按右上「茈」开关约 0.65 秒，或按 C 键，直接咏唱（动画与录音完全相同）' },
         { foot: '待机时画面保留一层漂浮尘埃粒子（被苍吸 / 被赫斥的就是它们）；任何术式触发后 2 秒冷却' }
     ];
 
@@ -5371,10 +5452,11 @@
         { gesture: 'Push forward, or tuck the thumb and snap it outward', tech: 'Launch' },
         { foot: 'The orb flies to the center of the screen and bursts; the Purple short voice plays at launch; release cancels the charge; 2-second cooldown after firing' },
         { sep: '虚式「茈」 · 双手契印' },
-        { gesture: 'One hand with only the index up (no middle), the other cupped over its palm, wrists close', tech: 'Auto' },
-        { foot: 'A red 赫 orb and a blue 蒼 orb rise together at the left and right, each about half the frame tall, their plasma surfaces churning like gas giants' },
-        { foot: 'The two spheres rush together and fuse; the seam burns into a white-hot magenta band, and around 2.2 s the fused core detonates into the full-screen purple nuclear flash (about 6 s total, no voice)' },
+        { gesture: 'Interlace both hands, index fingers together pointing up, thumbs tucked, wrists close; hold ~0.25 s', tech: 'Incantation' },
+        { foot: 'The cast starts the incantation recording (~11.6 s): a red 赫 orb and a blue 蒼 orb swell in from the sides, each about half the frame tall, plasma surfaces churning like gas giants' },
+        { foot: 'The spheres glide together with the voice; at 「茈」 (~10.75 s) they snuff out into the full-screen purple nuclear blast, with a ~2.9 s afterglow tail' },
         { foot: 'The clasp only fires while the 茈 switch is on and the interlaced two-hand fingerprint is present; a single hand never fires it, no matter how long it is held' },
+        { foot: 'If the gesture will not read on camera: hold the 茈 switch ~0.65 s, or press C, to play the incantation (identical animation and voice)' },
         { foot: 'Idle scenes keep a layer of drifting dust (the particles Blue pulls in / Red pushes away); every technique has a 2-second cooldown' }
     ];
 
@@ -5468,7 +5550,7 @@
             `cooldown: ${Math.max(0, techCooldownUntilMs - nowMs).toFixed(0)}ms`,
             `charge: ${blueCharge ? `ON gro:${(blueCharge.lastGrowth || 0).toFixed(2)}/s streak:${blueCharge.growSamples}/${CHARGE.pushMinSamples} +${((blueCharge.size / Math.max(blueCharge.growStartSize, 0.001) - 1) * 100).toFixed(0)}%` : 'off'}`,
             `hands: ${lastHandShapes.map((s) => (s.isOpen ? 'open' : s.isFist ? 'fist' : '?')).join(' ') || '-'}`,
-            `clasp: ${claspCast ? claspCast.phase : '-'} run:${claspRunFrames} pair:${claspPairTimes.length} cd:${Math.max(0, claspCooldownUntilMs - nowMs).toFixed(0)}ms`,
+            `clasp: ${claspCast ? claspCast.phase : '-'} run:${claspRunFrames} pair:${claspPairTimes.length} win:${claspPairWindowMs().toFixed(0)}ms rate:${(1000 / Math.max(1, claspFrameIntervalEma)).toFixed(1)}fps cd:${Math.max(0, claspCooldownUntilMs - nowMs).toFixed(0)}ms`,
             `claspSig: ${claspDebug
                 ? `pose:${claspDebug.pose ? 1 : 0} solo:${claspDebug.solo ? 1 : 0}`
                     + ` wrist:${claspDebug.wrist.toFixed(2)}/${CLASP_CAST.wristGapMax}`
@@ -5480,6 +5562,9 @@
                     + ` asym:${claspDebug.fingerAsym.toFixed(2)}/${CLASP_CAST.interlaceAsymMin}`
                     + ` cont:${claspDebug.contact.toFixed(2)}/${CLASP_CAST.interlaceContactMax}`
                     + ` delta:${claspDebug.delta.toFixed(2)}/${CLASP_CAST.minShapeDelta}`
+                    + ` palm:${claspDebug.palmRatio.toFixed(2)}/${CLASP_CAST.palmRatioMax}`
+                    + ` wlvl:${claspDebug.wristLevel.toFixed(2)}/${CLASP_CAST.wristLevelMax}`
+                    + ` thumb:${claspDebug.thumbGap.toFixed(2)}/0.75`
                     + ` [${claspDebug.labels}]`
                 : '-'}`,
             `purpleFlickEligible: ${purpleFlickEligibleLeftMs.toFixed(0)}ms`,
@@ -5613,6 +5698,11 @@
     syncLangButtons();
     window.addEventListener('keydown', (event) => {
         if (event.repeat) return;
+        // Typing in a field (e.g. pasting the Bilibili share URL, where even Ctrl+V reads
+        // as key "v") must not fire a hotkey.
+        const targetTag = event.target && event.target.tagName;
+        if (targetTag === 'INPUT' || targetTag === 'TEXTAREA'
+            || (event.target && event.target.isContentEditable)) return;
         if (voidEggOpen) {
             if (event.key === 'Escape') {
                 event.preventDefault();
@@ -5639,6 +5729,10 @@
         }
         if (key === KEYBINDS.voidlong.toLowerCase()) {
             setVoidLongMode(!voidLongMode);
+            return;
+        }
+        if (key === KEYBINDS.cast.toLowerCase()) {
+            tryManualClasp();
             return;
         }
         if (key === KEYBINDS.auto.toLowerCase()) {
@@ -5793,6 +5887,8 @@
             cameraStarted = true;
             trackFrames = 0;
             trackLastResultMs = 0;
+            claspFrameIntervalEma = 33; // a restart must not feed the stop gap into the EMA
+            claspLastResultMs = 0;
             trackLastError = '';
             cameraStartedAtMs = performance.now();
             // The MediaPipe Camera util calls play() without handling its rejection.

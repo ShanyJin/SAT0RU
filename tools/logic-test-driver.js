@@ -346,6 +346,12 @@
             for (let i = 0; i < n; i++) { runFrame(hands, t, labels); t += 33; }
             return currentTech;
         };
+        // Fixed-dt stepping for cadence-dependent tests: the clasp's dense window scales with
+        // the measured MediaPipe result interval, so a low-rate test must advance t by dt.
+        const stepAt = (hands, n, dt, labels) => {
+            for (let i = 0; i < n; i++) { runFrame(hands, t, labels); t += dt; }
+            return currentTech;
+        };
         // Moves a single open hand horizontally `n` frames from `x0` at `dx` per frame.
         const drift = (x0, dx, n) => {
             let x = x0;
@@ -997,6 +1003,37 @@
             markState('offset duplicate clasp hand is not a cast', 'no-cast',
                 claspCast ? 'cast' : 'no-cast');
             step([], 100);
+            // MediaPipe classifies each hand crop separately: on the woven pose both crops can
+            // read Right/Right (all 3 real reference frames do). Equal labels must not veto a
+            // genuine pair; duplicates stay rejected by geometry (the ghost assertions above).
+            markState('clasp window stays 250ms at the regression cadence', '250',
+                claspPairWindowMs().toFixed(0));
+            step(clasp2(), 10, ['Right', 'Right']);
+            markState('same-label real clasp casts', 'cast', claspCast ? 'cast' : 'idle');
+            if (claspCast) finishClasp();
+            step([], 70); // drain the 2 s cast cooldown
+            // The dense window scales with the measured result interval: a 10 fps result
+            // stream cannot fit 4 frames in 250 ms, but 3 true frames inside 500 ms can.
+            stepAt(clasp2(), 12, 100);
+            markState('clasp casts at a 10 fps result rate', 'cast', claspCast ? 'cast' : 'idle');
+            if (claspCast) finishClasp();
+            claspFrameIntervalEma = 33; // restore the 33 ms cadence for the rest of the suite
+            claspLastResultMs = 0;
+            step([], 70);
+            // Manual fallback: the long-press / C key path must start the same cast with NO
+            // hands on screen (that is its whole point), and only while the 茈 switch is on.
+            const introWasDone = introDone;
+            introDone = true; // the real gate is the tutorial, which this suite tests later
+            markState('manual incantation starts the cast', 'cast',
+                tryManualClasp(t) && claspCast ? 'cast' : 'no-cast');
+            if (claspCast) finishClasp();
+            step([], 70);
+            setPurpleMode(false);
+            markState('manual incantation needs the 茈 switch', 'off',
+                tryManualClasp(t) ? 'on' : 'off');
+            setPurpleMode(true);
+            introDone = introWasDone;
+            step([], 70);
             // The same open hands held apart are not clasped: wrists must meet.
             step(claspApart2(), 30);
             markState('open hands held apart are not a cast', 'no-cast', claspCast ? 'cast' : 'no-cast');
@@ -1012,11 +1049,22 @@
             step(stacked2(), 40);
             markState('stacked open hands are not a cast', 'no-cast', claspCast ? 'cast' : 'no-cast');
             step([], 120);
+            // The wrist-level wall is what keeps stacked hands out; keep it below their 1.07.
+            const stackedInfo = claspInterlaceInfo(stacked2(), claspGaps(stacked2()));
+            markState('wrist-level wall keeps stacked hands out', 'guarded',
+                CLASP_CAST.wristLevelMax < stackedInfo.wristLevel ? 'guarded' : 'leaky');
             // Hands are never perfectly upright in the field. Tilted ~25° together, the
             // palm-frame fold gates (ring/pinky reach along each hand's own palm axis)
             // still read the interlace — the drift the old image-y rise/lean tests missed.
             step(rotPair(clasp2(), 25), 30);
             markState('tilted clasp still fires', 'cast', claspCast ? 'cast' : 'no-cast');
+            if (claspCast) finishClasp();
+            step([], 400);
+            // The tilt sign matters: rotating the pair the other way lifts the wrist-height
+            // difference to ~0.50 palm — past the old 0.45 wall, inside the shipped 0.80 wall.
+            // Whole live pose families (uneven wrists, depth wobble) sat in that band.
+            step(rotPair(clasp2(), -25), 30);
+            markState('negative tilt clasp still fires', 'cast', claspCast ? 'cast' : 'no-cast');
             if (claspCast) finishClasp();
             step([], 400);
             // ...and a tilted pair of plain open palms still does not.
