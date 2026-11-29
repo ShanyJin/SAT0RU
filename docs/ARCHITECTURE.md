@@ -191,9 +191,15 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
 - 苍/赫全部暂停：`computeFrameScores` 在 `purpleMode` 时把 blue/red 分归零，枪形不再触发赫；
 - 枪形（`fingerGap<0.065`、`thumbGapRatio>0.75`）、捏合（`pinchScore=1`）或拇指内扣的待发姿势**连续 8 帧且持续 ≥220ms**
   （`poseHoldFrames/poseHoldMs`；旧的 3 帧太容易误触）→ 构筑紫色小球；
-- 小球跟随手部（阻尼 90ms）；松手或姿势丢失通常 280ms 取消；拇指内扣后进入「待发」，
-  宽限升到 500ms（`PURPLE_CAST.readyGraceMs`），因为快速弹指常会丢 1~3 帧追踪；
-- 小球出现后 **260ms**（`PURPLE_CAST.armMs`）内，任何推力/弹指/上挑都不算发射——抬手、内扣拇指这些
+- 小球跟随手部（阻尼 90ms）；拇指内扣后进入「待发」，宽限升到 500ms（`PURPLE_CAST.readyGraceMs`），
+  因为快速弹指常会丢 1~3 帧追踪；
+- **释放跟赫一样好触发**（这是本作的关键 UX）：球成形后
+  - **快速甩手**（任意方向，2 帧 ≥1.4 屏宽/秒、合计 ≥0.08 屏宽，复用苍的 `CHARGE.fling*` 判定）立刻发射；
+  - **收手 / 松手 / 握拳**（`!holding`、手在画面里找不到、整只手离开画面）宽限 280ms（拇指刚内扣时 500ms）
+    后**发射**，不再默默 `cancelPurpleCharge`；球还没成形（<`armMs` 260ms）就松手只作废、不会误射；
+  - 握拳不算「持有」（`holding` 排除 `shape.isFist`）：`pinchScore` 只是「拇指尖到食指尖 <0.04」的原始距离，
+    握拳/近景放松手也会命中，不排除的话球会永远粘在手上；
+- 小球出现后 **260ms**（`PURPLE_CAST.armMs`）内，任何推力/弹指/上挑/甩手都不算发射——抬手、内扣拇指这些
   「摆姿势」的动作本身不会走火；
 - 前推用**紫色自己的更严阈值**（`PURPLE_CAST.pushMinSamples 4 / pushMinMs 130 / pushMinGrowth 0.28 /
   pushMinRate 2.0`，经 `updatePushTracker(t, size, nowMs, cfg)` 传入；苍仍用 `CHARGE.*`）或**拇指外弹** → 发射。
@@ -212,7 +218,9 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
 
 - `purpleMode`、`setPurpleMode()`：模式开关、`aria-pressed`、按钮 `active/cooling`。
 - `purpleCharge`：`{ key, x, y, size, startedMs, lastSeenMs, poseSeenMs, prevSize, growSamples,
-  thumbUnderAtMs, thumbUnderRatio, ... }`；`createPurpleCharge` / `cancelPurpleCharge` / `updatePurpleMode`。
+  thumbUnderAtMs, thumbUnderRatio, path, flingRun, flingTravel, ... }`；`createPurpleCharge` / `cancelPurpleCharge` /
+  `updatePurpleMode`。`path` 存手掌中心最近 4 个 `{x,y,t}`，甩手判定与苍完全同一套 `CHARGE.fling*` 链，
+  换手重锚时清空（避免把换手的跳变当甩手）。
 - `purpleShot`：`{ startX, startY, startMs, flightMs, impactAtMs, voiceKey }`；`firePurpleCharge` 记录起点、
   选语音并开播，`impactPurpleShot` 在 `(0,0,0)` 触发 `forceTechnique('purple', 1600ms)` 与点爆炸，
   并在此刻写 2s 冷却。爆点判定同时挂在 `updatePurpleMode` 与 `animate()`（渲染时钟不依赖手势帧）。
@@ -664,7 +672,7 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
   最好重新拍一段 1–2 秒的双手保持序列再校准。
 - **甩出释放有误判余量**：`flingMinSpeed 1.4` / `flingMinDisplacement 0.08` 是 2D 手速代理，
   逆光、快速转身或追踪抖动时可能提前放掉；收紧就调高速度/位移，放宽就调低（横向慢移仍只跟手）。
-- `logic-test.html` 是生成物，不入库；改了 `index.html` 之后必须重新生成。回归共 **292 项断言**
+- `logic-test.html` 是生成物，不入库；改了 `index.html` 之后必须重新生成。回归共 **297 项断言**
   （含苍/赫/赫射出与缩没/苍赫無量空処语音/茈双语音与悬停爆点/语音随机不交替/無量空処开场动画/长时间无量空处/三菜单/音频库 9 条/
   术式语音总闸/**术式字幕**（繁体文案、只随播放中的 clip 出现、时长与音频一致、無量空処到黑幕前收）/
   小红球/弯指不武装/握拳与甩出释放/掉手不误触赫/顶部启动按钮/自定义无量空处版本与链接解析/关于鸣谢/

@@ -754,15 +754,22 @@
             markState('purple gun arms orb', 'charge',
                 (typeof purpleCharge !== 'undefined' && purpleCharge) ? 'charge' : 'idle');
             markState('purple mode blocks red gun', 'neutral', currentTech);
-            step([], 20);
-            markState('purple pose drop cancels', 'idle',
-                (typeof purpleCharge !== 'undefined' && purpleCharge) ? 'charge' : 'idle');
+            // 赫-style 收手: once the orb is formed, dropping the hand fires instead of
+            // silently cancelling (this used to be the "pose drop cancels" behaviour).
+            step([], 30);
+            markState('purple pose drop fires the shot', 'shot',
+                (typeof purpleShot !== 'undefined' && purpleShot) ? 'shot' : (purpleCharge ? 'charge' : 'idle'));
+            // Drain the flight/shout (any voice, up to 2.22 s) and the 2 s impact cooldown.
+            step([], 90);
+            step([], 90);
             step(PURPLE1, 10);
             markState('purple pinch arms orb', 'charge',
                 (typeof purpleCharge !== 'undefined' && purpleCharge) ? 'charge' : 'idle');
             // The ready pose itself (two fingers + thumb tucked) also arms the orb, so the
             // user can go straight from the ready sign to the outward snap.
-            step([], 20);
+            step([], 30); // drop -> fire
+            step([], 90); // drain the flight
+            step([], 90); // drain the cooldown
             step(thumbUnder1(0.5), 10);
             markState('purple thumb-under arms orb', 'charge',
                 (typeof purpleCharge !== 'undefined' && purpleCharge) ? 'charge' : 'idle');
@@ -773,6 +780,11 @@
             setPurpleMode(true);
             const pv0 = audioPlayCounts.purple;
             const pl0 = audioPlayCounts['purple-long'];
+            // The drop-fired shots above advanced the anti-alternation memory, and the
+            // picker rerolls a draw that would repeat A-B-A. Clear it so the forced rolls
+            // below land on the intended line regardless of that earlier randomness.
+            purpleVoiceState.prev = null;
+            purpleVoiceState.prevPrev = null;
             // The picker itself is tested separately; pin the draw so the timing checks
             // below hit a known voice line.
             const forceVoice = (roll, fn) => {
@@ -814,7 +826,6 @@
             }
             markState('purple slow drift does not fire', 'charge',
                 (typeof purpleShot !== 'undefined' && purpleShot) ? 'shot' : (purpleCharge ? 'charge' : 'idle'));
-            step([], 15); // drop this charge
             // The real forward push: fire, hover, then the blast on the shout.
             step(scaledGun1(0.5, 0.75, 1.0), 10);
             forceVoice(0, () => {
@@ -889,6 +900,33 @@
             markState('purple snap survives tracking gap', 'shot',
                 (typeof purpleShot !== 'undefined' && purpleShot) ? 'shot' : (purpleCharge ? 'charge' : 'idle'));
             step(gun1(0.5), 15);
+            // 赫-style release: a quick hand throw fires at once, with no thumb snap.
+            // First drain the previous shot's flight and impact cooldown.
+            step(gun1(0.5), 150);
+            markState('purple fling test arms', 'charge',
+                (typeof purpleCharge !== 'undefined' && purpleCharge) ? 'charge' : (purpleShot ? 'shot' : 'idle'));
+            step(gun1(0.5), 12); // let the rebuilt orb pass armMs
+            runFrame(gun1(0.56), t); t += 33;
+            runFrame(gun1(0.68), t); t += 33;
+            markState('purple quick hand fling fires like red', 'shot',
+                (typeof purpleShot !== 'undefined' && purpleShot) ? 'shot' : (purpleCharge ? 'charge' : 'idle'));
+            step([], 90); // impact
+            step([], 90); // cooldown
+            // Simply letting go of a formed orb fires it too (收手), no snap needed.
+            step(gun1(0.5), 90);
+            markState('purple release-test rearmed', 'charge',
+                (typeof purpleCharge !== 'undefined' && purpleCharge) ? 'charge' : (purpleShot ? 'shot' : 'idle'));
+            step([], 30);
+            markState('purple hand release fires the shot', 'shot',
+                (typeof purpleShot !== 'undefined' && purpleShot) ? 'shot' : (purpleCharge ? 'charge' : 'idle'));
+            step([], 90); // impact
+            step([], 90); // cooldown
+            // A fist is an explicit let-go too (pinchScore alone would keep it stuck).
+            step(gun1(0.5), 90);
+            step(fist1(0.5), 15);
+            markState('purple fist release fires the shot', 'shot',
+                (typeof purpleShot !== 'undefined' && purpleShot) ? 'shot' : (purpleCharge ? 'charge' : 'idle'));
+            step([], 90);
             setPurpleMode(false);
             step([], 10);
 

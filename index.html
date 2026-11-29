@@ -4348,7 +4348,10 @@
             growStartSize: p.size,
             lastGrowth: 0,
             thumbUnderAtMs: ready ? nowMs : 0, // last frame the thumb was tucked under the two fingers
-            thumbUnderRatio: ready ? shape.thumbGapRatio : 0 // ...and its ratio, for the snap jump test
+            thumbUnderRatio: ready ? shape.thumbGapRatio : 0, // ...and its ratio, for the snap jump test
+            path: [], // recent palm-centre samples for the 赫-style throw release
+            flingRun: 0,
+            flingTravel: 0
         };
         purpleVisual.init = false;
         purplePrevAngle = null;
@@ -4434,7 +4437,10 @@
                 && (nowMs - purpleCharge.thumbUnderAtMs) <= PURPLE_CAST.snapWindowMs;
             const graceMs = readyGrace ? PURPLE_CAST.readyGraceMs : PURPLE_CAST.poseGraceMs;
             if (purpleCharge && (nowMs - purpleCharge.lastSeenMs) > graceMs) {
-                cancelPurpleCharge();
+                // 赫-style 收手: losing the hand after the orb is formed fires the shot;
+                // only a charge still being built aborts silently.
+                if ((nowMs - purpleCharge.startedMs) >= PURPLE_CAST.armMs) firePurpleCharge(nowMs);
+                else cancelPurpleCharge();
             }
             return;
         }
@@ -4489,23 +4495,37 @@
                     idx = i;
                 }
             }
-            if (idx >= 0) c.key = keyOf(idx);
+            if (idx >= 0) {
+                c.key = keyOf(idx);
+                // Don't judge the jump between two different hands as a throw.
+                c.path.length = 0;
+                c.flingRun = 0;
+                c.flingTravel = 0;
+            }
         }
         if (idx < 0) {
-            if ((nowMs - c.lastSeenMs) > PURPLE_CAST.poseGraceMs) cancelPurpleCharge();
+            if ((nowMs - c.lastSeenMs) > PURPLE_CAST.poseGraceMs) {
+                // 赫-style 收手: a formed orb leaves on release instead of vanishing.
+                if ((nowMs - c.startedMs) >= PURPLE_CAST.armMs) firePurpleCharge(nowMs);
+                else cancelPurpleCharge();
+            }
             return;
         }
 
         const lm = landmarks[idx];
         const shape = shapes[idx];
         const info = purplePoseInfo(shape);
-        const holding = info.gun || info.pinch || info.thumbUnder;
+        // A closed fist is an explicit let-go, not a holding pose: pinchScore only checks
+        // fingertip distance, so a fist would otherwise keep the charge stuck forever.
+        const holding = !shape.isFist && (info.gun || info.pinch || info.thumbUnder);
         if (holding) {
             c.poseSeenMs = nowMs;
         } else {
             const readyGrace = (nowMs - c.thumbUnderAtMs) <= PURPLE_CAST.snapWindowMs;
             if ((nowMs - c.poseSeenMs) > (readyGrace ? PURPLE_CAST.readyGraceMs : PURPLE_CAST.poseGraceMs)) {
-                cancelPurpleCharge();
+                // 赫-style 收手: dropping the charge pose after the orb is formed fires it.
+                if ((nowMs - c.startedMs) >= PURPLE_CAST.armMs) firePurpleCharge(nowMs);
+                else cancelPurpleCharge();
                 return;
             }
         }
@@ -4519,6 +4539,26 @@
         c.y = p.cy;
         c.size = p.size;
         c.lastSeenMs = nowMs;
+        // 赫-style throw release: a quick hand fling (any direction) fires at once. Same
+        // per-frame speed + travel chain as Blue's fling release, so a slow drag stays below it.
+        c.path.push({ x: p.cx, y: p.cy, t: nowMs });
+        if (c.path.length > 4) c.path.shift();
+        let purpleFling = false;
+        if (c.path.length >= 2) {
+            const prev = c.path[c.path.length - 2];
+            const dtMs = nowMs - prev.t;
+            const stepDist = Math.hypot(p.cx - prev.x, p.cy - prev.y);
+            if (dtMs > 0 && dtMs <= CHARGE.flingMaxSampleGapMs
+                && (stepDist / (dtMs / 1000)) >= CHARGE.flingMinSpeed) {
+                c.flingRun += 1;
+                c.flingTravel += stepDist;
+            } else {
+                c.flingRun = 0;
+                c.flingTravel = 0;
+            }
+            purpleFling = c.flingRun >= CHARGE.flingRunFrames
+                && c.flingTravel >= CHARGE.flingMinDisplacement;
+        }
         // Wrist roll spins the violet rings, matching the hand's rotation on the mirrored feed.
         const palmAngle = Math.atan2(lm[9].y - lm[0].y, lm[9].x - lm[0].x);
         if (purplePrevAngle !== null) {
@@ -4534,9 +4574,13 @@
         // The fingertip FLICK path cannot see this (the index tip barely moves), and tracking
         // often drops a frame mid-snap, so detect the thumbGapRatio jump over the ready window.
         // No firing path may run while the orb is still being formed: the pose itself
-// involves raising the hand and tucking the thumb, and those motions must not read
-// as a push/flick/snap.
+        // involves raising the hand and tucking the thumb, and those motions must not read
+        // as a push/flick/snap.
         const armedForFire = (nowMs - c.startedMs) >= PURPLE_CAST.armMs;
+        if (armedForFire && purpleFling) {
+            firePurpleCharge(nowMs);
+            return;
+        }
         const snappedOut = armedForFire && info.gun
             && (nowMs - c.thumbUnderAtMs) <= PURPLE_CAST.snapWindowMs
             && (shape.thumbGapRatio - c.thumbUnderRatio) >= PURPLE_CAST.snapJump;

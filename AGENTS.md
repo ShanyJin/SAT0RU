@@ -28,11 +28,13 @@
   **原地保持 8 秒**才进入 ~34 秒长动画（黑幕淡入也放慢到 1.5 秒），语音在等待期间继续放、先结束；
   松手则 8 秒等待从头计（语音不中断）
 - **虚式「茈」**（投射）：点右上角「茈」开关 → 苍/赫暂停；枪形、捏合或拇指内扣**稳定保持约 0.25 秒**才构筑紫色小球 →
-  前推或「拇指内扣后快速向外弹开」发射；两条茈语音（`audio/purple-short.mp3` 1.985 秒 / `audio/purple-long.mp3` 3.251 秒）
+  释放跟赫一样好触发：**快速甩手（任意方向）** 立刻发射；**球成形后收手 / 松手 / 握拳**也会发射（不再默默取消，
+  拇指弹开与前推照旧可用）；球还没成形就松手只是作废、不会误射；两条茈语音
+  （`audio/purple-short.mp3` 1.985 秒 / `audio/purple-long.mp3` 3.251 秒）
   每次随机一条（同样不会死板交替），**发射即播**；小球 380ms 飞到屏幕正中心后**悬停脉动蓄势**，
   录音喊出「茈」的瞬间（短 1.40 秒 / 长 2.22 秒，实测文件）才爆开；
   **爆开是核爆式全屏紫光**（`PURPLE_BLAST`：白热闪光 → 紫火球 → 全屏紫色洗光 → 宽冲击光带），
-  粒子只是光里的火星；松手取消；**冷却从爆点起算 2 秒**（长语音不会把冷却吃掉）
+  粒子只是光里的火星；**冷却从爆点起算 2 秒**（长语音不会把冷却吃掉）
 - **首次进入**：五页弹窗（欢迎 + 蒼/赫/茈/無量空処 教程，图在 `assets/tutorial/` 的 WebP，按页懒加载）；
   **欢迎页是上下排版**（标题/说明 → 推荐环境 → 性能提醒 → 启动提示 → 作者与隐私），四式教程页仍保持图左文右；
   欢迎页右上角有 **中文 / English** 语言按钮，还有一张醒目的「启动后请保持摄像头清晰、光线充足」提示卡；
@@ -98,7 +100,7 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
    （`git@github.com:ShanyJin/SAT0RU.git`）。部署密钥 `~/.ssh/sat0ru_deploy`（只读公钥可公开，
    **私钥一律不入库**），本仓库的 `core.sshCommand` 已指向它。
 2. **一切改动集中在 `index.html`**（单文件应用）；工具在 `tools/`；别拆散。
-3. **改识别/阈值后必须跑全量无摄像头回归（当前 292 项）**（`docs/TESTING.md` 有完整命令），跑完再交付。
+3. **改识别/阈值后必须跑全量无摄像头回归（当前 297 项）**（`docs/TESTING.md` 有完整命令），跑完再交付。
 4. **视觉验收用 Xvfb + 有头 Firefox**（无头 Firefox 建不出 WebGL）；临时验证文件不留在仓库。
 5. **镜头前工具**：改动要保证粒子运动可读、帧率优先（软件渲染下会掉到 1–3fps，只能定性判断）。
 6. 密钥/口令一律不入库。
@@ -155,7 +157,11 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
   `purplePoseInfo`、`purpleWorldAnchor`、`firePurpleCharge`（发射即播语音、写 `purpleShot.impactAtMs`）、
   `impactPurpleShot`（录音「茈」的瞬间爆开、冷却从此刻起算）、`purpleShot`、`purpleOrb`、`fillPurpleOrbPositions`、
   `updatePurpleButton`；飞行 380ms 后悬停脉动在 `animate()` 的 charge 块，爆点判定在 `updatePurpleMode` 与 `animate()` 两处；
-  拇指外弹看 `PURPLE_CAST.snapWindowMs/snapJump`、`thumbUnderAtMs/thumbUnderRatio`
+  拇指外弹看 `PURPLE_CAST.snapWindowMs/snapJump`、`thumbUnderAtMs/thumbUnderRatio`；
+  **赫式释放** → `purpleCharge.path/flingRun/flingTravel`（手掌中心轨迹，复用 `CHARGE.flingMinSpeed/
+  flingMinDisplacement/flingRunFrames/flingMaxSampleGapMs`）、`purpleFling`（甩手即射，任意方向）、
+  成形后收手/丢手/握拳的三处 grace 分支（`updatePurpleMode` 里 no-hands、重锚失败、`!holding`），
+  `shape.isFist` 不算持有（否则捏合判定的邻近指尖会让球永远粘手）
 - 茈的核爆紫光 → `PURPLE_BLAST`、`startPurpleBlast`、`purpleBlastLayout`、`updatePurpleBlast`、
   `purpleBlastFlash/purpleBlastCore/purpleBlastWash/purpleBlastShock`、`createPurpleBlastSprite`、
   `purpleExplosionDirections`（均匀随机爆炸方向）；
@@ -205,5 +211,5 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
 
 ## 交付习惯
 
-- 改完：重建回归 → 292/292 PASS →（涉及视觉就）截图验 → 提交 → 汇报做了什么/没动什么/风险点。
+- 改完：重建回归 → 297/297 PASS →（涉及视觉就）截图验 → 提交 → 汇报做了什么/没动什么/风险点。
 - 提交信息中文、`feat:/fix:` 前缀，末尾带 `Co-Authored-By` 行。
