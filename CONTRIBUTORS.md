@@ -1,6 +1,6 @@
 # 贡献者 · Contributors
 
-## 本项目「五条悟术式模拟 · SAT0RU」
+## 本项目「Gojo Satoru · Cursed Techniques · SAT0RU」
 
 | 贡献者 | 角色 |
 |---|---|

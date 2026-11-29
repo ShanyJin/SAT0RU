@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#202020">
-    <title>五条悟术式模拟</title>
+    <title>Gojo Satoru · Cursed Techniques</title>
     <style>
         :root{
             --bg-base:#202020; --bg-acrylic:rgba(30,30,32,.55);
@@ -39,6 +39,9 @@
         #ui .ui-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
         #ui .ui-left { justify-self: stretch; }
         #ui .ui-right { justify-self: end; }
+        /* Start pill + technique name share the centre column; the name's 12px lead-in
+           only exists once it has text, so the idle pill is pixel-centre. */
+        #ui .ui-center { display: flex; align-items: center; justify-content: center; min-width: 0; }
         #ui h1 { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 17px; font-weight: 600; letter-spacing: .02em; color: var(--text-primary); }
         #ui h1 .sub { font-size: 11.5px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); }
         /* Menu button: toggles the left rail (Win11-style acrylic sidebar). */
@@ -65,13 +68,14 @@
         #camera-rail-btn svg { width: 18px; height: 18px; display: block; }
         /* Technique name: plain white, enlarged, dead center of the bar; empty when idle. */
         #technique-name {
-            justify-self: center; max-width: 40vw; overflow: hidden; text-overflow: ellipsis;
+            justify-self: center; max-width: 40vw; min-width: 0; overflow: hidden; text-overflow: ellipsis;
             font-size: 24px; font-weight: 600; letter-spacing: .05em; line-height: 1.2;
             color: #fff; white-space: nowrap; text-align: center;
             text-shadow: 0 1px 14px rgba(0,0,0,.72), 0 0 32px rgba(0,0,0,.35);
             transition: opacity .22s ease;
         }
         #technique-name.empty { opacity: 0; }
+        #technique-name:not(.empty) { margin-left: 12px; }
         #purple-hint { max-width: 220px; font-size: 12px; font-weight: 500; line-height: 1.4; color: var(--text-secondary); text-align: right; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
         /* 虚式「茈」 mode switch: right end of the top bar, deliberately clickable while the rest of #ui is not. */
         #purple-mode-btn {
@@ -433,36 +437,27 @@
         .intro-btn.primary:hover { color: #04141d; background: var(--accent-hover); border-color: var(--accent-hover); }
         .intro-btn[hidden] { display: none !important; }
 
-        /* Camera start: a red, unmissable pill right of the title — the only way to
-           create the camera/model. It sits at the right edge of the left third, so the
-           eye lands on it before the centered technique name. */
+        /* Camera start: the only way to create the camera/model. A quiet ghost pill sits
+           dead centre of the top bar; state lives in the icon + label colour only — the
+           old solid red pill read as an ad next to the glass UI, so no blue/red fill. */
         #start-btn {
-            display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 19px; flex: none;
-            margin-left: auto;
-            font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .08em; line-height: 1;
-            color: #fff; cursor: pointer; pointer-events: auto;
-            background: linear-gradient(180deg, #f04a54, #cf1f2d);
-            border: 1px solid rgba(255,132,132,.72);
+            display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; flex: none;
+            font-family: inherit; font-size: 12.5px; font-weight: 600; letter-spacing: .04em; line-height: 1;
+            color: var(--accent); cursor: pointer; pointer-events: auto;
+            background: rgba(20,20,22,.38);
+            border: 1px solid rgba(102,204,255,.34);
             border-radius: var(--radius-pill);
-            box-shadow: 0 4px 20px rgba(214,36,48,.42), inset 0 1px 0 rgba(255,255,255,.24);
-            text-shadow: 0 1px 2px rgba(0,0,0,.3);
-            transition: background .18s, border-color .18s, box-shadow .18s, transform .12s;
+            backdrop-filter: blur(12px) saturate(150%); -webkit-backdrop-filter: blur(12px) saturate(150%);
+            transition: color .18s, background .18s, border-color .18s, box-shadow .18s, transform .12s;
         }
-        #start-btn:hover { background: linear-gradient(180deg, #ff5c66, #e02434); box-shadow: 0 6px 26px rgba(232,50,62,.5), inset 0 1px 0 rgba(255,255,255,.28); }
+        #start-btn:hover { color: var(--accent-hover); background: rgba(255,255,255,.07); border-color: rgba(102,204,255,.62); }
         #start-btn:active { transform: translateY(1px); }
-        #start-btn svg { width: 15px; height: 15px; display: block; flex: none; }
-        #start-btn[aria-pressed="true"] { background: linear-gradient(180deg, #c93a44, #a31724); border-color: rgba(255,150,150,.55); }
-        #start-btn[data-state="starting"], #start-btn[data-state="waiting"] { background: linear-gradient(180deg, #d8494f, #ab202c); }
-        #start-btn[data-state="tracking"] {
-            background: linear-gradient(180deg, #e04a54, #b81c29);
-            border-color: rgba(150,255,190,.75);
-            box-shadow: 0 4px 20px rgba(214,36,48,.42), 0 0 18px rgba(80,220,140,.3), inset 0 1px 0 rgba(255,255,255,.24);
-        }
+        #start-btn svg { width: 14px; height: 14px; display: block; flex: none; }
+        #start-btn[aria-pressed="true"] { color: var(--accent-hover); border-color: rgba(102,204,255,.55); }
+        #start-btn[data-state="starting"], #start-btn[data-state="waiting"] { color: var(--accent); border-color: rgba(102,204,255,.5); }
+        #start-btn[data-state="tracking"] { color: #b9f5cf; border-color: rgba(110,230,160,.55); box-shadow: 0 0 14px rgba(80,220,140,.12); }
         #start-btn[data-state="tracking"] svg { animation: startPulse 2s ease-in-out infinite; }
-        #start-btn[data-state="stalled"], #start-btn[data-state="error"] {
-            background: linear-gradient(180deg, #7c1c26, #5a101a); border-color: rgba(255,150,150,.45);
-            box-shadow: 0 4px 18px rgba(120,20,30,.4);
-        }
+        #start-btn[data-state="stalled"], #start-btn[data-state="error"] { color: #ffb4b4; border-color: rgba(255,110,110,.55); }
         #start-btn.nudge { animation: startNudge .55s ease; }
         @keyframes startPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
         @keyframes startNudge {
@@ -656,7 +651,7 @@
     <div id="intro-modal" role="dialog" aria-modal="true" aria-labelledby="intro-welcome-title">
         <div class="intro-dialog">
             <div class="intro-head">
-                <div class="intro-brand"><span data-i18n="welcome.brand">五条悟术式模拟</span> <span data-i18n="welcome.brandSub">启动说明</span></div>
+                <div class="intro-brand"><span data-i18n="welcome.brand">Gojo Satoru · Cursed Techniques</span> <span data-i18n="welcome.brandSub">启动说明</span></div>
                 <div class="intro-lang" id="intro-lang" role="group" aria-label="语言 / Language" data-i18n-attr="aria-label:lang.group">
                     <button class="intro-lang-btn active" type="button" data-lang="zh" aria-pressed="true">中文</button>
                     <button class="intro-lang-btn" type="button" data-lang="en" aria-pressed="false">English</button>
@@ -673,7 +668,7 @@
 
                 <section class="intro-page" data-intro-page="welcome">
                     <div class="intro-hero">
-                        <h2 class="intro-title" id="intro-welcome-title" data-i18n="welcome.title">欢迎来到 五条悟术式模拟</h2>
+                        <h2 class="intro-title" id="intro-welcome-title" data-i18n="welcome.title">欢迎来到 Gojo Satoru · Cursed Techniques</h2>
                         <p class="intro-sub" data-i18n="welcome.tagline">咒术回战手势触发模拟</p>
                     </div>
                     <div class="intro-cards">
@@ -822,6 +817,8 @@
                 </svg>
             </button>
             <h1>呪術廻戦 <span class="sub">Domain Expansion</span></h1>
+        </div>
+        <div class="ui-center">
             <button id="start-btn" type="button" aria-pressed="false" data-state="off" title="启动摄像头" data-i18n-attr="title:start.turnOn">
                 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
                     <path d="M10 2.5v7"/>
@@ -829,8 +826,8 @@
                 </svg>
                 <span id="start-btn-label" data-i18n="start.off">启动</span>
             </button>
+            <div id="technique-name" class="empty" aria-live="polite"></div>
         </div>
-        <div id="technique-name" class="empty" aria-live="polite"></div>
         <div class="ui-group ui-right">
             <button id="camera-rail-btn" type="button" aria-pressed="true" aria-controls="right-rail" aria-label="展开拍摄栏" title="展开拍摄栏" data-i18n-attr="aria-label:cam.railShow,title:cam.railShow">
                 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -847,7 +844,7 @@
         <div class="rail-head">
             <div>
                 <div class="rail-title" data-i18n="rail.head">控制台</div>
-                <div class="rail-sub" id="rail-mode" data-i18n="rail.sub">五条悟术式模拟 · GOJO MODE</div>
+                <div class="rail-sub" id="rail-mode" data-i18n="rail.sub">GOJO SATORU · CURSED TECHNIQUES</div>
             </div>
         </div>
         <div class="rail-tabs" role="tablist" aria-label="控制栏菜单" data-i18n-attr="aria-label:rail.tabsAria">
@@ -982,12 +979,12 @@
         const SAT0RU_LANG_KEY = 'sat0ru.language';
         const SAT0RU_I18N = {
             zh: {
-                'site.title': '五条悟术式模拟',
-                'welcome.brand': '五条悟术式模拟',
+                'site.title': 'Gojo Satoru · Cursed Techniques',
+                'welcome.brand': 'Gojo Satoru · Cursed Techniques',
                 'welcome.brandSub': '启动说明',
-                'welcome.title': '欢迎来到 五条悟术式模拟',
+                'welcome.title': '欢迎来到 Gojo Satoru · Cursed Techniques',
                 'welcome.tagline': '咒术回战手势触发模拟',
-                'rail.sub': '五条悟术式模拟 · GOJO MODE',
+                'rail.sub': 'GOJO SATORU · CURSED TECHNIQUES',
                 'rail.tab.main': '模式与音频',
                 'rail.tab.guide': '指南',
                 'rail.tab.about': '关于',
@@ -1147,12 +1144,12 @@
                 'egg.page': '（第 {page} 集）'
             },
             en: {
-                'site.title': 'Gojo Satoru Cursed Technique Simulator',
-                'welcome.brand': 'Gojo Satoru Cursed Technique Simulator',
+                'site.title': 'Gojo Satoru · Cursed Techniques',
+                'welcome.brand': 'Gojo Satoru · Cursed Techniques',
                 'welcome.brandSub': 'Setup',
-                'welcome.title': 'Welcome to Gojo Satoru Cursed Technique Simulator',
+                'welcome.title': 'Welcome to Gojo Satoru · Cursed Techniques',
                 'welcome.tagline': 'A cursed-technique gesture simulator',
-                'rail.sub': 'GOJO SATORU · GOJO MODE',
+                'rail.sub': 'GOJO SATORU · CURSED TECHNIQUES',
                 'rail.tab.main': 'Mode & Audio',
                 'rail.tab.guide': 'Guide',
                 'rail.tab.about': 'About',
@@ -1573,7 +1570,7 @@
     let purplePrevAngle = null;
 
 
-    // Shared point-cloud factory for the 赫 cast FX (lance / flash / cone / ember) and the
+    // Shared point-cloud factory for the 赫 cast FX (lance / flash / cone) and the
     // sustained red ball. Additive, vertex-coloured, no depth writes.
     function createRedFxPoints(count, size) {
         const geometry = new THREE.BufferGeometry();
@@ -1845,8 +1842,12 @@
         }
     }
 
+    // 長時間無量空処 and 自定义无量空处 pick two different timelines for the same hold,
+    // so they are mutually exclusive: arming one disarms (and tears down) the other.
     function setVoidEggEnabled(enabled) {
-        voidEggEnabled = !!enabled;
+        const next = !!enabled;
+        if (next) voidLongMode = false;
+        voidEggEnabled = next;
         if (!voidEggEnabled) closeVoidEgg();
         updateKeybindMenu();
     }
@@ -2344,31 +2345,32 @@
     // zone turns that into a slow drift, so the ball reads as floating, not shaking.
     const RED_HOLD = {
         graceMs: 650, voidGuardRatio: 0.58, anchorTau: 0.075, gapAlpha: 0.22,
+        // Hover distance past the fingertip. The orb's glow is ~8 units wide, so a 9-unit
+        // gap left the corona brushing the finger; 13 clears the hand without detaching.
+        gapMin: 3, gapMax: 13, gapScale: 0.9,
         followTauMs: 200, deadZone: 0.8, softZone: 2.4
     };
 
-    // --- 赫 cast (術式反転「赫」): activation is a forward shot, expiry is a burn-out ----
+    // --- 赫 cast (術式反転「赫」): activation is a forward shot, release is an implosion ---
     // 赫 itself is a sustained repel orb (incandescent white-hot core + saturated crimson
     // corona + wide scarlet-orange atmospheric glow), with two distinct transitions:
     //  * activation: brief violent muzzle flash + blinding white-crimson energy lance
     //    blasting along the aim, expanding Mach shockwave rings & forward pressure cone,
-    //    the orb snapping up from compression with a recoil kick. Strictly directional.
-    //  * release: the orb collapses and fades in place while glowing embers fall away.
+    //    the orb recoiling with the shot. Strictly directional.
+    //  * release: the held orb implodes into a point and is gone — a snap, not a fade.
     // Both timelines are pure functions of age so the regression can pin the geometry.
     const RED_CAST = {
         lanceMs: 560,      // the shot's lifetime: high-velocity surge + fiery wake
         coneMs: 480,       // forward shock-cone + Mach rings lifetime
         flashMs: 260,      // blazing white-red muzzle flash
-        fadeMs: 480,       // field pop / recoil settle
+        fadeMs: 480,       // recoil settle
         lanceSpeed: 175,   // world units per second base speed
         coneLength: 26,    // how far the shock cone & Mach rings reach at full age
         coneSpread: 5.2,   // lateral half-width there (<< length: directional, not a blast)
         flashRadius: 1.8,  // muzzle spark-ball radius
-        popFrom: 0.56,     // field scale at the instant of the shot (compressed charge)
         joltDist: 3.8,     // recoil kick opposite the aim
         bloomKick: 2.2,    // extra bloom on the muzzle flash
-        burnMs: 620,       // release burn-out window
-        burnGravity: 24    // ash fall acceleration (world units / s²)
+        burnMs: 220        // release: the orb implodes into a point in this window
     };
     let redCast = null;
     let redBurn = null;
@@ -2402,12 +2404,13 @@
             flash: Math.pow(1 - flashT, 1.45),
             lance: Math.pow(1 - lanceT, 1.05),
             cone: Math.pow(1 - coneT, 1.35),
-            // The field snaps up past full size and settles; the recoil is negative along aim.
-            pop: 1 + (RED_CAST.popFrom - 1) * Math.exp(-age / 115) * Math.cos(age / 92),
+            // The recoil is negative along aim and settles with the shot.
             jolt: -RED_CAST.joltDist * Math.sin(Math.PI * joltT) * (1 - joltT)
         };
     }
 
+    // Release: the charge is yanked into a point. The shrink accelerates (t²) while the
+    // light holds to the very last frame (t^0.7), so the orb snaps out instead of fading.
     function redBurnLayout(ageMs, origin) {
         const age = Math.max(0, ageMs);
         const t = Math.min(1, age / RED_CAST.burnMs);
@@ -2415,9 +2418,8 @@
             active: age < RED_CAST.burnMs,
             x: origin ? origin.x : 0,
             y: origin ? origin.y : 0,
-            alpha: Math.pow(1 - t, 1.35),
-            spread: 1 + 0.35 * t,
-            fall: RED_CAST.burnGravity * Math.pow(age / 1000, 2)
+            ballScale: Math.pow(1 - t, 2),
+            ballAlpha: Math.pow(1 - t, 0.7)
         };
     }
 
@@ -2492,16 +2494,6 @@
                 cone.positions[i * 3 + 1] = L.y + L.dirY * L.coneLength * s.a + perpY * side;
                 cone.positions[i * 3 + 2] = Math.sin(s.theta) * rr * 0.38 + s.z;
             }
-        }
-    }
-
-    function fillRedBurnPositions(ember, L) {
-        for (let i = 0; i < ember.seeds.length; i++) {
-            const s = ember.seeds[i];
-            const rr = s.r * L.spread;
-            ember.positions[i * 3] = L.x + Math.cos(s.a) * rr;
-            ember.positions[i * 3 + 1] = L.y + Math.sin(s.a) * rr * 0.8 - L.fall * s.g;
-            ember.positions[i * 3 + 2] = s.z;
         }
     }
 
@@ -2762,11 +2754,10 @@
     particleMaterial.alphaTest = 0.005;
     particleMaterial.needsUpdate = true;
 
-    // Effect meshes (created once; dark unless a cast or burn-out is running).
+    // Effect meshes (created once; dark unless a cast is running).
     const RED_LANCE_COUNT = 1100;
     const RED_FLASH_COUNT = 600;
     const RED_CONE_COUNT = 680;
-    const RED_EMBER_COUNT = 340;
 
     function buildRedFxPoints(count, size, tint) {
         const pts = createRedFxPoints(count, size);
@@ -2860,18 +2851,6 @@
     }
     redCone.geometry.attributes.color.needsUpdate = true;
 
-    const redEmber = buildRedFxPoints(RED_EMBER_COUNT, 0.95, [1.0, 0.32, 0.08]);
-    for (let i = 0; i < RED_EMBER_COUNT; i++) {
-        // Ash starts at the field rim and just outside it, so it is visible falling
-        // clear of the orb instead of being buried inside it.
-        redEmber.seeds.push({
-            a: Math.random() * Math.PI * 2,
-            r: 5.5 + Math.random() * 11,
-            g: 0.5 + Math.random() * 0.9,
-            z: (Math.random() - 0.5) * 3
-        });
-    }
-
     // --- 赫's sustained field: blinding white-hot sun core + crimson corona + fiery sparks --
     // The shared 20k swarm stays fully dark the whole time 赫 is held (no per-frame lerp,
     // no 240 KB attribute uploads); 赫 owns this compact 1500-point mesh + 2 glow sprites.
@@ -2927,14 +2906,14 @@
     }
     redBall.geometry.attributes.color.needsUpdate = true;
 
-    // Pure layout so the regression can pin the orb's burn-out envelope.
+    // The orb keeps its size and brightness for the whole hold; the release implosion
+    // (redBurnLayout) is what shrinks and snuffs it, not a slow radius fade.
     function redBallVisual(burnAgeMs) {
         const burning = burnAgeMs >= 0;
-        const t = burning ? Math.min(1, burnAgeMs / RED_CAST.burnMs) : 0;
         return {
             active: !burning || burnAgeMs < RED_CAST.burnMs,
-            radius: RED_BALL.radius * (1 - 0.22 * t),
-            alpha: RED_BALL.alpha * Math.pow(1 - t, 1.35)
+            radius: RED_BALL.radius,
+            alpha: RED_BALL.alpha
         };
     }
 
@@ -2984,7 +2963,7 @@
     }
 
     function startRedCast(nowMs) {
-        redBurn = null; // a fresh activation supersedes any lingering burn-out
+        redBurn = null; // a fresh activation supersedes a lingering release implosion
         const len = Math.hypot(redAnchor.aimX, redAnchor.aimY) || 1;
         redCast = {
             startMs: nowMs,
@@ -2996,8 +2975,8 @@
     }
 
     function startRedBurn(nowMs) {
-        // The burst anchors where the field actually was, so expiry collapses in place
-        // instead of sliding back to the screen centre.
+        // The implosion anchors where the field actually was, so the release snaps out
+        // in place instead of sliding back to the screen centre.
         redBurn = {
             startMs: nowMs,
             x: redFollow.init ? redFollow.x : (redAnchor.valid ? redAnchor.x : 0),
@@ -3008,6 +2987,7 @@
     function updateRedCastFx(nowMs) {
         let bloom = 0;
         let field = null;
+        let burn = null;
         if (redCast) {
             const L = redCastLayout(nowMs - redCast.startMs, redCast);
             if (!L.active) {
@@ -3034,7 +3014,7 @@
                     redMuzzleSprite.material.opacity = 0.95 * L.flash;
                 }
                 bloom = RED_CAST.bloomKick * Math.max(L.flash, L.cone * 0.45);
-                field = { joltX: L.dirX * L.jolt, joltY: L.dirY * L.jolt, pop: L.pop };
+                field = { joltX: L.dirX * L.jolt, joltY: L.dirY * L.jolt };
             }
         }
         if (!redCast) {
@@ -3047,17 +3027,11 @@
             const L = redBurnLayout(nowMs - redBurn.startMs, redBurn);
             if (!L.active) {
                 redBurn = null;
-                redEmber.points.visible = false;
             } else {
-                fillRedBurnPositions(redEmber, L);
-                redEmber.material.opacity = 0.92 * L.alpha;
-                redEmber.points.visible = true;
-                redEmber.geometry.attributes.position.needsUpdate = true;
+                burn = { ballScale: L.ballScale, ballAlpha: L.ballAlpha };
             }
-        } else {
-            redEmber.points.visible = false;
         }
-        return { bloom, field };
+        return { bloom, field, burn };
     }
     // --- Local voice clips ---------------------------------------------------------------
     // All clips live in audio/ and play from plain <audio> elements: zero network requests.
@@ -3636,7 +3610,7 @@
     let cameraStartedAtMs = 0;
     const TRACK_STALL_MS = 20000;
     // Shown in the About panel so a stale cached page is instantly recognisable.
-    const BUILD_TAG = '11-27 · 最终版 · 五条悟术式模拟';
+    const BUILD_TAG = '11-29 · 最终版 · Cursed Techniques';
     const buildTagEl = document.getElementById('build-tag');
     if (buildTagEl) buildTagEl.textContent = BUILD_TAG;
 
@@ -4542,8 +4516,9 @@
                     const len = Math.hypot(dx, dy);
                     if (len > 0.001) {
                         // Finger-length offset past the tip, smoothed: the raw clamp would
-                        // otherwise snap between 3 and 9 units as the hand foreshortens.
-                        const gapTarget = Math.min(9, Math.max(3, len * 0.9));
+                        // otherwise snap between gapMin and gapMax as the hand foreshortens.
+                        const gapTarget = Math.min(RED_HOLD.gapMax,
+                            Math.max(RED_HOLD.gapMin, len * RED_HOLD.gapScale));
                         redAnchor.gap = redAnchor.valid
                             ? redAnchor.gap + (gapTarget - redAnchor.gap) * RED_HOLD.gapAlpha
                             : gapTarget;
@@ -5065,8 +5040,14 @@
     syncCaptureTimerButtons();
 
     // Long Void switch: the next Void hold uses the long timeline + the 31 s voice.
+    // It excludes the custom-video egg (see setVoidEggEnabled): one timeline per hold.
     function setVoidLongMode(on) {
-        voidLongMode = !!on;
+        const next = !!on;
+        if (next) {
+            voidEggEnabled = false;
+            closeVoidEgg();
+        }
+        voidLongMode = next;
         updateKeybindMenu();
     }
 
@@ -5168,7 +5149,7 @@
         { gesture: '食指+中指并拢、拇指外张（枪形）', tech: '赫' },
         { foot: '斥力：红球出现时，周围的待机粒子被排开，绕出一圈净空' },
         { foot: '红点悬在手指所指方向外约 5~10cm，跟手移动；两种手势可互换不断档' },
-        { foot: '进入瞬间是「激发」：枪口闪光 + 沿手指方向射出红色枪矛（向前打出去、不炸开），红场回弹后坐；收手原地燃尽、余烬下落' },
+        { foot: '伸手冒出红色小球；释放瞬间是「激发」：枪口闪光 + 沿手指方向射出红色枪矛（向前打出去、不炸开），红球缩成一点随即消失、红场后坐' },
         { foot: '任一赫手势保持 1 秒，会随机播放一段赫的语音，不会死板地一、二交替（每次保持播一次）' },
         { sep: '虚式「茈」 · Imaginary: Purple' },
         { gesture: '点右上「茈」→ 枪形 / 捏合 / 拇指内扣蓄势', tech: '构筑' },
@@ -5198,7 +5179,7 @@
         { gesture: 'Index + middle together, thumb stretched out (gun shape)', tech: 'Form' },
         { foot: 'Repulsion: when the red orb appears, nearby idle dust is pushed away, clearing a ring around it' },
         { foot: 'The red point hovers about 5–10 cm ahead of the pointing finger and follows the hand; the two gestures can swap without breaking' },
-        { foot: 'Entry is the “cast”: muzzle flash + a red lance fired along the finger (forward, not exploding), and the field recoils; releasing burns out in place with falling embers' },
+        { foot: 'Raise the finger and a red orb appears; the release is the cast: muzzle flash + a red lance fired along the finger (forward, not exploding), while the orb implodes to a point and is gone' },
         { foot: 'Holding either Red gesture for 1 second plays a random Red voice clip — never a rigid I-II-I-II rotation (once per hold)' },
         { sep: '虚式「茈」 · Imaginary: Purple' },
         { gesture: 'Tap 茈 at the top right → gun shape / pinch / tucked thumb to charge', tech: 'Construct' },
@@ -5808,8 +5789,8 @@
             voidVoicePlayed = false;
         }
         // Red hold timer for the 赫 voice clip (both Red forms share the technique entry).
-        // Entry also fires the cast (a forward shot); release to neutral starts the
-        // burn-out, while switching to another technique just morphs the field away.
+        // Entry also fires the cast (a forward shot); release to neutral implodes the orb,
+        // while switching to another technique just morphs the field away.
         if (currentTech === 'red' && prevTech !== 'red') {
             redEnteredAtMs = lastFrameNowMs || nowMs;
             redVoicePlayed = false;
@@ -6061,8 +6042,8 @@
             dustMaterial.opacity = blasting ? 0.9 : (attract ? 0.85 : 0.65);
             dustGeometry.attributes.position.needsUpdate = true;
         }
-        // 赫's two transitions: the cast meshes (muzzle/lance/cone) and the release ash.
-        // Runs even while the big field is dark so the burn-out can finish during neutral.
+        // 赫's two transitions: the cast meshes (muzzle/lance/cone) and the release implosion
+        // envelope. Runs even while the big field is dark so it can finish during neutral.
         const redFx = updateRedCastFx(nowMs);
         // The 茈 light rig runs on its own clock: it starts with the field blast.
         const blastFx = updatePurpleBlast(nowMs);
@@ -6172,32 +6153,37 @@
             redFollow.t = nowMs;
         }
         // The orb is the only 赫 visual on screen: the shared 20k swarm is dark while Red
-        // is active. The activation kick (snap-up scale + recoil) and the burn-out fade
-        // are plain transforms of this mesh — no particle rewrites.
+        // is active. The shot's recoil and the release implosion are plain transforms of
+        // this mesh — no particle rewrites.
         const burnAge = redBurn ? nowMs - redBurn.startMs : -1;
         const orbVisual = redBallVisual(burnAge);
+        let orbX = redFollow.x;
+        let orbY = redFollow.y;
+        let orbScale = 1;
+        let orbFade = 1;
+        if (redFx.field && currentTech === 'red') {
+            orbX += redFx.field.joltX;
+            orbY += redFx.field.joltY;
+        }
+        if (redFx.burn) {
+            orbScale = redFx.burn.ballScale;
+            orbFade = redFx.burn.ballAlpha;
+        }
         const orbActive = redFollow.init && orbVisual.active
-            && (currentTech === 'red' || burnAge >= 0);
+            && (currentTech === 'red' || burnAge >= 0)
+            && orbScale > 0.002 && orbFade > 0.004;
         redBall.points.visible = orbActive;
         redCoreSprite.visible = orbActive;
         redAuraSprite.visible = orbActive;
         if (orbActive) {
             const nowSec = nowMs / 1000;
-            let orbX = redFollow.x;
-            let orbY = redFollow.y;
-            let orbScale = 1;
-            if (redFx.field && currentTech === 'red') {
-                orbX += redFx.field.joltX;
-                orbY += redFx.field.joltY;
-                orbScale = redFx.field.pop;
-            }
             fillRedBallPositions(nowSec, orbVisual.radius);
             redBall.points.position.set(orbX, orbY, 0);
             redBall.points.scale.setScalar(orbScale);
-            redBall.material.opacity = orbVisual.alpha;
-            // The orb keeps spinning through a burn-out so the fade never looks frozen.
+            redBall.material.opacity = orbVisual.alpha * orbFade;
+            // The orb keeps spinning while it implodes so the shrink never looks frozen.
             redBall.points.rotation.z = nowSec * 0.18;
-            const fadeRatio = orbVisual.alpha / RED_BALL.alpha;
+            const fadeRatio = (orbVisual.alpha / RED_BALL.alpha) * orbFade;
             const pulse = 1 + 0.05 * Math.sin(nowSec * 5.2);
             const coreSize = orbVisual.radius * orbScale * 3.15 * pulse;
             const auraSize = orbVisual.radius * orbScale * 10.6 * (1 + 0.04 * Math.cos(nowSec * 3.1));

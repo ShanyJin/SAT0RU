@@ -1,6 +1,6 @@
 # 测试与验收 · SAT0RU
 
-两条线：**逻辑靠无摄像头回归**（合成关键点喂真实管线，269 项 PASS/FAIL），
+两条线：**逻辑靠无摄像头回归**（合成关键点喂真实管线，272 项 PASS/FAIL），
 **视觉靠 Xvfb + 有头 Firefox 截图**（软件渲染只能定性）。改任何识别/阈值/状态机前后都跑第一线；
 动了粒子/配色再跑第二线。
 
@@ -34,9 +34,9 @@ python3 tools/make-logic-test.py index.html logic-test.html tools/logic-test-dri
   `step(hands, n)` 连续 n 帧（每帧 +33ms）；`drift(x0, dx, n)` 水平平移模拟拖动。
 - `mark(name, expect)` / `markState(...)` 记录 `当前技法 == 期望`。
 
-### 1.4 断言清单（269 项）
+### 1.4 断言清单（272 项）
 
-名字与回归横幅逐字一致（`LOGICTEST` 面板里能直接对照）；末项 `end` 只是收尾标记。
+名字与回归横幅逐字一致（`LOGICTEST` 面板里能直接对照）；第 246 项 `end` 只是收尾标记。
 
 
 **各节按驱动执行顺序统一编号；名字与回归横幅逐字一致**（`LOGICTEST` 面板里可直接对照）。
@@ -49,7 +49,7 @@ python3 tools/make-logic-test.py index.html logic-test.html tools/logic-test-dri
 4. red orb is a small compact ball
 5. red orb holds a small point budget
 6. red orb breathes instead of shaking
-7. red orb burn-out fades in place
+7. red orb holds full size until release
 8. red blanks the shared swarm
 9. red cast starts with the field
 10. red cast aims along the raised finger
@@ -57,12 +57,12 @@ python3 tools/make-logic-test.py index.html logic-test.html tools/logic-test-dri
 12. red cast travels forward with age
 13. red cast stays narrow (not an explosion)
 14. red cast ends after the shot
-15. red field snaps up and recoils
+15. red field recoils with the shot
 16. red lance geometry moves forward only
 17. red gun releases on drop
-18. red release starts a burn-out
-19. red burn-out falls instead of shooting
-20. red burn-out ends
+18. red release starts an implosion
+19. red release implodes the orb
+20. red implosion ends
 21. red never eases back to the centre
 22. red pointing shows
 23. red form handoff stays red
@@ -212,18 +212,18 @@ python3 tools/make-logic-test.py index.html logic-test.html tools/logic-test-dri
 149. audio labels drop the old year
 150. purple voice uses the renamed clip
 151. about shows the build tag
-
-**手机排版**
-
 152. viewport meta enables phone layout
 153. camera video is inline and muted
 154. phone layout has a small-screen rule
 
-**左侧栏三菜单 + 语音开关**
+**手机排版**
 
 155. left rail has three sub-menu tabs
 156. rail tab order
 157. main tab is open by default
+
+**左侧栏三菜单 + 语音开关**
+
 158. main tab holds settings and audio
 159. guide tab switches the panel
 160. guide drops the old year
@@ -248,12 +248,12 @@ python3 tools/make-logic-test.py index.html logic-test.html tools/logic-test-dri
 179. long clip retry is dropped while voices are off
 180. long clip retry takes over the audio stage
 181. long clip retry counts as a normal play
-
-**首次教程与欢迎页**
-
 182. first visit shows the intro modal
 183. intro has welcome plus four technique pages
 184. intro credits the manga author, original project, fork author and site
+
+**首次教程与欢迎页**
+
 185. intro promises local-only processing
 186. intro carries the asset notice and contact
 187. intro asks for a bright clear play space
@@ -272,23 +272,23 @@ python3 tools/make-logic-test.py index.html logic-test.html tools/logic-test-dri
 200. finishing the tutorial closes the modal
 201. intro gate reaches the app
 202. camera and model are idle before opt-in
-
-**启动门禁与顶栏**
-
 203. top bar holds the start button
 204. start button defaults off with a click-to-start label
 205. start button calls the camera once
+
+**启动门禁与顶栏**
+
 206. start button waits for tracking
 207. start button shows running
 208. switching off stops the camera
 209. start button returns to off
 210. settings no longer hold the start row
-
-**自定义无量空处**
-
 211. settings include the custom void easter egg
 212. custom void defaults off
 213. custom void switch turns on
+
+**自定义无量空处**
+
 214. egg panel opens with the switch
 215. egg info starts collapsed
 216. egg info explains the custom video
@@ -311,49 +311,54 @@ python3 tools/make-logic-test.py index.html logic-test.html tools/logic-test-dri
 233. custom egg link persists locally
 234. custom egg confirms the saved link
 235. egg switch turns off again
+236. custom void disarms long void
+237. long void disarms custom void
+238. L key keeps the void modes exclusive
+
+（236–238 是「两个无量空处开关互斥」：蛋开着再点长时间 → 蛋关且面板收起；长时间开着再点蛋 → 长时间关；L 键同理。）
 
 **术式字幕**
 
-236. call-out subtitle element exists
-237. call-out lines are traditional fansub titles
-238. call-out only appears for the playing clip
-239. call-out timing tracks the clip length
-240. call-out ends with its clip
-241. domain call-out fades on the black cut
-242. black stage never keeps a call-out
+239. call-out subtitle element exists
+240. call-out lines are traditional fansub titles
+241. call-out only appears for the playing clip
+242. call-out timing tracks the clip length
+243. call-out ends with its clip
+244. domain call-out fades on the black cut
+245. black stage never keeps a call-out
+246. end
 
 **中英双语**
 
-243. language defaults to Chinese
-244. site title uses the new Chinese name
-245. welcome uses the new Chinese name and tagline
-246. settings hold a language row outside the switches
-247. English switch updates html lang
-248. English switch updates the title
-249. English switch localizes the rail tabs
-250. English start label is localized
-251. English keeps technique names in Traditional Chinese
-252. language choice is persisted
-253. English localizes the welcome tutorial body
-254. English welcome keeps the support and performance cards
-255. English localizes the settings labels
-256. English localizes the gesture guide
-257. English localizes the about page labels
-258. English localizes the custom void panel
-259. English audio labels keep the Traditional Chinese technique name
-260. English keeps the top-bar technique name in Traditional Chinese
-261. a technique in progress survives a language switch
-262. switching back restores Chinese
-263. switching back restores the Chinese title
+247. language defaults to Chinese
+248. site title uses the new site name
+249. welcome uses the new site name and tagline
+250. settings hold a language row outside the switches
+251. English switch updates html lang
+252. English switch updates the title
+253. English switch localizes the rail tabs
+254. English start label is localized
+255. English keeps technique names in Traditional Chinese
+256. language choice is persisted
+257. English localizes the welcome tutorial body
+258. English welcome keeps the support and performance cards
+259. English localizes the settings labels
+260. English localizes the gesture guide
+261. English localizes the about page labels
+262. English localizes the custom void panel
+263. English audio labels keep the Traditional Chinese technique name
+264. English keeps the top-bar technique name in Traditional Chinese
+265. a technique in progress survives a language switch
+266. switching back restores Chinese
 
 **加载与缓存**
 
-264. audio elements do not preload at startup
-265. MediaPipe scripts stay out of the first load
-266. MediaPipe lazy loader exists
-267. MediaPipe header scripts load on demand
-268. MediaPipe lazy loading is idempotent
-269. end
+267. switching back restores the site title
+268. audio elements do not preload at startup
+269. MediaPipe scripts stay out of the first load
+270. MediaPipe lazy loader exists
+271. MediaPipe header scripts load on demand
+272. MediaPipe lazy loading is idempotent
 
 gzip/缓存头不在浏览器回归里，按 §2.6 的 `curl` 菜谱单独验。
 
@@ -416,7 +421,7 @@ gzip/缓存头不在浏览器回归里，按 §2.6 的 `curl` 菜谱单独验。
 - `red`：合成枪形手保持 30 帧（看红场 + 尘埃被排开成净空）；
 - `redcast`：触发赫后把激发的相位**钉在 `&age=<ms>`**（默认 170；建议 40 看枪口闪光、
   170 看枪矛出手、330 看锥面扩散）——验证「向前射出、不是炸开」；
-- `redburn`：把原地燃尽的相位钉在 `&age=<ms>`（默认 200）——验证退场是下落余烬而不是淡回中央；
+- `redburn`：把释放缩没的相位钉在 `&age=<ms>`（默认 200）——验证球在原位缩成一点、瞬间消失，而不是淡回中央；
 - `purplecharge`：开启茈模式、合成枪形蓄势，球钉在世界原点轻微摆动（看右上按钮激活 + 小紫球 + 拖尾）；
 - `purpleburst`：发射后把爆炸**钉在 94% 剩余时长**（约 100ms 处的早期爆心），避免软件渲染低帧率
   错过 1.6s 的爆炸；按钮冷却环同时保持可见；
@@ -634,11 +639,11 @@ curl -sI http://127.0.0.1:8787/assets/tutorial/blue.webp | grep -iE 'content-typ
 ## 3. 交付前验收清单
 
 - [ ] `node --check` 通过
-- [ ] 重建 `logic-test.html`，截图确认 `LOGICTEST PASS`（269 项）
+- [ ] 重建 `logic-test.html`，截图确认 `LOGICTEST PASS`（272 项）
 - [ ] 动过视觉 → 截 `end=charge` / `end=red` / `end=redcast` / `end=redburn` / `end=purplecharge` / `end=purpleburst` / `end=void` / `end=voidform` / `end=voidring` / `end=voidclear` / `end=voidlong`（或相应态）确认无穿帮
-- [ ] 动过顶栏/侧栏 → 确认：闲置时中央无字、技法名白色居中、菜单按钮开合侧栏、三个小菜单可切换、设置 5 个开关（D/H/V/L/★）可切换、设置底部的**语言行**（中文 / English）可切换且刷新后保持、音频库 9 行可播放/停止、右上提示随「茈」模式变化
+- [ ] 动过顶栏/侧栏 → 确认：闲置时中央只有启动胶囊、有技法时名称白色居中（胶囊向左让位）、菜单按钮开合侧栏、三个小菜单可切换、设置 5 个开关（D/H/V/L/★）可切换、设置底部的**语言行**（中文 / English）可切换且刷新后保持、音频库 9 行可播放/停止、右上提示随「茈」模式变化
 - [ ] 动过「茈」开关按钮 → 短按只切换开关、按钮外圈冷却环跟爆点起算；蛋 URL 输入框里打字/粘贴不触发任何快捷键
-- [ ] 动过顶栏/右侧栏 → 红色「启动」按钮位于标题右侧靠中；点启动后左右两栏自动收起；相机图标可随时开合右侧栏；摄像头下拉框列出设备名、切换按钮在多摄间循环；快门/定时 3·5·10 秒倒计时后自动下载合成 PNG（含骨架与粒子）；未启动时点快门抖动红色启动按钮
+- [ ] 动过顶栏/右侧栏 →「启动」胶囊位于顶栏正中（技法名出现时向右让位）：蓝字描边、无蓝/红填充，只有图标与文字换色（追踪中绿、异常浅红）；点启动后左右两栏自动收起；相机图标可随时开合右侧栏；摄像头下拉框列出设备名、切换按钮在多摄间循环；快门/定时 3·5·10 秒倒计时后自动下载合成 PNG（含骨架与粒子）；未启动时点快门抖动启动按钮
 - [ ] 动过中英双语 → 英文下逐个看欢迎页两张卡片、教程四页、设置、指南、关于、自定义无量空处；确认技法名与字幕仍是繁体中文
 - [ ] 动过性能相关（fieldIdle、粒子数、DPR）→ D 面板看 fps，至少不劣化
 - [ ] 仓库无临时文件（`git status` 干净；`logic-test.html` 保持 untracked）

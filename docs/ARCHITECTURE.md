@@ -1,4 +1,4 @@
-# 技术架构 · 五条悟术式模拟（SAT0RU）
+# 技术架构 · Gojo Satoru · Cursed Techniques（SAT0RU）
 
 单文件 Three.js 应用（`index.html`，约 6200 行）+ MediaPipe Hands 手部识别。
 本文覆盖：数据流、识别管线、苍/赫状态机、茈投射模式（双语音）、無量空処（含长时间版）、本地语音与音频库、摄像头切换与拍摄、环境尘埃、渲染性能、中英双语、加载与缓存、参数速查、已知限制。
@@ -30,7 +30,7 @@
 | 无 | `MODE` 固定 `'gojo'`：只保留本作的苍 / 赫 / 無量空処（+ 茈按钮模式、flick 尾巴） |
 | `?tech=<id>` | 锁定单技法演出、跳过识别（录制素材用）。可用 id：`neutral void purple red blue flick` |
 | `?logictest=1` | 加载无摄像头回归驱动（仅 `logic-test.html` 有） |
-| `?logictest=1&end=charge\|blue\|red\|redcast\|redburn\|purplecharge\|purpleburst\|void\|voidform\|voidring\|voidclear\|voidlong` | 视觉演示：构筑态 / 释放蓝场 / 赫红场 / 赫激发射出（可加 `&age=<ms>` 冻结相位，默认 170）/ 赫原地燃尽（同 `&age=`，默认 200）/ 茈蓄势 / 茈爆炸 / 無量空処 / 开场成型中 / 换环中 / 黑幕淡出后（只剩环）/ 长版换环中（`&noui=1` 隐藏侧栏） |
+| `?logictest=1&end=charge\|blue\|red\|redcast\|redburn\|purplecharge\|purpleburst\|void\|voidform\|voidring\|voidclear\|voidlong` | 视觉演示：构筑态 / 释放蓝场 / 赫红场 / 赫激发射出（可加 `&age=<ms>` 冻结相位，默认 170）/ 赫释放缩没（同 `&age=`，默认 200）/ 茈蓄势 / 茈爆炸 / 無量空処 / 开场成型中 / 换环中 / 黑幕淡出后（只剩环）/ 长版换环中（`&noui=1` 隐藏侧栏） |
 
 按键：`D` 调试面板、`H` 指南分区、`V` 语音、`L` 长时间无量空处、`N` 回识别模式（音乐 / 按键表 / 纯净模式 / 技法轮换 / 独立开场页已删）。
 `N` 手动预览不触发冷却；冷却只在真实手势触发的 `commitTransition()` 里起算。
@@ -222,7 +222,9 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
 | 食指向上指 | `indexUp=1` 且其余三指收拢 | 食指指尖（lm8）沿指方向外推 |
 | 枪形 | `indexUp+middleUp=1`、无名/小指收拢、`fingerGap<0.065`、`thumbGapRatio>0.75` | lm8/lm12 中点沿两指方向外推 |
 
-外推距离 `min(9, max(3, 指节长*0.9))` 世界单位 ≈ **5~10cm**（即红点悬在指尖外一点）。
+外推距离 `min(RED_HOLD.gapMax, max(RED_HOLD.gapMin, 指节长*RED_HOLD.gapScale))`
+= `min(13, max(3, 指节长*0.9))` 世界单位 ≈ **5~13cm**（红球光晕约 8 单位宽，旧上限 9 让日冕贴住手指；
+13 让整颗球清晰离开指尖，又不会飘远）。
 两形态切换或短暂丢手（<350ms）由 `lastRedSeenMs` 桥接，不断档。
 `redAnchor.aimX/aimY` 另存**手腕→指尖**的单位方向（`wrist→tip`，与锚点外推无关），
 作为激发的射出方向；手几乎直指镜头时该向量会缩成噪声（`len<=1.5`），此时保留上一次稳定 aim，
@@ -242,7 +244,7 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
   下一次进入赫时 `redFollow.init` 重置，红球直接落在当前手上。
 - 苍构筑/释放期间赫分被清零（§3.3），两者不互相打断。
 
-### 6.3 激发（射出）与熄灭（燃尽）· 两段完全不同的动画
+### 6.3 射出（进入）与缩没（释放）· 两段完全不同的动画
 
 问题背景：赫原本进入/退出共用同一个「目标形状 lerp 0.1/帧」，进入像慢慢浮出、退出像慢慢褪色，
 看起来像「激发失败」。现在两条转场拆开，各有一套只依赖 age 的纯函数（回归可直接断言几何）：
@@ -254,13 +256,14 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
     **高亮弹头**（u≥0.93、颜色更热），其余是拖尾；
   - **前向冲击锥** `redCone`（380 点）：锥尖在枪口、只朝 aim 张开的锥面，远端半宽 4.2 ≪ 长 18，
     强调方向性；
-  - **场反应**：红球瞬间压到 0.6 倍再弹过 1（阻尼弹簧 `exp(-age/110)*cos(age/90)`），
-    同时沿 aim **反方向**后退 3.4（后坐力，`jolt` 为负）——枪响的后坐，不是径向爆开；
+  - **球不动**：进入时红球已由 `redBall` 画满尺寸（伸手即出现），激活**只**动枪矛/闪光/冲击锥，
+    外加沿 aim **反方向**后退 3.8（后坐力，`jolt` 为负）——枪响的后坐，不是径向爆开；原来的压到 0.56 再回弹
+    与 30/160ms 的缩球都删掉了（主人要求：进场只冒球，不该有缩球动画）；
   - 所有特效严格限制在 aim 前方（锥/矛的最小前向分量 ≥0），没有任何 360° 径向爆发。
-- **退出 = 原地熄灭**（`startRedBurn` → `redBurnLayout`，仅当退出到 neutral）：
-  红球停在原位缩小（半径 ×0.78）并淡出（`redBallVisual`：`alpha = 0.92·(1-t)^1.35`），
-  260 颗余烬以 24 单位/s² 下落、620ms 内淡出（`redEmber`，起始半径 8~18 —— 贴着小球，不是旧的大场）；
-  切到别的技法（茈/领域等）不播燃尽，红球直接隐藏、新目标形状从中心长出来。
+- **释放 = 缩成一点、瞬间消失**（`startRedBurn` → `redBurnLayout`，仅当退出到 neutral；手往上一甩也算）：
+  220ms 内 `ballScale=(1-t)²`（t² 加速收缩）、`ballAlpha=(1-t)^0.7`（亮到最后再归零），红球在原位被吸成一点后消失；
+  没有余烬、没有慢淡化（旧 `redEmber` 340 颗与 `burnGravity` 已删）。`redBallVisual` 保持半径/亮度不变，
+  缩放只来自 `redBurnLayout`。切到别的技法（茈/领域等）不播缩没，红球直接隐藏、新目标形状从中心长出来。
 - 时间常数全在 `RED_CAST`；演示态 `&end=redcast&age=<ms>` / `&end=redburn&age=<ms>` 冻结相位截图。
 
 ## 7. 領域展開「無量空処」 · 虚空
@@ -398,9 +401,11 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
 ## 11. 界面层
 
 - Win11 石墨 Acrylic（规范见 navi `skills/web-design.md`）：毛玻璃顶栏/侧栏、青蓝 `#66CCFF` 强调、噪点纹理。
-- 顶栏加高到 64px、三段式（`grid-template-columns: 1fr auto 1fr`）：左上 `#menu-btn` 开合左侧栏，
-  **红色「启动」胶囊按钮 `#start-btn` 靠中**（标题 `#ui h1` 右侧、左三分栏的右缘，见下方「启动门禁」）；
-  正中央 `#technique-name` 用 22px 纯白字显示当前技法**原版名**（`updateState` → `setTechniqueName()`）：
+- 顶栏加高到 64px、三段式（`grid-template-columns: minmax(0,1fr) auto minmax(0,1fr)`）：左上 `#menu-btn` 开合左侧栏，
+  **正中 `.ui-center` 组里是 `#start-btn`**（幽灵胶囊：`color: var(--accent)` 蓝字 + `rgba(102,204,255,.34)` 细描边、
+  半透明深底、**无红/蓝实心填充**；状态只换文字与图标颜色：`starting/waiting` 青蓝、`tracking` 青绿 + 图标呼吸、
+  `stalled/error` 浅红；见下方「启动门禁」）；`#technique-name` 同组居中，出现时才占位（`:not(.empty)` 留 12px 间距），
+  所以闲置时胶囊严格在几何中心。技法名用 22px 纯白字显示**原版名**（`updateState` → `setTechniqueName()`）：
   術式順転「蒼」/ 術式反転「赫」/ 虚式「茈」/ 領域展開「無量空処」。`neutral` 时清空文字并加
   `.empty`（opacity 0），不再显示「通常状態」；蓄势中可带「· 構築中 / 射出 / 構え」后缀。
 - 右上 `#camera-rail-btn`（相机图标，开合右侧拍摄栏）+ `#purple-hint` 一行提示（「点击开启虚式「茈」枪指模式」）
@@ -593,7 +598,7 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
 | `TECH_COOLDOWN_MS` | 全局冷却 | 2000ms | 任何术式触发后 |
 | `PURPLE_CAST.*` | 茈模式 | 见 §5 | poseHold 8 帧 + 220ms / armMs 260ms / push 4 采样 + 130ms + 0.28 + 2.0/s / grace 280ms / readyGrace 500ms / snapWindow 500ms / snapJump 0.15 / 跟手 90ms / 飞行 380ms / 悬停至喊声 / 冷却从爆点 2000ms |
 | `PURPLE_ORB_COUNT` | 茈小球粒子数 | 700 | 8% 核 / 58% 环 / 34% 雾 |
-| `RED_BALL` | 赫小球 | 1500 颗 / 半径 4.6 | 17% 外圈火星；`spin 0.85`、呼吸 7%；`redBallVisual` 燃尽包络；赫全程 20k 主场熄灯 |
+| `RED_BALL` | 赫小球 | 1500 颗 / 半径 4.6 | 17% 外圈火星；`spin 0.85`、呼吸 7%；尺寸/亮度全程不变，释放时由 `redBurnLayout` 缩放；赫全程 20k 主场熄灯 |
 | `VOID_CINEMA` | 無量空処开场动画 | 见 §7.4 | hold 3000 / 黑幕 600 / 成型 400+2200 / 换环 4000+1000 / 黑幕保持 10000 / 黑幕淡出 1500 / 环停留 800 / 环淡出 1800 / 全 18100ms |
 | `VOID_CINEMA_LONG` | 长时间无量空处 | 见 §7.5 | hold 1000（同帧起长语音）/ **等待 8000** / 黑幕淡入 1500 / 黑幕保持 24000 / 黑幕淡出 2000 / 环淡出 3000 / 动画全 33800ms（从黑幕算）；语音 `audioMs` 31164ms（先结束） |
 | `VOID_STREAK_COUNT` | 开场流星数 | 1200 | 2400 顶点 LineSegments，中心 0、scale 0.8 |
@@ -603,9 +608,9 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
 | `PURPLE_BLAST` | 茈核爆光组 | 见 §8 | 1600ms / bloom 峰值 4.8；闪 110 / 火球 620 / 洗光入场 150 / 冲击带 780 |
 | `TUNING.postExplosionNeutralMs` | 爆后 neutral 锁 | 400ms | 1600+400=2s |
 | 枪形阈值（赫） | `fingerGap<0.065` `thumbGapRatio>0.75` | `computeFrameScores` 内 | |
-| 红点外推 | `min(9, max(3, 指节长*0.9))` | | ≈5~10cm |
-| `RED_CAST` | 赫激发/燃尽 | 见 §6.3 | 矛 420ms / 锥 380ms / 闪光 210ms / 场回落 420ms / 矛速 170 / 锥长 18×半宽 4.2 / 枪口 1.6 / 场压 0.6→1 回弹 / 后坐 3.4 / bloom +1.5 / 燃尽 620ms / 余烬重力 24 |
-| `RED_LANCE_COUNT` / `RED_FLASH_COUNT` / `RED_CONE_COUNT` / `RED_EMBER_COUNT` | 赫特效粒子数 | 700 / 520 / 380 / 260 | 各自独立 Points，平时隐藏 |
+| 红点外推 | `min(RED_HOLD.gapMax, max(gapMin, 指节长*gapScale))` = `min(13, max(3, ×0.9))` | | ≈5~13cm |
+| `RED_CAST` | 赫射出/缩没 | 见 §6.3 | 矛 560ms / 锥 480ms / 闪光 260ms / 后坐回落 480ms / 矛速 175 / 锥长 26×半宽 5.2 / 枪口 1.8 / 后坐 3.8 / bloom +2.2 / 释放缩没 220ms |
+| `RED_LANCE_COUNT` / `RED_FLASH_COUNT` / `RED_CONE_COUNT` | 赫特效粒子数 | 700 / 520 / 380 | 各自独立 Points，平时隐藏 |
 | 斥力泡半径 | `30 ± 2.5` | dust 块内 | |
 | 尘埃轨道半径 | `orbitR 9~17` × shrink 0.75~1 | 种子生成处 | |
 | 尘埃阻尼 | `tau 0.18~0.48s` | 种子生成处 | |
@@ -640,8 +645,8 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
   最好重新拍一段 1–2 秒的双手保持序列再校准。
 - **甩出释放有误判余量**：`flingMinSpeed 1.4` / `flingMinDisplacement 0.08` 是 2D 手速代理，
   逆光、快速转身或追踪抖动时可能提前放掉；收紧就调高速度/位移，放宽就调低（横向慢移仍只跟手）。
-- `logic-test.html` 是生成物，不入库；改了 `index.html` 之后必须重新生成。回归共 **269 项断言**
-  （含苍/赫/赫激发与燃尽/苍赫無量空処语音/茈双语音与悬停爆点/语音随机不交替/無量空処开场动画/长时间无量空处/三菜单/音频库 9 条/
+- `logic-test.html` 是生成物，不入库；改了 `index.html` 之后必须重新生成。回归共 **272 项断言**
+  （含苍/赫/赫射出与缩没/苍赫無量空処语音/茈双语音与悬停爆点/语音随机不交替/無量空処开场动画/长时间无量空处/三菜单/音频库 9 条/
   术式语音总闸/**术式字幕**（繁体文案、只随播放中的 clip 出现、时长与音频一致、無量空処到黑幕前收）/
   小红球/弯指不武装/握拳与甩出释放/掉手不误触赫/顶部启动按钮/自定义无量空处版本与链接解析/关于鸣谢/
   **中英双语**（默认中文、静态与动态区域、语言持久化、英文下技法名仍繁中、切换中不打断术式）/
@@ -666,8 +671,8 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
 | `updateState` | 技法 → 顶部状态名/配色/bloom/目标状态；neutral 700ms 后触发 fieldIdle |
 | `updateBlueSequences` / `armBlueCharge` / `releaseBlueCharge` | 苍：持掌 2s → 构筑 → 释放 |
 | `startRedCast` / `redCastLayout` / `updateRedCastFx` | 赫激发：沿手腕→指尖方向射出细长枪矛 + 枪口闪光 + 前向冲击锥 + 场回弹/后坐（纯布局函数，回归断言） |
-| `startRedBurn` / `redBurnLayout` | 赫原地燃尽：余烬下落淡出（只在中性退出时播） |
-| `fillRedLancePositions` / `fillRedFlashPositions` / `fillRedConePositions` / `fillRedBurnPositions` | 四组特效 Points 的每帧填充 |
+| `startRedBurn` / `redBurnLayout` | 赫释放：球在原位缩成一点、瞬间消失（只在中性退出时播） |
+| `fillRedLancePositions` / `fillRedFlashPositions` / `fillRedConePositions` | 三组射出特效 Points 的每帧填充 |
 | `maybeTriggerVoidCinematic` / `startVoidCinematic` / `updateVoidCinematic` / `finishVoidCinematic` | 無量空処开场动画（正常 3s 触发；长版 1s 展开领域并起长语音，8s 等待后启动画面） |
 | `setVoidLongMode` | 「长时间无量空处」开关（L 键/侧栏），切换 `VOID_CINEMA_LONG` 时间轴 |
 | `buildAudioLibrary` / `toggleAudioClip` / `stopAudioClip` / `updateAudioRowState` | 左侧栏音频库：9 条本地语音的按钮、高亮与停止 |

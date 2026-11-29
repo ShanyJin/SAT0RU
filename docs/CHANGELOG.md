@@ -3,6 +3,30 @@
 按时间倒序阅读也行——但建议从下往上，能看清每个决定是被什么逼出来的。
 只记「为什么改/改成了什么」，参数细节看 `docs/ARCHITECTURE.md`。
 
+## 2026-11-29 · 站名改英文；启动按钮改幽灵样式居中；赫球离手更远 + 激发改成缩没；两个无量空处互斥
+
+- **站名 `Gojo Satoru · Cursed Techniques`**（主人：旧中文名「五条悟术式模拟」太土，要英文名）：
+  `<title>`、`site.title` / `welcome.brand` / `welcome.title` / `rail.sub` 的中英两套、欢迎页品牌行与
+  大标题、左栏副标题、`BUILD_TAG` 全部同步；副标题「咒术回战手势触发模拟」保持不动，技法名与字幕仍是繁中。
+  顶栏的「呪術廻戦 / Domain Expansion」作品标识**不改**。
+- **启动按钮回归「幽灵胶囊」**：上一版红色实心胶囊被指与毛玻璃 UI 不统一、全红太丑。现在蓝字 + 细蓝描边、
+  无红/蓝实心填充，状态只换文字与图标颜色（追踪中青绿、异常浅红），并**挪到顶栏正中**（`.ui-center` 组，
+  技法名出现时同组居中、按钮向左让位）；点它仍是唯一的摄像头门禁，`.nudge` 抖动提示保留。
+- **赫的红球离手指更远**：外推距离从 `min(9, …)` 提到 `RED_HOLD.gapMax=13`（并抽出 `gapMin/gapMax/gapScale`）。
+  旧值下红球光晕（约 8 单位宽）几乎贴住指尖，现在整颗球清晰离开手。
+- **赫的「射出消失感」放在释放那一刻**（主人澄清：伸手只是冒球，「激发」= 释放）：伸手只冒出红球——
+  `pop` 压缩回弹、进场 30/160ms 缩球、280ms 重凝全部删掉，激活只剩枪矛/闪光/冲击锥 + 后坐（`ballScale/ballAlpha`
+  从 `redCastLayout` 移除）。**红球消失 = 释放**：`redBurnLayout` 在 220ms 内 `ballScale=(1-t)²`（加速收缩）、
+  `ballAlpha=(1-t)^0.7`（亮到末帧再归零），球在原位被吸成一点、瞬间消失，没有淡化、没有余烬
+  （`redEmber`/`RED_EMBER_COUNT`/`fillRedBurnPositions`/`burnGravity` 删除）。回归里
+  「red field snaps up and recoils」→「red field recoils with the shot」（激活不再动球），
+  「red orb burn-out fades in place」→「red orb holds full size until release」，
+  「red burn-out falls instead of shooting」→「red release implodes the orb」（钉住 0/50%/100% 的缩放与亮度）。
+- **长时间无量空处 与 自定义无量空处 互斥**：两个 setter（`setVoidLongMode` / `setVoidEggEnabled`）互为闸门，
+  开一个就把另一个置 false —— 开长版会关掉蛋并清 iframe/全屏，开蛋会关掉长版；L 键也走同一入口。
+  新增 3 条回归断言（开蛋关长版、开长版关蛋、L 键互斥），总数 269 → **272**。
+- 视觉验收：顶栏中英/desktop-900-400px、欢迎页、`&end=red`、`&end=redcast&age=0/110/200`、`&end=redburn&age=0/110/200`；无摄像头回归 272/272 PASS。
+
 ## 2026-11-29 · 删双手契印；茈改双语音 + 悬停对齐喊声；赫语音反死板交替；红色启动按钮 / 摄像头切换 / 右侧拍摄栏
 
 - **双手契印整体删除**（主人明确要求）：动画（两球/融合/紫爆长版）、触发判定、`audio/purple-clasp.mp3`、

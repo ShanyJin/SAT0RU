@@ -123,7 +123,7 @@
                 lance: redLance.points.visible,
                 flash: redFlash.points.visible,
                 cone: redCone.points.visible,
-                ember: redEmber.points.visible
+                burn: !!redBurn
             },
             field: {
                 x: particles.position.x,
@@ -264,7 +264,6 @@
             redLance.points.visible = false;
             redFlash.points.visible = false;
             redCone.points.visible = false;
-            redEmber.points.visible = false;
             voidLongMode = false;
             voidCinematic = null;
             voidHoldAwarded = false;
@@ -340,12 +339,14 @@
                 const bounded = moved < 4.8 * 0.35;
                 return calm && bounded && r0.length === seeds.length ? 'calm' : 'boiling';
             })());
-            markState('red orb burn-out fades in place', 'fade', (() => {
+            // The held orb keeps full size and brightness: the release implosion (pinned
+            // further down) is the only thing that shrinks it.
+            markState('red orb holds full size until release', 'full', (() => {
                 if (typeof redBallVisual !== 'function') return 'missing';
                 const mid = redBallVisual(RED_CAST.burnMs * 0.5);
                 const over = redBallVisual(RED_CAST.burnMs + 1);
-                return (mid.radius < RED_BALL.radius && mid.alpha < RED_BALL.alpha
-                    && !over.active) ? 'fade' : 'wrong';
+                return (mid.radius === RED_BALL.radius && mid.alpha === RED_BALL.alpha
+                    && mid.active && !over.active) ? 'full' : 'wrong';
             })());
             markState('red blanks the shared swarm', 'dark', (() => {
                 const pos = particles.geometry.attributes.position.array;
@@ -383,14 +384,13 @@
                 if (typeof redCastLayout !== 'function') return 'missing';
                 return redCastLayout(RED_CAST.lanceMs + 1).active ? 'active' : 'over';
             })());
-            markState('red field snaps up and recoils', 'snap', (() => {
+            // Activation is purely the shot: recoil kicks back and settles. The orb is NOT
+            // touched here — raising the finger just shows the orb.
+            markState('red field recoils with the shot', 'recoil', (() => {
                 if (typeof redCastLayout !== 'function') return 'missing';
-                const a = redCastLayout(0);
                 const b = redCastLayout(120);
-                const d = redCastLayout(200);
                 const c = redCastLayout(RED_CAST.fadeMs);
-                return (a.pop < 0.9 && b.jolt < -1 && d.pop > 1.01
-                    && Math.abs(c.jolt) < 0.05 && c.pop > 0.98) ? 'snap' : 'flat';
+                return (b.jolt < -1 && Math.abs(c.jolt) < 0.05) ? 'recoil' : 'flat';
             })());
             markState('red lance geometry moves forward only', 'forward', (() => {
                 if (typeof redCastLayout !== 'function' || typeof fillRedLancePositions !== 'function'
@@ -412,17 +412,25 @@
                     : `min=${minF.toFixed(1)} max=${maxF.toFixed(1)} side=${maxSide.toFixed(1)}`;
             })());
             step([], 24); mark('red gun releases on drop', 'neutral');
-            // Release is its own animation: the field stops where it was and sheds falling
-            // ash. No forward motion, so expiry can never read as a failed activation.
-            markState('red release starts a burn-out', 'burn',
-                (typeof redBurn !== 'undefined' && redBurn) ? 'burn' : 'none');
-            markState('red burn-out falls instead of shooting', 'ash', (() => {
+            // Release is its own animation: the orb implodes where it was and vanishes.
+            // No forward motion, so the release can never read as a failed activation.
+            markState('red release starts an implosion', 'implode',
+                (typeof redBurn !== 'undefined' && redBurn) ? 'implode' : 'none');
+            // Release = the orb implodes into a point and is gone: full and bright at 0,
+            // already shrinking mid-way, a point of light at the end, then inactive.
+            markState('red release implodes the orb', 'implode', (() => {
                 if (typeof redBurnLayout !== 'function') return 'missing';
                 const a = redBurnLayout(0);
-                const b = redBurnLayout(300);
-                return (a.active && a.alpha > 0.99 && b.fall > 1 && b.alpha < 0.7) ? 'ash' : 'shot';
+                const b = redBurnLayout(RED_CAST.burnMs * 0.5);
+                const d = redBurnLayout(RED_CAST.burnMs);
+                const over = redBurnLayout(RED_CAST.burnMs + 1);
+                const ok = a.active && a.ballScale === 1 && a.ballAlpha === 1
+                    && b.ballScale > 0.1 && b.ballScale < 0.4 && b.ballAlpha < 0.8
+                    && d.ballScale === 0 && d.ballAlpha === 0 && !over.active;
+                return ok ? 'implode'
+                    : `s=${a.ballScale}/${b.ballScale}/${d.ballScale} a=${a.ballAlpha}/${b.ballAlpha}`;
             })());
-            markState('red burn-out ends', 'over', (() => {
+            markState('red implosion ends', 'over', (() => {
                 if (typeof redBurnLayout !== 'function') return 'missing';
                 return redBurnLayout(RED_CAST.burnMs + 1).active ? 'active' : 'over';
             })());
@@ -1328,6 +1336,31 @@
             if (eggRowOff) eggRowOff.click();
             markState('egg switch turns off again', 'off',
                 (typeof voidEggEnabled !== 'undefined' && !voidEggEnabled) ? 'off' : 'on');
+            // The two 無量空処 switches select two different timelines for the same hold,
+            // so arming one must disarm (and close) the other — including via the L key.
+            const clickSetRow = (action) => {
+                const row = document.querySelector('#settings-list [data-action="' + action + '"]');
+                if (row) row.click();
+                return row;
+            };
+            clickSetRow('voidlong');
+            clickSetRow('egg');
+            markState('custom void disarms long void', 'on|off|open|false',
+                (voidEggEnabled ? 'on' : 'off') + '|' + (voidLongMode ? 'on' : 'off') + '|'
+                + (document.getElementById('egg-panel')?.hidden ? 'closed' : 'open') + '|'
+                + (document.querySelector('#settings-list [data-action="voidlong"]')
+                    ?.getAttribute('aria-checked') || 'missing'));
+            clickSetRow('voidlong');
+            markState('long void disarms custom void', 'on|off|closed|false',
+                (voidLongMode ? 'on' : 'off') + '|' + (voidEggEnabled ? 'on' : 'off') + '|'
+                + (document.getElementById('egg-panel')?.hidden ? 'closed' : 'open') + '|'
+                + (document.querySelector('#settings-list [data-action="egg"]')
+                    ?.getAttribute('aria-checked') || 'missing'));
+            clickSetRow('egg');
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'l' }));
+            markState('L key keeps the void modes exclusive', 'on|off',
+                (voidLongMode ? 'on' : 'off') + '|' + (voidEggEnabled ? 'on' : 'off'));
+            clickSetRow('voidlong'); // cleanup: both switches rest off
             step([], 40); // release the held void sign before the demos
 
             // --- Technique call-out subtitles: traditional lines that ride the voice clips ---
@@ -1543,13 +1576,13 @@
                     document.title = 'RED CAST DEMO';
                 } else if (endMode === 'redburn') {
                     // Freeze the release burn-out at `age` ms (default 200): the field stays
-                    // where the hand was while ash falls. Kept in Red on purpose so the field
-                    // itself does not finish its neutral fade before the screenshot lands.
+                    // where the hand was and implode from there. Kept in Red on purpose so
+                    // the orb itself does not finish before the screenshot lands.
                     const burnAge = Math.max(0, Math.min(RED_CAST.burnMs - 1,
                         Number(new URLSearchParams(location.search).get('age')) || 200));
                     step(gun1(0.5), 30);
                     // Snap the field to its red target (see the cast demo) so one forced
-                    // frame is enough to show it behind the falling ash.
+                    // frame is enough to show the orb mid-implosion.
                     for (let i = 0; i < COUNT * 3; i++) {
                         particles.geometry.attributes.position.array[i] = targetPositions[i];
                         particles.geometry.attributes.color.array[i] = targetColors[i];
@@ -1644,16 +1677,17 @@
             const langBtn = (code) => document.querySelector('#intro-lang [data-lang="' + code + '"]');
             const welcomeTextLater = document.querySelector('#intro-modal [data-intro-page="welcome"]')?.textContent || '';
             markState('language defaults to Chinese', 'zh-CN', document.documentElement.lang || 'missing');
-            markState('site title uses the new Chinese name', '五条悟术式模拟', document.title || 'missing');
-            markState('welcome uses the new Chinese name and tagline', 'ok ok',
-                [welcomeTextLater.includes('五条悟术式模拟'), welcomeTextLater.includes('咒术回战手势触发模拟')]
+            markState('site title uses the new site name', 'Gojo Satoru · Cursed Techniques', document.title || 'missing');
+            markState('welcome uses the new site name and tagline', 'ok ok',
+                [welcomeTextLater.includes('Gojo Satoru · Cursed Techniques'),
+                    welcomeTextLater.includes('咒术回战手势触发模拟')]
                     .map((ok) => (ok ? 'ok' : 'missing')).join(' '));
             markState('settings hold a language row outside the switches', 'yes',
                 (document.getElementById('lang-row')
                     && !document.getElementById('lang-row').closest('[data-action]')) ? 'yes' : 'no');
             if (langBtn('en')) langBtn('en').click();
             markState('English switch updates html lang', 'en', document.documentElement.lang || 'missing');
-            markState('English switch updates the title', 'Gojo Satoru Cursed Technique Simulator', document.title || 'missing');
+            markState('English switch updates the title', 'Gojo Satoru · Cursed Techniques', document.title || 'missing');
             markState('English switch localizes the rail tabs', 'Mode & Audio,Guide,About',
                 Array.from(document.querySelectorAll('#left-rail .rail-tab')).map((b) => b.textContent.trim()).join(','));
             markState('English start label is localized', 'yes',
@@ -1695,7 +1729,7 @@
             if (typeof updateState === 'function') updateState('neutral', true);
             if (langBtn('zh')) langBtn('zh').click();
             markState('switching back restores Chinese', 'zh-CN', document.documentElement.lang || 'missing');
-            markState('switching back restores the Chinese title', '五条悟术式模拟', document.title || 'missing');
+            markState('switching back restores the site title', 'Gojo Satoru · Cursed Techniques', document.title || 'missing');
             markState('audio elements do not preload at startup', '9/9',
                 initialAudioPreloadNone + '/9');
             markState('MediaPipe scripts stay out of the first load', '0',

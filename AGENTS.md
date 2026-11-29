@@ -1,17 +1,18 @@
-# AGENTS.md · 五条悟术式模拟（SAT0RU）
+# AGENTS.md · Gojo Satoru · Cursed Techniques（SAT0RU）
 
 给新会话的第一页。读完这页就能上手；深水区在 `docs/`。
 
 ## 这是什么
 
-主人的私人「咒术回战」手势粒子工具（含摄像头实拍合成），最终版，默认「五条悟模式」。站点更名 **五条悟术式模拟**（英文界面 *Gojo Satoru Cursed Technique Simulator*），副标题 **咒术回战手势触发模拟**，中英双语、默认中文；**技法名与术式字幕永远保持繁体中文原名**。启动说明是**上下堆叠的单列排版**（欢迎页/介绍页一列到底，四式教程页仍是图左文右），首页列出推荐浏览器、性能提醒与「摄像头清晰、光线充足」的开播提示：
+主人的私人「咒术回战」手势粒子工具（含摄像头实拍合成），最终版，默认「五条悟模式」。站点名用英文 **Gojo Satoru · Cursed Techniques**（中英界面同一站名），副标题 **咒术回战手势触发模拟**，中英双语、默认中文；**技法名与术式字幕永远保持繁体中文原名**。启动说明是**上下堆叠的单列排版**（欢迎页/介绍页一列到底，四式教程页仍是图左文右），首页列出推荐浏览器、性能提醒与「摄像头清晰、光线充足」的开播提示：
 
 - **術式順転「蒼」**（引力）：**四指完全伸直的张开手掌**对着镜头保持 2 秒 → 构筑蓝色粒子球 →
   用力前推 / **握拳（2 帧）** / **快速甩出** / 合掌释放（慢移、横挥只跟手；弯着手指的手不算张开）；
   构筑成型再满 2 秒才播苍语音（`audio/blue.mp3`，每次构筑一次；提前释放/取消不播）
 - **術式反転「赫」**（排斥）：食指向上指，或枪形（食指+中指并拢、拇指外张）→ 红色场；
-  **进入瞬间是「激发」**：指尖枪口闪光 + 沿手指方向（手腕→指尖）射出细长红色枪矛 + 前向冲击锥，
-  红球压缩回弹并后坐——向前打出去、不是炸开；**收手是原地「燃尽」**：红球停在原位缩小淡出、余烬下落消散；
+  伸出手指即冒出红球；**释放（手往上一甩 / 收手）=「激发」**：指尖枪口闪光 + 沿手指方向（手腕→指尖）射出细长
+  红色枪矛 + 前向冲击锥、红球后坐（向前打出去、不是炸开），同时**红球在原位缩成一点、瞬间消失**
+  （`redBurnLayout`，220ms，无余烬、不淡化）；
   持续场是独立**小红球**（`RED_BALL`，1500 颗、半径 4.6 + 少量外圈火星），共享 2 万颗大场在赫全程熄灯
   （不插值、不上传属性，性能优先）；**结束后不回中**——打到哪里就停在哪里；
   任一赫手势保持 1 秒随机播放一段赫语音（`audio/he-1|2.mp3`，每次保持一次；两条随机但**不会死板 A-B-A-B 交替**，允许连续同一条，`pickTechniqueVoice`）
@@ -32,18 +33,20 @@
   **欢迎页是上下排版**（标题/说明 → 推荐环境 → 性能提醒 → 启动提示 → 作者与隐私），四式教程页仍保持图左文右；
   欢迎页右上角有 **中文 / English** 语言按钮，还有一张醒目的「启动后请保持摄像头清晰、光线充足」提示卡；
   写明原作作者、原项目、改版作者、隐私（本地推理、不上传摄像头画面）与素材来源/联系邮箱声明；关掉弹窗后
-  **还要点顶部栏红色「启动」按钮**才会请求摄像头（默认不建 MediaPipe、不开摄像头）
-- **顶栏**（加高到 64px）：左侧菜单按钮 + 标题；**红色「启动」胶囊按钮靠中**（标题右侧、左三分栏的右缘，
-  唯一的摄像头门禁；按 `cameraStatus` 显示 启动/启动中/等待追踪/追踪中/追踪异常/启动失败）；
+  **还要点顶部栏正中的「启动」按钮**才会请求摄像头（默认不建 MediaPipe、不开摄像头）
+- **顶栏**（加高到 64px）：左侧菜单按钮 + 标题；**正中是「启动」幽灵胶囊按钮**（蓝字 + 细蓝描边、
+  **无红/蓝填充**，与毛玻璃 UI 统一；唯一摄像头门禁；按 `cameraStatus` 显示 启动/启动中/等待追踪/追踪中/
+  追踪异常/启动失败，追踪中转青绿、异常转浅红，仅文字与图标换色）；技法名出现时与按钮同组居中、按钮向左让位；
   右侧是拍摄栏开关（相机图标）、茈提示与「茈」开关；窄屏隐藏标题、保留图标+短标签
 - **左侧栏**：顶部分「模式与音频 / 指南 / 关于」三个小菜单（点击切换，H 切指南）；「模式与音频」里是
-  设置开关（调试 D / 指南 H / **术式语音 V** / 长时间无量空处 L / **自定义无量空处 ★**）与
+  设置开关（调试 D / 指南 H / **术式语音 V** / 长时间无量空处 L / **自定义无量空处 ★**；两个无量空处开关
+  **互斥**——开一个自动关另一个，长版会关掉蛋覆盖层）与
   「音频」区块：**9 个本地音频**各一行，点击播放/停止，同一时间只播一条；**术式语音开关是手势语音的总闸**
   （默认开，关掉后苍/赫/無量空処/茈 全部静音），音频库手动点击不受影响；失败 / 校训两条只手动点击、不接任何手势
 - **右侧栏（拍摄）**：窄栏（桌面 210px），从上到下是摄像头下拉框（`enumerateDevices`，按设备名显示）、
   **切换摄像头**按钮（在多个摄像头间循环，手机前/后/多摄都走这里）、大圆快门、定时拍摄 0/3/5/10 秒、
   提示文字；快门拍下的是**整屏合成 PNG**：镜像摄像头 + 手部骨架 + 当帧粒子（three 重新渲染后 screen 混合），
-  自动下载 `SAT0RU-<时间戳>.png`，带白色快门闪光；摄像头未启动时点快门会抖动红色「启动」按钮提示。
+  自动下载 `SAT0RU-<时间戳>.png`，带白色快门闪光；摄像头未启动时点快门会抖动「启动」按钮提示。
   **点「启动」时左右两栏都会自动收起**，顶栏菜单/相机图标可随时展开；点顶栏相机图标也能在未启动时收起本栏
 - **自定义无量空处**（彩蛋，默认关闭）：设置里选版本 1/2/3；打开后下方有「说明 ▾」小箭头、
   版本 3 的 B 站链接输入框（粘贴 `bilibili.com/video/BV...`，可带 `?p=`，存 localStorage）；
@@ -89,7 +92,7 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
    （`git@github.com:ShanyJin/SAT0RU.git`）。部署密钥 `~/.ssh/sat0ru_deploy`（只读公钥可公开，
    **私钥一律不入库**），本仓库的 `core.sshCommand` 已指向它。
 2. **一切改动集中在 `index.html`**（单文件应用）；工具在 `tools/`；别拆散。
-3. **改识别/阈值后必须跑全量无摄像头回归（当前 269 项）**（`docs/TESTING.md` 有完整命令），跑完再交付。
+3. **改识别/阈值后必须跑全量无摄像头回归（当前 272 项）**（`docs/TESTING.md` 有完整命令），跑完再交付。
 4. **视觉验收用 Xvfb + 有头 Firefox**（无头 Firefox 建不出 WebGL）；临时验证文件不留在仓库。
 5. **镜头前工具**：改动要保证粒子运动可读、帧率优先（软件渲染下会掉到 1–3fps，只能定性判断）。
 6. 密钥/口令一律不入库。
@@ -118,11 +121,13 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
 - 苍的形态 → `ORB_RINGS`、`fillOrbPositions()`、`animate()` 的 charge 块；持掌时长 → `BLUE_SEQ.holdMs`（2 秒）、
   构筑后语音延迟 → `BLUE_SEQ.voiceDelayMs`（2 秒）；释放分支 → `CHARGE.fistFrames`（握拳）、
   `CHARGE.flingMinSpeed/flingMinDisplacement/flingRunFrames/flingMaxSampleGapMs`（甩出）、`updateBlueCharge` 的 fling 块
-- 赫的手势/锚点 → `gunForm`、`redAnchor`（含 `aimX/aimY` 手腕→指尖方向）、`redFollow`；语音 → `VOICE_HOLD_MS`、`updateTechniqueVoices`、
+- 赫的手势/锚点 → `gunForm`、`redAnchor`（含 `aimX/aimY` 手腕→指尖方向）、`redFollow`；悬停距离 →
+  `RED_HOLD.gapMin/gapMax/gapScale`（13 单位，让红球离开指尖）；语音 → `VOICE_HOLD_MS`、`updateTechniqueVoices`、
   `redEnteredAtMs`（`updateState` 写入）、`audio/he-1|2.mp3`
-- 赫的激发/燃尽 → `RED_CAST`、`redCast`、`redBurn`、`redCastLayout`、`redBurnLayout`、`startRedCast`、`startRedBurn`、
-  `updateRedCastFx`、`fillRedLancePositions`、`fillRedFlashPositions`、`fillRedConePositions`、`fillRedBurnPositions`、
-  `redLance/redFlash/redCone/redEmber`（复用 `createRedFxPoints`）；演示态 `&end=redcast|redburn&age=<ms>`
+- 赫的激发/释放 → `RED_CAST`、`redCast`、`redBurn`、`redCastLayout`、`redBurnLayout`、`startRedCast`、`startRedBurn`；
+  释放即「球快速缩成一点再消失」→ `redBurnLayout` 的 `ballScale=(1-t)²` / `ballAlpha=(1-t)^0.7`（`burnMs 220`）；
+  `updateRedCastFx`、`fillRedLancePositions`、`fillRedFlashPositions`、`fillRedConePositions`、
+  `redLance/redFlash/redCone`（复用 `createRedFxPoints`）；演示态 `&end=redcast|redburn&age=<ms>`
 - 音频库/语音 → `AUDIO_TRACKS`、`playAudioClip`、`toggleAudioClip`、`stopAudioClip`、`primeAudio`、
   `updateTechniqueVoices`、`blueCharge.startedMs`（苍语音计时）、`audioPlayCounts`、`buildAudioLibrary`、
   `#rail-panel-main` 的 `#audio-list`/`.audio-row`、`updateAudioRowState`；触发阈值 `VOICE_HOLD_MS`
@@ -133,6 +138,7 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
 - 术式语音总闸 → `voiceEnabled`（默认开）、`setVoiceEnabled`、`playAudioClip(key, manual)` 的
   `!voiceEnabled && !manual` 门控、`toggleAudioClip` 传 `manual=true`（音频库手动点击永远能播）
 - 长时间无量空处 → `VOID_CINEMA_LONG`（`holdMs/startDelayMs/fadeInMs/audioMs/endMs`）、`voidLongMode`、`setVoidLongMode`、
+  `setVoidEggEnabled`（两者互斥的唯一入口）、
   `maybeTriggerVoidCinematic`、`startVoidCinematic(nowMs, true)`、`#settings-list` 的 `voidlong` 行（L 键）；
   正常时长轴仍是 `VOID_CINEMA`
 - 茈的模式/蓄势/发射/视觉 → `purpleMode`、`setPurpleMode`、`PURPLE_CAST`（`poseHoldFrames/poseHoldMs/armMs`、
@@ -186,5 +192,5 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
 
 ## 交付习惯
 
-- 改完：重建回归 → 269/269 PASS →（涉及视觉就）截图验 → 提交 → 汇报做了什么/没动什么/风险点。
+- 改完：重建回归 → 272/272 PASS →（涉及视觉就）截图验 → 提交 → 汇报做了什么/没动什么/风险点。
 - 提交信息中文、`feat:/fix:` 前缀，末尾带 `Co-Authored-By` 行。
