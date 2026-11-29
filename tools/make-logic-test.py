@@ -14,9 +14,10 @@ assert '<head>' in html
 html = html.replace('<head>', '<head>\n' + alert, 1)
 
 driver = open(driver_path, encoding='utf-8').read()
-anchor = "        composer.setSize(window.innerWidth, window.innerHeight);\n    });\n</script>"
-assert anchor in html, 'anchor not found'
-html = html.replace(anchor, "        composer.setSize(window.innerWidth, window.innerHeight);\n    });\n\n" + driver + "\n</script>", 1)
+# The app module is the last script in the document: inject the driver inside it, at the end.
+tail = "\n</script>\n</body>"
+assert tail in html, 'module tail not found'
+html = html.replace(tail, "\n\n" + driver + "\n</script>\n</body>", 1)
 
 open(dst, 'w', encoding='utf-8').write(html)
 print('written', dst, len(html), 'bytes')

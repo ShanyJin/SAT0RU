@@ -1,6 +1,6 @@
 # 测试与验收 · SAT0RU
 
-两条线：**逻辑靠无摄像头回归**（合成关键点喂真实管线，282 项 PASS/FAIL），
+两条线：**逻辑靠无摄像头回归**（合成关键点喂真实管线，292 项 PASS/FAIL），
 **视觉靠 Xvfb + 有头 Firefox 截图**（软件渲染只能定性）。改任何识别/阈值/状态机前后都跑第一线；
 动了粒子/配色再跑第二线。
 
@@ -34,9 +34,9 @@ python3 tools/make-logic-test.py index.html logic-test.html tools/logic-test-dri
   `step(hands, n)` 连续 n 帧（每帧 +33ms）；`drift(x0, dx, n)` 水平平移模拟拖动。
 - `mark(name, expect)` / `markState(...)` 记录 `当前技法 == 期望`。
 
-### 1.4 断言清单（282 项）
+### 1.4 断言清单（292 项）
 
-名字与回归横幅逐字一致（`LOGICTEST` 面板里能直接对照）；第 256 项 `end` 只是收尾标记。
+名字与回归横幅逐字一致（`LOGICTEST` 面板里能直接对照）；第 266 项 `end` 只是收尾标记。
 
 
 **各节按驱动执行顺序统一编号；名字与回归横幅逐字一致**（`LOGICTEST` 面板里可直接对照）。
@@ -292,83 +292,93 @@ python3 tools/make-logic-test.py index.html logic-test.html tools/logic-test-dri
 217. settings no longer hold the start row
 218. camera feed is letterboxed, not cropped
 219. hand mapping follows the letterboxed feed
-220. photo capture keeps the whole frame
-221. settings include the custom void easter egg
-222. custom void defaults off
-223. custom void switch turns on
+220. photo capture follows the stage geometry
+221. photo capture composites without errors
+222. capture panel offers a camera aspect control
+223. aspect auto letterboxes the whole frame
+224. aspect fill covers the whole screen
+225. aspect 16:9 crops to a centred 16:9 frame
+226. hand mapping follows the chosen aspect box
+227. ratio frames clip the particle stage
+228. aspect 9:16 fits a centred portrait frame
+229. aspect choice persists locally
+230. aspect labels are bilingual
+231. settings include the custom void easter egg
+232. custom void defaults off
+233. custom void switch turns on
 
 **自定义无量空处**
 
-224. egg panel opens with the switch
-225. egg info starts collapsed
-226. egg info explains the custom video
-227. egg info arrow expands the description
-228. egg offers three versions and starts at one
-229. egg version two is selected
-230. void egg overlay starts hidden
-231. void cinematic arms for the egg
-232. egg waits for the transit to finish
-233. egg cuts in when the transit ends
-234. egg plays the selected bilibili video
-235. egg can be closed and clears the iframe
-236. custom egg rejects b23.tv short links
-237. custom egg parser extracts the BV id and page
-238. custom egg rejects text without a video id
-239. egg version three waits for a link
-240. custom egg input appears for version three
-241. custom egg saves the pasted link
-242. custom egg plays through the bilibili player
-243. custom egg link persists locally
-244. custom egg confirms the saved link
-245. egg switch turns off again
-246. custom void disarms long void
-247. long void disarms custom void
-248. L key keeps the void modes exclusive
+234. egg panel opens with the switch
+235. egg info starts collapsed
+236. egg info explains the custom video
+237. egg info arrow expands the description
+238. egg offers three versions and starts at one
+239. egg version two is selected
+240. void egg overlay starts hidden
+241. void cinematic arms for the egg
+242. egg waits for the transit to finish
+243. egg cuts in when the transit ends
+244. egg plays the selected bilibili video
+245. egg can be closed and clears the iframe
+246. custom egg rejects b23.tv short links
+247. custom egg parser extracts the BV id and page
+248. custom egg rejects text without a video id
+249. egg version three waits for a link
+250. custom egg input appears for version three
+251. custom egg saves the pasted link
+252. custom egg plays through the bilibili player
+253. custom egg link persists locally
+254. custom egg confirms the saved link
+255. egg switch turns off again
+256. custom void disarms long void
+257. long void disarms custom void
+258. L key keeps the void modes exclusive
 
-（236–238 是「两个无量空处开关互斥」：蛋开着再点长时间 → 蛋关且面板收起；长时间开着再点蛋 → 长时间关；L 键同理。）
+（256–258 是「两个无量空处开关互斥」：蛋开着再点长时间 → 蛋关且面板收起；长时间开着再点蛋 → 长时间关；L 键同理。）
 
 **术式字幕**
 
-249. call-out subtitle element exists
-250. call-out lines are traditional fansub titles
-251. call-out only appears for the playing clip
-252. call-out timing tracks the clip length
-253. call-out ends with its clip
-254. domain call-out fades on the black cut
-255. black stage never keeps a call-out
-256. end
+259. call-out subtitle element exists
+260. call-out lines are traditional fansub titles
+261. call-out only appears for the playing clip
+262. call-out timing tracks the clip length
+263. call-out ends with its clip
+264. domain call-out fades on the black cut
+265. black stage never keeps a call-out
+266. end
 
 **中英双语**
 
-257. language defaults to Chinese
-258. site title uses the new site name
-259. welcome uses the new site name and tagline
-260. settings hold a language row outside the switches
-261. English switch updates html lang
-262. English switch updates the title
-263. English switch localizes the rail tabs
-264. English start label is localized
-265. English keeps technique names in Traditional Chinese
-266. language choice is persisted
-267. English localizes the welcome tutorial body
-268. English welcome keeps the support and performance cards
-269. English localizes the settings labels
-270. English localizes the gesture guide
-271. English localizes the about page labels
-272. English localizes the custom void panel
-273. English audio labels keep the Traditional Chinese technique name
-274. English keeps the top-bar technique name in Traditional Chinese
-275. a technique in progress survives a language switch
-276. switching back restores Chinese
+267. language defaults to Chinese
+268. site title uses the new site name
+269. welcome uses the new site name and tagline
+270. settings hold a language row outside the switches
+271. English switch updates html lang
+272. English switch updates the title
+273. English switch localizes the rail tabs
+274. English start label is localized
+275. English keeps technique names in Traditional Chinese
+276. language choice is persisted
+277. English localizes the welcome tutorial body
+278. English welcome keeps the support and performance cards
+279. English localizes the settings labels
+280. English localizes the gesture guide
+281. English localizes the about page labels
+282. English localizes the custom void panel
+283. English audio labels keep the Traditional Chinese technique name
+284. English keeps the top-bar technique name in Traditional Chinese
+285. a technique in progress survives a language switch
+286. switching back restores Chinese
 
 **加载与缓存**
 
-277. switching back restores the site title
-278. audio elements do not preload at startup
-279. MediaPipe scripts stay out of the first load
-280. MediaPipe lazy loader exists
-281. MediaPipe header scripts load on demand
-282. MediaPipe lazy loading is idempotent
+287. switching back restores the site title
+288. audio elements do not preload at startup
+289. MediaPipe scripts stay out of the first load
+290. MediaPipe lazy loader exists
+291. MediaPipe header scripts load on demand
+292. MediaPipe lazy loading is idempotent
 
 gzip/缓存头不在浏览器回归里，按 §2.6 的 `curl` 菜谱单独验。
 
@@ -621,10 +631,18 @@ CHROME=~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome
 D 面板里 `camera: tracking frames:N last:...ms err:-` 持续增长。首次要下载/编译约 23MB 模型，
 **10s 左右才出第一帧是正常的**；20s 仍无结果看门狗才报「追踪无输出」。
 
-同一假设备还能验「画面不裁切」（contain）：1400×900 窗口 + 640×480 假流，截图里假设备图案（含四角
-时间戳）应完整可见，左右各 100px 页面底色黑边（`containBox = [(W-w)/2, (H-h)/2, w, h]`；元素盒仍是
-全窗口，`object-fit: contain` 只在盒内信箱化）。手部世界坐标映射 `handPointToWorld` 与该信箱盒一致；
+同一假设备还能验 `auto` 的「画面不裁切」（contain）：1400×900 窗口 + 640×480 假流，截图里假设备图案
+（含四角时间戳）应完整可见，左右各 100px 页面底色黑边（`containBox = [(W-w)/2, (H-h)/2, w, h]`；
+`auto` 下元素盒就是全窗口，`object-fit: contain` 只在盒内信箱化）。手部世界坐标映射 `handPointToWorld` 与该信箱盒一致；
 回归已断言这条几何（`hand mapping follows the letterboxed feed`），截图只做肉眼复核。
+
+再验「画面比例」（拍摄栏下拉，三种模式）：
+- `auto`：同上，完整信箱化（不裁切）；
+- `fill`：假流铺满窗口——4:3 流在 1400×900 里上下被裁，四角时间戳应看不到；
+- `16:9` / `1:1` / `9:16`：居中的取景框，框内是**按该比例裁切填满**的画面（不是完整画面装进框），
+  框外是页面底色；`9:16` 在横屏应贴满高度、左右留宽边，框内只剩假流的中间窄条；
+  粒子/骨架也被裁在框内（`body.void-cinema` 的全屏动画除外），被框切掉的手不会在框外留粒子。
+切回 `auto` 恢复完整信箱。回归已断言盒、映射、取景框裁切与拍摄合成跑通（断言 221–230），截图只做肉眼复核。
 
 ### 2.6 静态服务器的 gzip 与缓存头
 
@@ -654,10 +672,11 @@ curl -sI http://127.0.0.1:8787/assets/tutorial/blue.webp | grep -iE 'content-typ
 ## 3. 交付前验收清单
 
 - [ ] `node --check` 通过
-- [ ] 重建 `logic-test.html`，截图确认 `LOGICTEST PASS`（282 项）
+- [ ] 重建 `logic-test.html`，截图确认 `LOGICTEST PASS`（292 项）
 - [ ] 动过视觉 → 截 `end=charge` / `end=red` / `end=redcast` / `end=redburn` / `end=purplecharge` / `end=purpleburst` / `end=void` / `end=voidform` / `end=voidring` / `end=voidclear` / `end=voidlong`（或相应态）确认无穿帮
 - [ ] 动过顶栏/侧栏 → 确认：闲置时中央只有启动胶囊、有技法时名称白色居中（胶囊向左让位）、菜单按钮开合侧栏、三个小菜单可切换、设置 5 个开关（D/H/V/L/★）可切换、设置底部的**语言行**（中文 / English）可切换且刷新后保持、音频库 9 行可播放/停止、右上提示随「茈」模式变化
 - [ ] 动过「茈」开关按钮 → 短按只切换开关、按钮外圈冷却环跟爆点起算；蛋 URL 输入框里打字/粘贴不触发任何快捷键
+- [ ] 动过画面比例 / 摄像头层 → §2.5 假摄像头下逐个切 auto/fill/16:9/1:1/9:16 截图：比例框居中、骨架与图案对齐、`fill` 铺满且裁切方向正确、切回 auto 复原
 - [ ] 动过顶栏/右侧栏 →「启动」胶囊位于顶栏正中（技法名出现时向右让位）：蓝字描边、无蓝/红填充，只有图标与文字换色（追踪中绿、异常浅红）；点启动后左右两栏自动收起；相机图标可随时开合右侧栏；摄像头下拉框列出设备名、切换按钮在多摄间循环；快门/定时 3·5·10 秒倒计时后自动下载合成 PNG（含骨架与粒子）；未启动时点快门抖动启动按钮
 - [ ] 动过中英双语 → 英文下逐个看欢迎页两张卡片、教程四页、设置、指南、关于、自定义无量空处；确认技法名与字幕仍是繁体中文
 - [ ] 动过性能相关（fieldIdle、粒子数、DPR）→ D 面板看 fps，至少不劣化

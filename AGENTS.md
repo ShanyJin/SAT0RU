@@ -48,8 +48,10 @@
   「音频」区块：**9 个本地音频**各一行，点击播放/停止，同一时间只播一条；**术式语音开关是手势语音的总闸**
   （默认开，关掉后苍/赫/無量空処/茈 全部静音），音频库手动点击不受影响；失败 / 校训两条只手动点击、不接任何手势
 - **右侧栏（拍摄）**：窄栏（桌面 210px），从上到下是摄像头下拉框（`enumerateDevices`，按设备名显示）、
-  **切换摄像头**按钮（在多个摄像头间循环，手机前/后/多摄都走这里）、大圆快门、定时拍摄 0/3/5/10 秒、
-  提示文字；快门拍下的是**整屏合成 PNG**：contain 信箱化（不裁切）的镜像摄像头 + 手部骨架 + 当帧粒子（three 重新渲染后 screen 混合），
+  **切换摄像头**按钮（在多个摄像头间循环，手机前/后/多摄都走这里）、**画面比例**下拉
+  （自动（完整）/ 填满屏幕 / 4:3 / 3:2 / 16:9 / 1:1 / 9:16：自动=完整信箱化、填满=cover 裁切填满窗口、
+  固定比例=按该比例裁切填满的居中取景框（粒子层也裁到框内）；选择即改舞台几何并存 `localStorage`）、大圆快门、定时拍摄 0/3/5/10 秒、
+  提示文字；快门拍下的是**整屏合成 PNG**：按当前画面比例（contain 信箱化或 cover 裁切）显示的镜像摄像头 + 手部骨架 + 当帧粒子（three 重新渲染后 screen 混合），
   自动下载 `SAT0RU-<时间戳>.png`，带白色快门闪光；摄像头未启动时点快门会抖动「启动」按钮提示。
   **点「启动」时左右两栏都会自动收起**，顶栏菜单/相机图标可随时展开；点顶栏相机图标也能在未启动时收起本栏
 - **自定义无量空处**（彩蛋，默认关闭）：设置里选版本 1/2/3；打开后下方有「说明 ▾」小箭头、
@@ -96,7 +98,7 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
    （`git@github.com:ShanyJin/SAT0RU.git`）。部署密钥 `~/.ssh/sat0ru_deploy`（只读公钥可公开，
    **私钥一律不入库**），本仓库的 `core.sshCommand` 已指向它。
 2. **一切改动集中在 `index.html`**（单文件应用）；工具在 `tools/`；别拆散。
-3. **改识别/阈值后必须跑全量无摄像头回归（当前 282 项）**（`docs/TESTING.md` 有完整命令），跑完再交付。
+3. **改识别/阈值后必须跑全量无摄像头回归（当前 292 项）**（`docs/TESTING.md` 有完整命令），跑完再交付。
 4. **视觉验收用 Xvfb + 有头 Firefox**（无头 Firefox 建不出 WebGL）；临时验证文件不留在仓库。
 5. **镜头前工具**：改动要保证粒子运动可读、帧率优先（软件渲染下会掉到 1–3fps，只能定性判断）。
 6. 密钥/口令一律不入库。
@@ -180,12 +182,17 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
   （`#rail-panel-main/guide/about`）、`#egg-panel`、`#egg-info-toggle`、`#egg-custom-url`、`setRailTab()`、`toggleGuideTab()`、`railTab`、
   `updateKeybindMenu()`（设置开关 D/H/V/L/自定义无量空处）、`updateEggPanel()`、`setRailOpen()`、`setRightRailOpen()`、
   `#right-rail`（`.cam-select`/`.cam-switch`/`.shutter`/`.cam-timer`/`.cam-note`）
-- 的摄像头管线/切换（取代 MediaPipe Camera util）→ `openCameraStream`（`deviceId:{exact}` → `facingMode:'user'` 兜底）、
+- 摄像头管线/切换（取代 MediaPipe Camera util）→ `openCameraStream`（`deviceId:{exact}` → `facingMode:'user'` 兜底）、
   `startCameraPump`（串行 rAF 拉流）、`cameraSession`（换设备/停止时作废旧循环）、`cameraDeviceId`、
   `saveCameraDevice`、`refreshCameraDevices`（`enumerateDevices`，权限后才有设备名）、`switchCameraDevice`、`devicechange`、
   `sat0ru.cameraDevice`（localStorage）；`MEDIA_PIPE_SCRIPTS` 只剩 hands.js + drawing_utils.js 两个脚本
+- **画面比例**（右侧栏）→ `CAM_ASPECT_KEY`（`sat0ru.cameraAspect`）、`CAM_ASPECT_RATIOS`、`cameraAspect`、
+  `normalizeCameraAspect`、`cameraStageBox`（auto/fill/固定比例的舞台盒）、`cameraContentRect`
+  （屏幕上实际的画面矩形，cover 时可溢出舞台盒）、`applyCameraAspect`（写 `--cam-box-x/y/w/h`、`--cam-fit`、
+  比例模式的 `--cam-clip`）、`#camera-aspect`；`handPointToWorld` 和 `composeCaptureCanvas` 共用
+  `cameraContentRect`，resize 时重算盒；比例模式 `#three-canvas` 裁到取景框，`body.void-cinema` 时取消裁切
 - 拍摄/定时/下载 → `requestCapture()`、`captureTimer`（0/3/5/10 秒，`sat0ru.captureTimer`）、`capture-countdown`、
-  `capture-flash`、`composeCaptureCanvas`（contain 信箱化的镜像视频 + `output_canvas` 骨架 + `composer.render()` 后的
+  `capture-flash`、`composeCaptureCanvas`（按 `cameraContentRect` 绘制的镜像视频 + `output_canvas` 骨架 + `composer.render()` 后的
   `renderer.domElement` screen 混合）、`SAT0RU-<时间戳>.png` 自动下载
 - 启动门禁/首次教程 → `cameraEnabled`、`cameraStarted`、`startCameraPipeline`、`stopCameraPipeline`、
   `updateStartButton`、`#start-btn`、`INTRO_PAGES`、`showIntroPage`、`finishIntro`、`initIntro`、`introDone`、`#intro-modal`、`#settings-list`、
@@ -198,5 +205,5 @@ git push --force-with-lease mine final:main   # main 跟 final 对齐
 
 ## 交付习惯
 
-- 改完：重建回归 → 282/282 PASS →（涉及视觉就）截图验 → 提交 → 汇报做了什么/没动什么/风险点。
+- 改完：重建回归 → 292/292 PASS →（涉及视觉就）截图验 → 提交 → 汇报做了什么/没动什么/风险点。
 - 提交信息中文、`feat:/fix:` 前缀，末尾带 `Co-Authored-By` 行。

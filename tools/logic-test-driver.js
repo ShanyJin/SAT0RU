@@ -1295,9 +1295,113 @@
                     && near(centre.x, 0) && near(centre.y, 0) && edgeInside
                     ? 'letterbox' : `off ${edge.x.toFixed(1)}/${want.x.toFixed(1)}`;
             })());
-            markState('photo capture keeps the whole frame', 'contain',
+            markState('photo capture follows the stage geometry', 'geometry',
                 typeof composeCaptureCanvas === 'function'
-                    && /drawContain/.test(composeCaptureCanvas.toString()) ? 'contain' : 'crop');
+                    && /cameraContentRect/.test(composeCaptureCanvas.toString()) ? 'geometry' : 'fixed');
+            // Run the real compositor, not just its source: a dead helper call (the old
+            // drawCover) used to fail silently inside the try/catch and drop the particles.
+            markState('photo capture composites without errors', 'canvas', (() => {
+                if (typeof composeCaptureCanvas !== 'function') return 'missing';
+                try {
+                    const c = composeCaptureCanvas();
+                    return c && c.width >= window.innerWidth && c.height >= window.innerHeight
+                        ? 'canvas' : `bad ${c ? c.width + 'x' + c.height : 'null'}`;
+                } catch (e) {
+                    return 'throw:' + e.message;
+                }
+            })());
+
+            // --- 画面比例: auto / fill / fixed ratios all drive one shared stage geometry ---
+            const aspectEl = document.getElementById('camera-aspect');
+            const aspectVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+            const aspectNum = (v) => parseFloat(v) || 0;
+            const aspectNear = (a, b) => Math.abs(a - b) < 1.5;
+            const pickAspect = (value) => {
+                if (!aspectEl) return;
+                aspectEl.value = value;
+                aspectEl.dispatchEvent(new Event('change', { bubbles: true }));
+            };
+            const viewW = window.innerWidth || 1;
+            const viewH = window.innerHeight || 1;
+            const feedEl = document.querySelector('.input_video');
+            const boxOf = () => ({
+                x: aspectNum(aspectVar('--cam-box-x')),
+                y: aspectNum(aspectVar('--cam-box-y')),
+                w: aspectNum(aspectVar('--cam-box-w')),
+                h: aspectNum(aspectVar('--cam-box-h'))
+            });
+            markState('capture panel offers a camera aspect control', 'auto|7',
+                (aspectEl ? aspectEl.value : 'missing') + '|' + (aspectEl ? aspectEl.options.length : 0));
+            pickAspect('auto');
+            const autoRect = cameraContentRect();
+            const autoExpect = (() => {
+                const s = Math.min(viewW / 640, viewH / 480);
+                return { x: (viewW - 640 * s) / 2, y: (viewH - 480 * s) / 2, w: 640 * s, h: 480 * s };
+            })();
+            markState('aspect auto letterboxes the whole frame', 'contain|contain|ok',
+                getComputedStyle(feedEl).objectFit + '|' + getComputedStyle(canvasElement).objectFit + '|'
+                + (aspectNear(autoRect.w, autoExpect.w) && aspectNear(autoRect.x, autoExpect.x)
+                   && aspectNear(autoRect.y, autoExpect.y) ? 'ok' : 'off'));
+            pickAspect('fill');
+            const fillRect = cameraContentRect();
+            const fillBox = boxOf();
+            markState('aspect fill covers the whole screen', 'cover|cover|ok',
+                getComputedStyle(feedEl).objectFit + '|' + getComputedStyle(canvasElement).objectFit + '|'
+                + (fillRect.w >= viewW - 1.5 && fillRect.h >= viewH - 1.5
+                   && (fillRect.w > viewW + 0.5 || fillRect.h > viewH + 0.5)
+                   && aspectNear(fillBox.w, viewW) && aspectNear(fillBox.h, viewH) ? 'ok' : 'off'));
+            pickAspect('16:9');
+            const box169 = boxOf();
+            const rect169 = cameraContentRect();
+            markState('aspect 16:9 crops to a centred 16:9 frame', 'ok',
+                Math.abs(box169.w / box169.h - 16 / 9) < 0.01
+                    && aspectNear(box169.x + box169.w / 2, viewW / 2)
+                    && aspectNear(box169.y + box169.h / 2, viewH / 2)
+                    && getComputedStyle(feedEl).objectFit === 'cover'
+                    && getComputedStyle(canvasElement).objectFit === 'cover'
+                    && rect169.w >= box169.w - 0.5 && rect169.h >= box169.h - 0.5 ? 'ok'
+                    : 'off ' + (box169.w / box169.h).toFixed(3));
+            markState('hand mapping follows the chosen aspect box', 'ok', (() => {
+                if (typeof handPointToWorld !== 'function') return 'missing';
+                const rect = cameraContentRect();
+                const halfH = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z;
+                const halfW = halfH * camera.aspect;
+                const wantAt = (nx, ny) => {
+                    const u = (rect.x + nx * rect.w) / viewW;
+                    const v = (rect.y + ny * rect.h) / viewH;
+                    return { x: (1 - 2 * u) * halfW, y: (1 - 2 * v) * halfH };
+                };
+                const probes = [[0.5, 0.5], [0.1, 0.2], [0.9, 0.8]];
+                return probes.every(([nx, ny]) => {
+                    const got = handPointToWorld(nx, ny);
+                    const want = wantAt(nx, ny);
+                    return Math.abs(got.x - want.x) < 0.01 && Math.abs(got.y - want.y) < 0.01;
+                }) ? 'ok' : 'off';
+            })());
+            // A ratio frame crops, so the particle stage is clipped to it; auto/fill stay
+            // full-bleed (no clip, so compositing is untouched in the default mode).
+            const clipAt = (mode) => {
+                pickAspect(mode);
+                return getComputedStyle(document.getElementById('three-canvas')).clipPath;
+            };
+            const clipRatio = clipAt('16:9');
+            const clipAuto = clipAt('auto');
+            markState('ratio frames clip the particle stage', 'clip|none',
+                (/inset/.test(clipRatio) ? 'clip' : String(clipRatio)) + '|'
+                + (clipAuto === 'none' ? 'none' : clipAuto));
+            pickAspect('9:16');
+            const box916 = boxOf();
+            markState('aspect 9:16 fits a centred portrait frame', 'ok',
+                Math.abs(box916.w / box916.h - 9 / 16) < 0.01 && aspectNear(box916.h, viewH)
+                    && aspectNear(box916.x + box916.w / 2, viewW / 2) ? 'ok' : 'off');
+            markState('aspect choice persists locally', '9:16', (() => {
+                try { return localStorage.getItem('sat0ru.cameraAspect') || 'missing'; } catch (e) { return 'blocked'; }
+            })());
+            markState('aspect labels are bilingual', 'yes|yes',
+                (window.SAT0RU_I18N && window.SAT0RU_I18N.zh && window.SAT0RU_I18N.zh['cam.aspect'] ? 'yes' : 'no')
+                + '|' + (window.SAT0RU_I18N && window.SAT0RU_I18N.en
+                    && window.SAT0RU_I18N.en['cam.aspectAuto'] ? 'yes' : 'no'));
+            pickAspect('auto'); // back to the default for the rest of the run
 
             // --- 自定义无量空处: cut the transit into a full-screen Bilibili video ---
             try { localStorage.removeItem('sat0ru.voidEggCustom'); } catch (e) { /* ignore */ }

@@ -20,18 +20,25 @@
 
         body { margin: 0; overflow: hidden; height: 100vh; height: 100dvh; background: var(--bg-base); color: var(--text-primary); font-family: var(--font); -webkit-text-size-adjust: 100%; touch-action: manipulation; }
 
-        /* Camera stage: feed and particles share one full-bleed layer. The feed is never
-           cropped — object-fit: contain letterboxes it (page-coloured bars) so the whole
-           frame stays visible; handPointToWorld() mirrors this same fit when mapping
-           landmarks into the scene, and composeCaptureCanvas() does it again for photos. */
-        .input_video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); opacity: .92; z-index: 0; background: var(--bg-base); }
+        /* Camera stage: feed and particles share one full-bleed layer. The stage box follows
+           the 拍摄栏「画面比例」control: 自动 fits the whole frame into the viewport (letterboxed,
+           never cropped), 填满屏幕 covers the viewport (the overflow is cropped), and a fixed
+           ratio is a centred frame of that ratio that the feed crops to fill — a camera app's
+           aspect option. The box arrives as custom properties from applyCameraAspect();
+           handPointToWorld() and composeCaptureCanvas() consume the same geometry
+           (cameraStageBox/cameraContentRect), so the skeleton, the orb anchors, the particles
+           and the photo always sit on the hand, and the particle stage clips to the frame. */
+        .input_video { position: fixed; left: var(--cam-box-x, 0px); top: var(--cam-box-y, 0px); width: var(--cam-box-w, 100%); height: var(--cam-box-h, 100%); object-fit: var(--cam-fit, contain); transform: scaleX(-1); opacity: .92; z-index: 0; background: var(--bg-base); }
         .stage-shade { position: fixed; inset: 0; z-index: 1; pointer-events: none;
             background: linear-gradient(to bottom, rgba(18,18,20,.55), rgba(18,18,20,.12) 140px, rgba(18,18,20,0) 320px),
                         radial-gradient(ellipse at center, rgba(18,18,20,0) 55%, rgba(18,18,20,.42) 100%); }
-        #output_canvas { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); z-index: 2; pointer-events: none; }
+        #output_canvas { position: fixed; left: var(--cam-box-x, 0px); top: var(--cam-box-y, 0px); width: var(--cam-box-w, 100%); height: var(--cam-box-h, 100%); object-fit: var(--cam-fit, contain); transform: scaleX(-1); z-index: 2; pointer-events: none; }
         /* Black stage for the 無量空処 cinematic: above the camera, below the WebGL canvas. */
         #void-cinema { position: fixed; inset: 0; z-index: 1; background: #000; opacity: 0; pointer-events: none; }
-        #three-canvas { position: fixed; inset: 0; z-index: 3; mix-blend-mode: screen; pointer-events: none; }
+        #three-canvas { position: fixed; inset: 0; z-index: 3; mix-blend-mode: screen; pointer-events: none; clip-path: var(--cam-clip, none); }
+        /* The Void cinematic deliberately takes over the whole screen (UI hidden, cosmic
+           animation): it must not be confined to a chosen camera-ratio frame. */
+        body.void-cinema #three-canvas { clip-path: none; }
         #grain {
             position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: .05;
             background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.08'/%3E%3C/svg%3E");
@@ -956,6 +963,16 @@
         <div class="cam-label" id="camera-label" data-i18n="cam.device">摄像头</div>
         <select id="camera-select" class="cam-select" aria-labelledby="camera-label"></select>
         <button id="camera-switch" class="cam-switch" type="button" data-i18n="cam.switch">切换摄像头</button>
+        <div class="cam-label" id="camera-aspect-label" data-i18n="cam.aspect">画面比例</div>
+        <select id="camera-aspect" class="cam-select" aria-labelledby="camera-aspect-label">
+            <option value="auto" data-i18n="cam.aspectAuto">自动（完整）</option>
+            <option value="fill" data-i18n="cam.aspectFill">填满屏幕</option>
+            <option value="4:3">4:3</option>
+            <option value="3:2">3:2</option>
+            <option value="16:9">16:9</option>
+            <option value="1:1">1:1</option>
+            <option value="9:16">9:16</option>
+        </select>
         <button id="shutter-btn" class="shutter" type="button" aria-label="拍摄照片" title="拍摄照片" data-i18n-attr="aria-label:cam.shutter,title:cam.shutter">
             <span class="shutter-ring"><span class="shutter-dot"></span></span>
             <span class="shutter-label" data-i18n="cam.shutter">拍摄</span>
@@ -1016,6 +1033,9 @@
                 'cam.deviceN': '摄像头 {n}',
                 'cam.none': '未检测到摄像头',
                 'cam.switch': '切换摄像头',
+                'cam.aspect': '画面比例',
+                'cam.aspectAuto': '自动（完整）',
+                'cam.aspectFill': '填满屏幕',
                 'cam.switching': '正在切换摄像头…',
                 'cam.switchFail': '切换失败，已保留当前摄像头',
                 'cam.shutter': '拍摄照片',
@@ -1181,6 +1201,9 @@
                 'cam.deviceN': 'Camera {n}',
                 'cam.none': 'No camera found',
                 'cam.switch': 'Switch camera',
+                'cam.aspect': 'Aspect',
+                'cam.aspectAuto': 'Auto (fit)',
+                'cam.aspectFill': 'Fill screen',
                 'cam.switching': 'Switching camera…',
                 'cam.switchFail': 'Switch failed — kept the current camera',
                 'cam.shutter': 'Take a photo',
@@ -2260,20 +2283,92 @@
         purpleOrbGeometry.attributes.position.needsUpdate = true;
     }
 
-    function handPointToWorld(nx, ny) {
-        // The feed is displayed mirrored (selfie) and object-fit: contain letterboxes it
-        // inside the viewport — the whole frame stays visible, bars included. Map the
-        // landmark through that displayed box (not the viewport) before converting to world
-        // space, so the skeleton, the orb anchors and the particles all sit on the real hand.
+    // 拍摄栏「画面比例」: 'auto' shows the whole frame, and both 'fill' and a fixed ratio
+    // (CAM_ASPECT_RATIOS key) crop the feed to fill their frame — the viewport, or a centred
+    // box of that ratio. Like a camera app's aspect option, the chosen ratio is the actual
+    // picture shape, not a letterbox inside it. The box reaches CSS as custom properties;
+    // cameraContentRect() is the one picture rectangle handPointToWorld() and
+    // composeCaptureCanvas() share, so the skeleton, the orb anchors, the particles and the
+    // photo stay on the real hand in every mode.
+    const CAM_ASPECT_KEY = 'sat0ru.cameraAspect';
+    const CAM_ASPECT_RATIOS = {
+        '4:3': [4, 3],
+        '3:2': [3, 2],
+        '16:9': [16, 9],
+        '1:1': [1, 1],
+        '9:16': [9, 16]
+    };
+    let cameraAspect = 'auto';
+
+    function normalizeCameraAspect(value) {
+        if (value === 'fill') return 'fill';
+        return Object.prototype.hasOwnProperty.call(CAM_ASPECT_RATIOS, value) ? value : 'auto';
+    }
+
+    function cameraStageBox() {
+        const viewW = Math.max(1, window.innerWidth || 1);
+        const viewH = Math.max(1, window.innerHeight || 1);
+        if (cameraAspect === 'fill') return { x: 0, y: 0, w: viewW, h: viewH, fit: 'cover' };
+        const ratio = CAM_ASPECT_RATIOS[cameraAspect];
+        if (!ratio) return { x: 0, y: 0, w: viewW, h: viewH, fit: 'contain' };
+        let w = viewW;
+        let h = (viewW * ratio[1]) / ratio[0];
+        if (h > viewH) {
+            h = viewH;
+            w = (viewH * ratio[0]) / ratio[1];
+        }
+        return { x: (viewW - w) / 2, y: (viewH - h) / 2, w, h, fit: 'cover' };
+    }
+
+    // The picture rectangle inside the stage box: contain keeps the whole frame visible,
+    // cover lets it overflow the box (landmarks in the cropped-away part map outside it;
+    // the particle canvas is clipped to the box, so they never spill over the surround).
+    function cameraContentRect() {
+        const box = cameraStageBox();
         const vw = videoElement.videoWidth || 640;
         const vh = videoElement.videoHeight || 480;
-        const viewW = window.innerWidth || 1;
-        const viewH = window.innerHeight || 1;
-        const fit = Math.min(viewW / vw, viewH / vh);
-        const boxW = vw * fit;
-        const boxH = vh * fit;
-        const u = ((viewW - boxW) / 2 + nx * boxW) / viewW;
-        const v = ((viewH - boxH) / 2 + ny * boxH) / viewH;
+        const scale = box.fit === 'cover'
+            ? Math.max(box.w / vw, box.h / vh)
+            : Math.min(box.w / vw, box.h / vh);
+        const w = vw * scale;
+        const h = vh * scale;
+        return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h, fit: box.fit };
+    }
+
+    function applyCameraAspect(value, persist) {
+        cameraAspect = normalizeCameraAspect(value);
+        const box = cameraStageBox();
+        const viewW = Math.max(1, window.innerWidth || 1);
+        const viewH = Math.max(1, window.innerHeight || 1);
+        const root = document.documentElement;
+        root.style.setProperty('--cam-box-x', box.x + 'px');
+        root.style.setProperty('--cam-box-y', box.y + 'px');
+        root.style.setProperty('--cam-box-w', box.w + 'px');
+        root.style.setProperty('--cam-box-h', box.h + 'px');
+        root.style.setProperty('--cam-fit', box.fit);
+        // A ratio frame is a crop: the particle stage is clipped to it, so effects anchored to
+        // a hand the frame cuts off never spill over the page-coloured surround. Auto/fill use
+        // the whole viewport, where the clip is a no-op ('none' keeps compositing unchanged).
+        const fullBleed = box.x === 0 && box.y === 0 && box.w === viewW && box.h === viewH;
+        root.style.setProperty('--cam-clip', fullBleed ? 'none'
+            : `inset(${box.y}px ${viewW - box.x - box.w}px ${viewH - box.y - box.h}px ${box.x}px)`);
+        const select = document.getElementById('camera-aspect');
+        if (select && select.value !== cameraAspect) select.value = cameraAspect;
+        if (persist) {
+            try { localStorage.setItem(CAM_ASPECT_KEY, cameraAspect); } catch (err) { /* private mode */ }
+        }
+    }
+
+    function handPointToWorld(nx, ny) {
+        // Landmarks arrive normalised to the whole camera frame and the feed is shown mirrored
+        // (selfie). Map the point through the picture rectangle currently on stage (auto, fill
+        // or a chosen ratio), then into world space, so the particles sit on the real hand
+        // whatever the 画面比例 choice is.
+        const rect = cameraContentRect();
+        const viewW = Math.max(1, window.innerWidth || 1);
+        const viewH = Math.max(1, window.innerHeight || 1);
+        const u = (rect.x + nx * rect.w) / viewW;
+        const v = (rect.y + ny * rect.h) / viewH;
         const halfH = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z;
         const halfW = halfH * camera.aspect;
         return { x: (1 - 2 * u) * halfW, y: (1 - 2 * v) * halfH };
@@ -3610,6 +3705,7 @@
     const cameraRailBtn = document.getElementById('camera-rail-btn');
     const cameraSelectEl = document.getElementById('camera-select');
     const cameraSwitchBtn = document.getElementById('camera-switch');
+    const cameraAspectEl = document.getElementById('camera-aspect');
     const shutterBtn = document.getElementById('shutter-btn');
     const captureNote = document.getElementById('capture-note');
     const captureCountdownEl = document.getElementById('capture-countdown');
@@ -5024,39 +5120,48 @@
         const ctx = out.getContext('2d');
         ctx.fillStyle = '#202020';
         ctx.fillRect(0, 0, out.width, out.height);
-        // Both the feed and the skeleton canvas are shown object-fit: contain + mirrored
-        // (letterboxed, never cropped); reproduce exactly that over the page-coloured
-        // background, then screen-blend the full-window particle canvas on top.
-        const drawContain = (source, sw, sh, mirror, blend) => {
+        // The feed and the skeleton canvas share the 画面比例 geometry (auto, fill or a fixed
+        // ratio), mirrored. Reproduce exactly what is on screen over the page-coloured
+        // background, then screen-blend the particle canvas on top. The stage box clips both:
+        // a ratio frame crops the feed (object-fit does the same on screen) and fills the
+        // surround with the page colour, while auto/fill cover the whole canvas.
+        const stage = cameraStageBox();
+        const rect = cameraContentRect();
+        const kx = out.width / viewW;
+        const ky = out.height / viewH;
+        const drawStageLayer = (source, sw, sh, mirror, blend) => {
             if (!source || !sw || !sh) return;
-            const dstAspect = out.width / out.height;
-            const srcAspect = sw / sh;
-            let dw = out.width;
-            let dh = out.height;
-            let dx = 0;
-            let dy = 0;
-            if (srcAspect > dstAspect) {
-                dh = out.width / srcAspect;
-                dy = (out.height - dh) / 2;
-            } else {
-                dw = out.height * srcAspect;
-                dx = (out.width - dw) / 2;
-            }
             ctx.save();
             ctx.globalCompositeOperation = blend || 'source-over';
             if (mirror) {
                 ctx.translate(out.width, 0);
                 ctx.scale(-1, 1);
             }
-            ctx.drawImage(source, 0, 0, sw, sh, dx, dy, dw, dh);
+            ctx.drawImage(source, 0, 0, sw, sh, rect.x * kx, rect.y * ky, rect.w * kx, rect.h * ky);
             ctx.restore();
         };
-        drawContain(videoElement, videoElement.videoWidth, videoElement.videoHeight, true, 'source-over');
-        drawContain(canvasElement, canvasElement.width, canvasElement.height, true, 'source-over');
-        // One fresh particle frame at the shutter, not the previous animation tick.
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(stage.x * kx, stage.y * ky, stage.w * kx, stage.h * ky);
+        ctx.clip();
+        drawStageLayer(videoElement, videoElement.videoWidth, videoElement.videoHeight, true, 'source-over');
+        drawStageLayer(canvasElement, canvasElement.width, canvasElement.height, true, 'source-over');
+        ctx.restore();
+        // One fresh particle frame at the shutter, not the previous animation tick. Blend it
+        // through the stage box only, matching the on-screen clip-path: a ratio frame crops,
+        // while auto/fill are full-bleed (source and destination are the whole canvas then).
         try {
             composer.render();
-            drawCover(renderer.domElement, renderer.domElement.width, renderer.domElement.height, false, 'screen');
+            const src = renderer.domElement;
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            ctx.drawImage(
+                src,
+                (stage.x / viewW) * src.width, (stage.y / viewH) * src.height,
+                (stage.w / viewW) * src.width, (stage.h / viewH) * src.height,
+                stage.x * kx, stage.y * ky, stage.w * kx, stage.h * ky
+            );
+            ctx.restore();
         } catch (err) {
             console.warn('SAT0RU capture particle frame failed:', err);
         }
@@ -5130,6 +5235,16 @@
     }
     if (cameraSelectEl) {
         cameraSelectEl.addEventListener('change', () => switchCameraDevice(cameraSelectEl.value));
+    }
+    // 画面比例: applies immediately (even before the camera starts, so the box is ready for
+    // the first frame) and persists for the next visit.
+    if (cameraAspectEl) {
+        cameraAspectEl.addEventListener('change', () => applyCameraAspect(cameraAspectEl.value, true));
+    }
+    try {
+        applyCameraAspect(localStorage.getItem(CAM_ASPECT_KEY) || 'auto', false);
+    } catch (err) {
+        applyCameraAspect('auto', false);
     }
     if (cameraSwitchBtn) {
         cameraSwitchBtn.addEventListener('click', () => {
@@ -6315,6 +6430,8 @@
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
         composer.setSize(window.innerWidth, window.innerHeight);
+        // The stage box is viewport-relative; recompute it (and the CSS custom properties).
+        applyCameraAspect(cameraAspect, false);
     });
 </script>
 </body>

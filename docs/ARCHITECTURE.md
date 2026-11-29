@@ -39,13 +39,21 @@
 
 ### 3.1 坐标映射 `handPointToWorld(nx, ny)`
 
-MediaPipe 归一化坐标 → three.js 世界坐标（z=0 平面）：
+MediaPipe 归一化坐标 → three.js 世界坐标（z=0 平面）。舞台几何由拍摄栏「画面比例」决定，
+`cameraStageBox()` 算元素盒、`cameraContentRect()` 算屏幕上真正的画面矩形，映射与拍照共用：
 
-- 源画面 `object-fit: contain`（不裁切，信箱化留黑边）：先算视频在窗口里的显示盒
-  `boxW/boxH`（`fit = min(窗口宽/视频宽, 窗口高/视频高)`，居中留边），把归一化点平移到
-  整个窗口的 `u/v` 再换算；手在画面里出现在哪、骨架和粒子就在哪。视频/骨架/拍照合成都用这一套几何。
+- 三种模式：`auto`（默认）整窗 `contain`（完整、留黑边）；`fill` 整窗 `cover`（放大填满、裁掉溢出）；
+  固定比例（`4:3/3:2/16:9/1:1/9:16`）在窗口里居中取最大的该比例框，框内 `cover` 裁切填满（相机 App 的取景比例语义）；粒子层用 `clip-path` 裁到取景框，领域全屏动画期间例外。
+- 元素盒经 CSS 变量 `--cam-box-x/y/w/h`、`--cam-fit` 交给 `.input_video` 与 `#output_canvas`；
+  骨架 canvas 的缓冲尺寸始终等于视频原始尺寸，两层缩放因此完全一致。
+- 画面矩形：`scale = cover ? max(盒宽/视频宽, 盒高/视频高) : min(...)`，矩形在盒内居中
+  （cover 时可溢出视口，画面外的点映射到屏幕外）；归一化点经
+  `u = (rect.x + nx*rect.w)/窗口宽`、`v = (rect.y + ny*rect.h)/窗口高` 再换算，
+  手在画面里出现在哪、骨架/锚点/粒子就在哪。
 - 画面镜像：world 的 x 用 `(1 - 2*u)`，让粒子和用户看到的镜像手一致。
 - `halfH = tan(fov/2) * camera.z`（fov 75°，z=55）≈ **42.2 世界单位**；`halfW = halfH * aspect`。
+- 拍照 `composeCaptureCanvas()` 用同一个 `cameraContentRect()`（按输出画布比例缩放），粒子层按
+  取景框裁切；照片与屏幕所见一致：比例模式下照片保留居中取景框与外侧底色，`fill` 下就是裁切后的满屏画面。
 - 尺度经验值：约 **1 世界单位 ≈ 1.1cm**（以手掌尺寸标定，非精确）。
 
 ### 3.2 `handShape(lm)` 几何特征
@@ -438,7 +446,7 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
   （`enumerateDevices`，权限拿到后才有设备名）、**切换摄像头**按钮 `.cam-switch`（`switchCameraDevice` 在
   多个 deviceId 间循环，手机前/后/多摄都走这里）、大圆快门 `.shutter`、定时拍摄 0/3/5/10 秒 `.cam-timer`
   （持久化 `sat0ru.captureTimer`）、提示 `.cam-note`。快门经 `requestCapture()`：倒计时 → 白色闪光
-  `#capture-flash` → `composeCaptureCanvas()` 合成**整屏 PNG**（contain 信箱化的镜像视频 + `output_canvas`
+  `#capture-flash` → `composeCaptureCanvas()` 合成**整屏 PNG**（按画面比例几何绘制的镜像视频 + `output_canvas`
   骨架，左右/上下留页面底色边 + 同步 `composer.render()` 后的 `renderer.domElement` 以 `screen` 混合），自动下载
   `SAT0RU-<时间戳>.png`。摄像头未启动时点快门会抖动红色「启动」按钮提示。**点「启动」时左右两栏
   自动收起**（`setCameraEnabled`），顶栏菜单/相机图标随时展开；点相机图标也能在未启动时收起本栏。
@@ -656,7 +664,7 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
   最好重新拍一段 1–2 秒的双手保持序列再校准。
 - **甩出释放有误判余量**：`flingMinSpeed 1.4` / `flingMinDisplacement 0.08` 是 2D 手速代理，
   逆光、快速转身或追踪抖动时可能提前放掉；收紧就调高速度/位移，放宽就调低（横向慢移仍只跟手）。
-- `logic-test.html` 是生成物，不入库；改了 `index.html` 之后必须重新生成。回归共 **282 项断言**
+- `logic-test.html` 是生成物，不入库；改了 `index.html` 之后必须重新生成。回归共 **292 项断言**
   （含苍/赫/赫射出与缩没/苍赫無量空処语音/茈双语音与悬停爆点/语音随机不交替/無量空処开场动画/长时间无量空处/三菜单/音频库 9 条/
   术式语音总闸/**术式字幕**（繁体文案、只随播放中的 clip 出现、时长与音频一致、無量空処到黑幕前收）/
   小红球/弯指不武装/握拳与甩出释放/掉手不误触赫/顶部启动按钮/自定义无量空处版本与链接解析/关于鸣谢/
@@ -668,7 +676,7 @@ radius  = (2.4 + 6.6*grow) * breathe + 0.22*sin(0.005t)     // 直径约 15~25cm
 
 | 函数 | 职责 |
 |---|---|
-| `handPointToWorld` | 归一化坐标 → 世界坐标（镜像+contain 信箱化） |
+| `handPointToWorld` | 归一化坐标 → 世界坐标（镜像 + 画面比例几何：auto/fill/固定比例） |
 | `handShape` | 21 点 → 几何特征 |
 | `computeHandScores` | 单手 → 技法分 |
 | `computeFrameScores` | 双手 → 组合技法 + 五条悟互斥/桥接 |
